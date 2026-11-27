@@ -5,7 +5,7 @@ import qs.config
 import qs.components
 import qs.services
 
-// Dark or light theme for the shell and GTK applications, the icon theme, and the wallpaper: HyprDora's own,
+// Dark or light theme for the shell and GTK applications, the icon theme, animations, and the wallpaper: HyprDora's own,
 // or any picture, which then shows after them.
 Column {
     id: root
@@ -49,6 +49,36 @@ Column {
         }
     }
 
+    // An animation setting with its switch: "off" turns them all off; the others, each kind on its own, are
+    // greyed out while all are off.
+    component AnimationRow: ItemRow {
+        id: animationRow
+
+        required property string key
+        readonly property bool all: key === "off"
+        readonly property bool checked: all ? Settings.animationsOff : !Settings.animationsOff && Settings.overrides.animations?.[key] !== false
+
+        function toggle() {
+            if (all)
+                Settings.setIn("animations", "off", Settings.animationsOff ? undefined : true);
+            else
+                Settings.setIn("animations", key, checked ? false : undefined);
+        }
+
+        width: parent.width
+        title: I18n.t(`appearance.animations.${key}`)
+        interactive: all || !Settings.animationsOff
+        opacity: interactive ? 1 : 0.5
+        onClicked: toggle()
+
+        trailing: Switch {
+            anchors.verticalCenter: parent.verticalCenter
+            checked: animationRow.checked
+            active: animationRow.interactive
+            onToggled: animationRow.toggle()
+        }
+    }
+
     spacing: 2
 
     SectionTitle {
@@ -83,6 +113,21 @@ Column {
             text: modelData
             selected: Settings.iconTheme === modelData
             onClicked: Settings.set("iconTheme", modelData === "Papirus" ? undefined : modelData)
+        }
+    }
+
+    SectionTitle {
+        topPadding: 8
+        text: I18n.t("appearance.animations")
+    }
+
+    Repeater {
+        model: ["off", "shell", "windows", "apps"]
+
+        AnimationRow {
+            required property string modelData
+            key: modelData
+            subtitle: modelData === "apps" ? I18n.t("appearance.animations.appsNote") : ""
         }
     }
 

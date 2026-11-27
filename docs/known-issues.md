@@ -10,12 +10,6 @@
 
 **Priority: low, nice to have.** The setup script ran for several minutes on the "post-installation scripts" step, with no sign of what is happening, so the installer looked frozen. Most of that time went to Flatpaks, which setup no longer installs since applications moved to the welcome screen (2026-11-24); the next install will show whether the wait is still long. One option is to show the script's progress on a text console with `chvt`, which is untested with the Wayland-based installer. Another is to move large packages to `%packages`, so they appear on the progress bar.
 
-### Laptop wakes up after suspend on command
-
-**Priority: low. Cause unknown.** On the MacBook, suspending by command woke the laptop after 5-7 seconds, while suspending by closing the lid worked for hours. The keyboard and touchpad have wakeup enabled, so the main hypothesis is touch.
-
-To check, run `sleep 5; systemctl suspend` and keep your hands off the laptop for about 30 seconds. If it stays asleep, touch is the cause, and a `udev` rule can disable wakeup for those devices.
-
 ### One-off `br-connection-key-missing` from Bluetooth
 
 **Priority: low. Cause unknown.** Earbuds returned this error once, and the next attempt succeeded. If it returns, save the `bluetoothd` logs from that moment.

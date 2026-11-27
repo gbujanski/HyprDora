@@ -40,10 +40,19 @@ Singleton {
 
     readonly property int statsInterval: 2000
 
-    // Idle steps in seconds; 0 turns a step off. Suspend applies only on battery.
+    // Idle steps in seconds; 0 turns a step off. On battery the steps below; on mains power the same, or with
+    // idleSeparate their own, under idle.ac, where suspend is off unless set, as it always was on mains power.
     readonly property int idleDim: overrides.idle?.dim ?? 240
     readonly property int idleLock: overrides.idle?.lock ?? 300
     readonly property int idleSuspend: overrides.idle?.suspend ?? 900
+    readonly property bool idleSeparate: overrides.idle?.separate ?? true
+    readonly property int idleAcDim: idleSeparate ? (overrides.idle?.ac?.dim ?? idleDim) : idleDim
+    readonly property int idleAcLock: idleSeparate ? (overrides.idle?.ac?.lock ?? idleLock) : idleLock
+    readonly property int idleAcSuspend: idleSeparate ? (overrides.idle?.ac?.suspend ?? 0) : idleSuspend
+    // The keyboard's light: off while the screen is dimmed, or on its own after idleKeyboardOff seconds (0 for
+    // never).
+    readonly property bool idleKeyboardWithScreen: overrides.idle?.keyboardWithScreen ?? true
+    readonly property int idleKeyboardOff: overrides.idle?.keyboardOff ?? 30
 
     // Sound recorded with the screen; both off by default.
     readonly property bool captureSystemAudio: overrides.capture?.systemAudio ?? false
@@ -63,6 +72,13 @@ Singleton {
     // Days that ordinary updates wait before the bar shows them: 0, 1 or 7. Security updates and HyprDora's own
     // show at once.
     readonly property int updateReminderDays: [0, 1, 7].includes(overrides.updates?.reminderDays) ? overrides.updates.reminderDays : 7
+
+    // Animations, under Appearance: all off at once, or each kind on its own: the shell's, the windows' in
+    // Hyprland, and the applications' (GTK's, which also tells web pages whether to reduce motion).
+    readonly property bool animationsOff: overrides.animations?.off === true
+    readonly property bool shellAnimations: !animationsOff && overrides.animations?.shell !== false
+    readonly property bool windowAnimations: !animationsOff && overrides.animations?.windows !== false
+    readonly property bool appAnimations: !animationsOff && overrides.animations?.apps !== false
 
     // Automations set in the settings: { dnd, coffee, mute: schedule, headphones: { enabled },
     // vpn: { enabled, homeNetworks, connection } }; a schedule is { enabled, from, to, days }, with times

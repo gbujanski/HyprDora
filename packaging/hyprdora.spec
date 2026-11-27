@@ -221,6 +221,7 @@ install -Dpm 755 configs/update/update-download.sh %{buildroot}%{_libexecdir}/%{
 install -Dpm 755 configs/update/update-settings.sh %{buildroot}%{_libexecdir}/%{name}/update-settings
 install -Dpm 755 configs/update/update-check.sh %{buildroot}%{_libexecdir}/%{name}/update-check
 install -Dpm 755 configs/update/updates-allowed.sh %{buildroot}%{_libexecdir}/%{name}/updates-allowed
+install -Dpm 755 configs/power/lid-wake.sh %{buildroot}%{_prefix}/lib/systemd/system-sleep/hyprdora-lid-wake
 install -Dpm 755 configs/plymouth/boot-theme.sh %{buildroot}%{_libexecdir}/%{name}/boot-theme
 install -Dpm 644 configs/dracut/90-hyprdora.conf %{buildroot}%{_prefix}/lib/dracut/dracut.conf.d/90-hyprdora.conf
 install -Dpm 644 configs/plymouth/hyprdora/hyprdora.plymouth %{buildroot}%{_datadir}/plymouth/themes/hyprdora/hyprdora.plymouth
@@ -359,6 +360,7 @@ fi
 %{_prefix}/lib/systemd/system/dnf5-makecache.service.d/hyprdora-metered.conf
 %{_prefix}/lib/systemd/system/dnf5-makecache.service.d/hyprdora-download.conf
 %{_prefix}/lib/systemd/system/dnf5-makecache.service.d/hyprdora-pause.conf
+%{_prefix}/lib/systemd/system-sleep/hyprdora-lid-wake
 %{_prefix}/lib/systemd/system/hyprdora-update-download.service
 %{_prefix}/lib/systemd/system/plymouth-quit.service.d/hyprdora-retain.conf
 %{_prefix}/lib/systemd/system/akmods.service.d/hyprdora-splash.conf

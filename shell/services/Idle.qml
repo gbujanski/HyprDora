@@ -7,7 +7,9 @@ import Quickshell.Services.UPower
 import Quickshell.Wayland
 import qs.config
 
-// Dims the screen, locks and suspends after inactivity. Inhibitors, such as a playing video, postpone every step.
+// Dims the screen, locks and suspends after inactivity, with the times for battery or mains power. The
+// keyboard's light goes off with the dimmed screen, or on its own after a time, and comes back with the
+// screen. Inhibitors, such as a playing video, postpone every step.
 Singleton {
     id: root
 
@@ -15,12 +17,17 @@ Singleton {
     // laptop without its lock for good.
     property bool paused: false
     onPausedChanged: {
-        if (paused)
+        if (paused) {
             undim();
+            keyboardBack();
+        }
     }
 
+    readonly property bool onBattery: UPower.onBattery
     // Screen level from before dimming, -1 when not dimmed.
     property real dimmedFrom: -1
+    // Keyboard light level from before it went off, -1 when it did not.
+    property real keyboardFrom: -1
     readonly property real dimLevel: 0.1
     // A nested session from `make dev` would otherwise dim, lock and suspend the real laptop.
     readonly property bool dev: (Quickshell.env("HYPRDORA_SHELL") ?? "") !== ""
@@ -57,6 +64,23 @@ Singleton {
         dimmedFrom = -1;
     }
 
+    /** Turns the keyboard's light off and remembers its level. */
+    function keyboardOff() {
+        const keyboard = Brightness.keyboard;
+        if (dev || !keyboard.available || keyboard.level <= 0 || keyboardFrom >= 0)
+            return;
+        keyboardFrom = keyboard.level;
+        keyboard.setLevel(0);
+    }
+
+    /** Brings the keyboard's light back to its level from before. */
+    function keyboardBack() {
+        if (keyboardFrom < 0)
+            return;
+        Brightness.keyboard.setLevel(keyboardFrom);
+        keyboardFrom = -1;
+    }
+
     // Quickshell 0.2.1 keeps a monitor's first timeout until it is turned off and on again.
     component Step: IdleMonitor {
         property bool wanted: true
@@ -73,14 +97,31 @@ Singleton {
     Step {
         id: dimMonitor
         wanted: !root.paused
-        timeout: Settings.idleDim
-        onIsIdleChanged: isIdle ? root.dim() : root.undim()
+        timeout: root.onBattery ? Settings.idleDim : Settings.idleAcDim
+        onIsIdleChanged: {
+            if (isIdle) {
+                root.dim();
+                if (Settings.idleKeyboardWithScreen)
+                    root.keyboardOff();
+            } else {
+                root.undim();
+                root.keyboardBack();
+            }
+        }
+    }
+
+    // The keyboard's light on its own time, when not following the screen.
+    Step {
+        id: keyboardMonitor
+        wanted: !root.paused && !Settings.idleKeyboardWithScreen
+        timeout: Settings.idleKeyboardOff
+        onIsIdleChanged: isIdle ? root.keyboardOff() : root.keyboardBack()
     }
 
     Step {
         id: lockMonitor
         wanted: !root.paused
-        timeout: Settings.idleLock
+        timeout: root.onBattery ? Settings.idleLock : Settings.idleAcLock
         onIsIdleChanged: {
             if (isIdle)
                 root.run(["loginctl", "lock-session"]);
@@ -89,8 +130,8 @@ Singleton {
 
     Step {
         id: suspendMonitor
-        wanted: UPower.onBattery && !root.paused
-        timeout: Settings.idleSuspend
+        wanted: !root.paused
+        timeout: root.onBattery ? Settings.idleSuspend : Settings.idleAcSuspend
         onIsIdleChanged: {
             if (isIdle)
                 root.run(["systemctl", "suspend"]);
@@ -121,7 +162,13 @@ Singleton {
                     timeout: suspendMonitor.timeout,
                     idle: suspendMonitor.isIdle
                 },
+                keyboard: {
+                    enabled: keyboardMonitor.enabled,
+                    timeout: keyboardMonitor.timeout,
+                    idle: keyboardMonitor.isIdle
+                },
                 dimmedFrom: root.dimmedFrom,
+                keyboardFrom: root.keyboardFrom,
                 paused: root.paused,
                 dev: root.dev
             });
