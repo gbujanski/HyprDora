@@ -82,6 +82,7 @@ Upgrading to a new Fedora release needs `hyprdora-release` built for it, since i
 | `/etc/dnf/libdnf5-plugins/actions.d/hyprdora-snapper.actions` | a snapshot before and after every `dnf` transaction |
 | `/etc/dnf/protected.d/hyprdora.conf` | stops `dnf` from removing HyprDora, snapper or `btrfs-progs` |
 | `/usr/lib/systemd/system/hyprdora-hint.service` | writes the reminder of `hyprdora --help` for the console login screen and SSH at boot, in the system language |
+| `/usr/lib/systemd/system-sleep/hyprdora-lid-wake` | while the computer sleeps with the lid open, the lid does not wake it: some laptops, such as the MacBook Air 7,2, report a lid event seconds after sleeping and woke at once |
 | `/usr/lib/systemd/logind.conf.d/50-hyprdora.conf` | stops logind from powering off on a press of the power button |
 | `/usr/share/plymouth/themes/hyprdora`, `/usr/libexec/hyprdora/boot-theme`, `/usr/lib/dracut/dracut.conf.d/90-hyprdora.conf` | boot splash, the hidden GRUB menu, and drivers kept out of the initramfs |
 | `/usr/lib/systemd/system/akmods.service.d/hyprdora-splash.conf` | hides akmods' message on the boot splash once a driver has been built |

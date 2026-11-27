@@ -91,9 +91,9 @@ Singleton {
     // The screens in the display layout.
     readonly property int radiusSmall: 4
 
-    // Animations
-    readonly property int animFast: 120
-    readonly property int animPanel: 160
+    // Animations; none when turned off under Appearance. A spinner keeps turning, as it shows work under way.
+    readonly property int animFast: Settings.shellAnimations ? 120 : 0
+    readonly property int animPanel: Settings.shellAnimations ? 160 : 0
 
     // Panels
     readonly property int panelWidth: 380

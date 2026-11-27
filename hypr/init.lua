@@ -18,6 +18,8 @@ hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" 
 user.load("monitors")
 -- Settings the shell writes, such as keyboard layouts and the pointer; settings.lua below can override them.
 user.load("input")
+-- Whether windows animate, which the shell writes from its Appearance settings.
+user.load("animations")
 
 require("hypr.lib.binds").apply(require("hypr.binds"), user.load("binds"), paths.dev)
 
