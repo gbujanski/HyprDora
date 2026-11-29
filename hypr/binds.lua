@@ -20,6 +20,7 @@ return {
     { "SUPER + A",              act.action_center,    "Action center" },
     { "SUPER + Escape",         act.power_menu,       "Power" },
     { "SUPER + slash",          act.cheat_sheet,      "Keyboard shortcuts" },
+    { "SUPER + N",              act.notes,            "Notes" },
     { "Print",                  act.capture,          "Screenshot and recording" },
     { "SUPER + minus",          act.capture,          "Screenshot and recording" },
 
