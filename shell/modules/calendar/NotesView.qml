@@ -63,6 +63,15 @@ Item {
             Notes.remove(openId);
     }
 
+    /**
+     * Copies a shown secret's text, or a part of it, marked sensitive, and says so.
+     * @param {string} text  what to copy
+     */
+    function copySelection(text) {
+        Notes.copySecret(text);
+        copied = true;
+    }
+
     /** Hides a shown secret and forgets it. */
     function hide() {
         flush();
@@ -280,8 +289,7 @@ Item {
                 iconColor: content.copied ? Theme.accent : Theme.muted
                 tooltip: I18n.t("notes.copy")
                 onClicked: {
-                    Notes.copySecret(content.secretText);
-                    content.copied = true;
+                    content.copySelection(content.secretText);
                 }
             }
 
@@ -351,21 +359,26 @@ Item {
                     }
                 }
 
-                Label {
+                // Read-only rather than a label, so a part can be selected and copied with Ctrl+C. Its links stay
+                // Qt's blue: a text edit has no link color, and Markdown links take the application's palette.
+                TextEdit {
                     id: preview
                     width: noteFlick.width
                     visible: !content.editing
+                    readOnly: true
+                    selectByMouse: true
                     text: editor.text !== "" ? editor.text : I18n.t("notes.emptyNote")
                     color: editor.text !== "" ? Theme.foreground : Theme.muted
-                    textFormat: editor.text !== "" ? Text.MarkdownText : Text.PlainText
-                    linkColor: Theme.accent
-                    wrapMode: Text.WordWrap
+                    textFormat: editor.text !== "" ? TextEdit.MarkdownText : TextEdit.PlainText
+                    wrapMode: TextEdit.Wrap
+                    selectionColor: Theme.accent
+                    selectedTextColor: Theme.accentText
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSize
                     onLinkActivated: link => Qt.openUrlExternally(link)
 
-                    MouseArea {
-                        anchors.fill: parent
-                        acceptedButtons: Qt.NoButton
-                        cursorShape: preview.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    HoverHandler {
+                        cursorShape: preview.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.IBeamCursor
                     }
                 }
             }
@@ -459,6 +472,20 @@ Item {
                         font.pixelSize: Theme.fontSize
                         // Input method hints are off so a secret never reaches their history.
                         inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
+                        // Copying and cutting go through the copy button's way, marked sensitive, rather than
+                        // Qt's clipboard, which the clipboard history would keep.
+                        Keys.onPressed: event => {
+                            const copy = event.matches(StandardKey.Copy);
+                            const cut = event.matches(StandardKey.Cut);
+                            if (!copy && !cut)
+                                return;
+                            event.accepted = true;
+                            if (selectedText === "")
+                                return;
+                            content.copySelection(selectedText);
+                            if (cut)
+                                remove(selectionStart, selectionEnd);
+                        }
                         onTextChanged: {
                             if (!activeFocus || text === content.secretText)
                                 return;
