@@ -1,8 +1,8 @@
 import QtQuick
 import qs.config
 
-// A number with up and down arrows, used in time and date inputs. A click allows typing; once all its
-// digits are typed, the next segment takes over. The wheel and the up and down keys change it by one,
+// A number with up and down arrows, such as a reminder's amount. A click allows typing; once all its digits
+// are typed, the next segment, when given, takes over. The wheel and the up and down keys change it by one,
 // wrapping around within its range.
 Column {
     id: root
