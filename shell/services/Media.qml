@@ -8,7 +8,9 @@ import Quickshell.Services.Mpris
 Singleton {
     id: root
 
-    readonly property var players: Mpris.players.values
+    // Players with something to play: a track, or sound without one. An idle session holds neither, such as
+    // a phone's widget that KDE Connect passes on, or a music app before a song is chosen.
+    readonly property var players: Mpris.players.values.filter(p => p.trackTitle !== "" || p.isPlaying)
 
     // A manual choice wins, then a playing player, then the first one listed.
     property var chosenPlayer: null

@@ -96,6 +96,10 @@ Requires:       gnome-calculator
 Requires:       gnome-text-editor
 Requires:       gnome-disk-utility
 
+# The phone: notifications, clipboard, files and music through KDE Connect, with its own window and a tray
+# icon. firewalld's kdeconnect service comes with firewalld.
+Requires:       kde-connect
+
 # Base tools
 Requires:       git
 Requires:       curl
@@ -212,6 +216,7 @@ install -Dpm 755 configs/update/offline-update.sh %{buildroot}%{_libexecdir}/%{n
 install -Dpm 755 configs/systemd/shell-stopped.sh %{buildroot}%{_libexecdir}/%{name}/shell-stopped
 install -Dpm 755 configs/systemd/shell-start.sh %{buildroot}%{_libexecdir}/%{name}/shell-start
 install -Dpm 755 configs/mime/editor-types.sh %{buildroot}%{_libexecdir}/%{name}/editor-types
+install -Dpm 755 configs/phone/kdeconnect-firewall.sh %{buildroot}%{_libexecdir}/%{name}/kdeconnect-firewall
 touch %{buildroot}%{_sysconfdir}/xdg/hyprland-mimeapps.list
 install -Dpm 755 configs/tmux/terminal-session.sh %{buildroot}%{_libexecdir}/%{name}/terminal-session
 install -Dpm 644 configs/tmux/tmux.conf %{buildroot}%{_sysconfdir}/tmux.conf
@@ -306,6 +311,8 @@ fi
 %{_libexecdir}/%{name}/boot-theme >/dev/null 2>&1 || :
 # Every text file type opens in the text editor.
 %{_libexecdir}/%{name}/editor-types >/dev/null 2>&1 || :
+# The phone finds the computer: KDE Connect's ports, once.
+%{_libexecdir}/%{name}/kdeconnect-firewall open >/dev/null 2>&1 || :
 
 # The text types follow the MIME database, after Fedora's own trigger has rebuilt it (priority 1000000).
 %transfiletriggerin -P 999000 -- %{_datadir}/mime
@@ -317,6 +324,8 @@ fi
 %preun
 if [ "$1" -eq 0 ]; then
     systemctl disable hyprdora-hint.service >/dev/null 2>&1 || :
+    # KDE Connect's ports, if HyprDora opened them; before removal, while the script is still there.
+    %{_libexecdir}/%{name}/kdeconnect-firewall close >/dev/null 2>&1 || :
 fi
 
 %postun
