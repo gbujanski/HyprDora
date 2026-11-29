@@ -27,6 +27,9 @@ local session_only = {
     "wl-paste --type image --watch cliphist store",
     "hypridle" .. packaged_unless_user("hypridle.conf"),
     "hyprpaper" .. packaged_unless_user("hyprpaper.conf"),
+    -- KDE Connect: its service, which the phone connects to, and its icon in the tray, which opens its window.
+    "kdeconnectd",
+    "kdeconnect-indicator",
 }
 
 hl.on("hyprland.start", function()
