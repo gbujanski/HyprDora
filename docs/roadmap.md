@@ -485,9 +485,35 @@ Later, postponed on 2026-11-24:
 - [ ] The laptop as the phone's hands-free set (Bluetooth HFP, as a car is): calls heard and spoken on the laptop, the caller shown, answer, reject, mute and hang up in the shell. PipeWire (1.6) has the hands-free role (`hfp_hf`) and a telephony service on D-Bus, off by default; contact names would need the phonebook profile (PBAP), and the laptop's own speakers and microphone an echo canceller. Uncertain on the MacBook: call audio goes over SCO, often troublesome with Broadcom chips on Linux, and shares the radio with the headphones that already stutter, so after that is solved. Notifications stay with KDE Connect, as Android has no Bluetooth profile for them (MAP carries text messages only)
 - [ ] Finding files by name as a launcher mode (may need a package for an index: the author's decision)
 - [ ] Text from the screen: select a part of the screen and get its text in the clipboard, next to screenshots (OCR with `tesseract`, a new package: the author's decision)
-- [ ] Night light: warmer colors in the evening (`hyprsunset`, a new package: the author's decision); left out at the review, asked for again on 2026-11-27
+- [ ] Night light: warmer colors in the evening; postponed on 2026-11-30, as the tools are a trade-off and an HDR laptop may come. `hyprsunset` (0.4.0, in the Hyprland COPR) is Hyprland's own, through its color protocol and steered with hyprctl, which matters with HDR and color management, but its package requires build tools at run time (cmake, gcc-c++, development headers, systemd-rpm-macros), which a new install would pull in; to report to the COPR's maintainer, or to build it in HyprDora's own COPR. `wlsunset` (Fedora, 35 KB, no dependencies) works through the standard gamma protocol, which Hyprland also offers, with set evening and morning times, but goes through the gamma ramp and is restarted to change its settings
 - [ ] Fedora 45 (released 2026-11-03), in the same COPR project as a second chroot: no second branch or package. The COPR project (`fedora-45-x86_64`, enabled by the author) and `.packit.yaml` build every release for both; `hyprdora-release` takes its version from `%{fedora}`, and the files it copies from Fedora (presets, dnf's defaults, the greeting, `SUPPORT_END`) move to one directory per release, chosen by the spec. Differences between releases go into `%if 0%{?fedora}` in the spec, or into checks of behaviour in scripts, never into copies of code. Also: CI for `fedora:44` and `fedora:45`, an upgrade from 44 to 45 in the COPR VM, and how to upgrade by hand in `installation.md`. Until then, a system upgraded to 45 gets no HyprDora updates, and one installed from the ISO cannot upgrade, as `hyprdora-release` 44 requires `fedora-repos(44)`. The other repositories (Hyprland, cursors, FaceTime, RPM Fusion, Docker) already build for 45. Fedora 44 is supported until 2027-05-19, Fedora 45 until about December 2027; HyprDora builds for the same releases, so at most two at a time
 - [ ] Upgrading to a new Fedora release from the shell, as GNOME Software's banner does: download, then install at restart with the update screen; it keeps to the update pause. After Fedora 45 support
+
+From a comparison with GNOME, KDE and Cinnamon (2026-11-30), what they have and HyprDora lacked, by priority:
+
+- [ ] Window keybindings: fullscreen, floating on and off, moving a window and resizing it with the keyboard, and pinning a floating window to every workspace; today only closing, pseudotiling and the split have keys
+- [ ] More pointer settings: left-handed mouse, acceleration profile (flat or adaptive), scrolling speed, the touchpad off while typing and while a mouse is plugged in, middle-click paste
+- [ ] More keyboard settings: repeat delay and rate, a Compose key, and what Caps Lock does (such as Ctrl or Escape)
+- [ ] Notifications per application: a list of the applications that sent notifications, each with switches for showing pop-ups and for keeping them in the history, beside the global Do not disturb
+- [ ] Date and time: the time zone (also automatic, by location), the time from the network, 12- or 24-hour clock and the first day of the week, through systemd's timedated rather than only the installer
+- [ ] Volume above 100% (as GNOME's over-amplification, to 150%) and the left-right balance of an output
+- [ ] Closing the laptop's lid: suspend, nothing, or nothing while an external monitor is connected, each for battery and for mains power (logind's HandleLidSwitch, HandleLidSwitchExternalPower and HandleLidSwitchDocked)
+- [ ] A magnifier around the pointer, with Hyprland's own zoom, on a keybinding and in the settings
+- [ ] Larger text and a larger pointer: the text scaling of the shell and of GTK and Qt applications, and the cursor size for Hyprland, GTK and Xwayland
+- [ ] Recently used files in the launcher, from `recently-used.xbel`, before the search for files by name above
+- [ ] The user: the password, the full name, the picture shown at login, and automatic login, as GNOME's and KDE's Users settings have them (AccountsService, and the password through PAM, never in arguments)
+- [ ] Own keyboard shortcuts in the settings: adding one that starts a program, and changing or turning off a default one, written to the user's binds.lua rather than edited by hand
+- [ ] A search in the settings, finding a setting by its name, such as "time zone" or "password", across the categories
+- [ ] An emoji picker with a search, on a keybinding (Super+. as in KDE), pasting the chosen emoji
+- [ ] Flatpak applications' permissions in the settings: camera, microphone, location and files, as GNOME's app settings have them, next to the background permission done above
+- [ ] Wi-Fi hotspot: sharing the laptop's connection with a password, through NetworkManager, with a QR code to join (needs `qrencode`, a new package: the author's decision)
+- [ ] Sharing a saved Wi-Fi network's password as a QR code, for a phone to join (with the hotspot's `qrencode`)
+- [ ] An external monitor's brightness from the shell over DDC/CI, as KDE 6 does (`ddcutil`, a new package: the author's decision)
+- [ ] Accessibility beyond the magnifier: high contrast, a screen reader (Orca), sticky keys and an on-screen keyboard (new packages: the author's decision)
+- [ ] System sounds: the volume and choice of alert sounds, and sounds for events (a sound theme and a player, new packages: the author's decision)
+- [ ] A proxy server for the system: manual or from a configuration address
+
+Left out at the same comparison: a window switcher on Alt+Tab, a task list on the bar, a hot corner, input methods for Chinese, Japanese and Korean, a wallpaper of its own for each monitor and a slideshow, and a color picker.
 
 Later: battery charge limit to about 80% (this MacBook does not allow it; the Legion has a conservation mode, so it returns with the Legion). For F3, the Hyprspace overview plugin worked in a nested Hyprland 0.57.1, but a plugin must be rebuilt for every Hyprland release, which would tie Hyprland updates to it, so the overview was built in the shell.
 
