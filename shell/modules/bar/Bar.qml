@@ -49,14 +49,6 @@ PanelWindow {
             onClicked: Panels.toggle("notifications", bar.modelData)
         }
 
-        BarButton {
-            anchors.verticalCenter: parent.verticalCenter
-            icon: Icons.note
-            contentColor: Panels.isOpen("notes") ? Theme.accent : Theme.foreground
-            tooltip: I18n.t("notes.title")
-            onClicked: Panels.toggle("notes", bar.modelData)
-        }
-
         // Shown while something plays or is paused; opens the player controls.
         BarButton {
             anchors.verticalCenter: parent.verticalCenter

@@ -1,4 +1,5 @@
-"""A CalDAV client for any server: calendars, events in a range, adding and deleting.
+"""A CalDAV client for any server: calendars, events in a range, adding and deleting, and task lists with
+their open tasks, adding and completing.
 
 The source gives the address, the Authorization header and how its calendars are found; a server that
 expands repeating events itself is asked to, others get them expanded here.
@@ -9,13 +10,17 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from xml.sax.saxutils import escape
 
 import icalendar
 
 from .core import (
     CalendarError,
+    complete,
     describe,
+    describe_task,
     document_of,
+    fill_task,
     occurrences,
     without_occurrence,
 )
@@ -78,8 +83,8 @@ class CalDAV:
         except (urllib.error.URLError, TimeoutError, OSError) as error:
             raise CalendarError(4, f"{self.base}: {error}") from error
 
-    def calendars(self, home: str) -> list[dict]:
-        """Lists the calendars in a home that hold events."""
+    def calendars(self, home: str, component: str = "VEVENT") -> list[dict]:
+        """Lists the calendars in a home that hold a kind of entry: VEVENT for events, VTODO for tasks."""
         body = b"""<?xml version="1.0"?>
 <d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:a="http://apple.com/ns/ical/">
   <d:prop><d:resourcetype/><d:displayname/><a:calendar-color/>
@@ -97,7 +102,7 @@ class CalDAV:
                 c.get("name")
                 for c in prop.findall("c:supported-calendar-component-set/c:comp", NS)
             ]
-            if components and "VEVENT" not in components:
+            if components and component not in components:
                 continue
             privileges = {
                 p.tag.split("}")[-1]
@@ -153,8 +158,67 @@ class CalDAV:
                 result.append(describe(event, calendar, href, etag))
         return result
 
-    def put(self, calendar: str, uid: str, entry: icalendar.Event) -> None:
-        """Adds an event to a calendar, failing rather than replacing one with the same name."""
+    def tasks(self, task_list: dict) -> list[dict]:
+        """Reads a task list's tasks not yet done."""
+        body = b"""<?xml version="1.0"?>
+<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">
+  <d:prop><d:getetag/><c:calendar-data/></d:prop>
+  <c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VTODO">
+    <c:prop-filter name="COMPLETED"><c:is-not-defined/></c:prop-filter></c:comp-filter></c:comp-filter></c:filter>
+</c:calendar-query>"""
+        _, reply, _ = self.request(
+            "REPORT", task_list["href"], body, {"Depth": "1", "Content-Type": XML}
+        )
+        result = []
+        for response in ET.fromstring(reply).findall("d:response", NS):
+            data = response.findtext("d:propstat/d:prop/c:calendar-data", "", NS)
+            if not data:
+                continue
+            href = response.findtext("d:href", "", NS)
+            etag = response.findtext("d:propstat/d:prop/d:getetag", "", NS)
+            for todo in icalendar.Calendar.from_ical(data).walk("VTODO"):
+                if str(todo.get("status", "")).upper() in {"COMPLETED", "CANCELLED"}:
+                    continue
+                result.append(describe_task(todo, task_list, href, etag))
+        return result
+
+    def make_task_list(self, href: str, name: str) -> None:
+        """Makes a calendar that holds only tasks, a task list."""
+        body = f"""<?xml version="1.0"?>
+<c:mkcalendar xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">
+  <d:set><d:prop><d:displayname>{escape(name)}</d:displayname>
+    <c:supported-calendar-component-set><c:comp name="VTODO"/></c:supported-calendar-component-set>
+  </d:prop></d:set>
+</c:mkcalendar>""".encode()
+        self.request("MKCALENDAR", href, body, {"Content-Type": XML})
+
+    def change(self, href: str, etag: str, edit) -> None:
+        """Changes a task with a function of its document, unless it changed since it was read."""
+        _, body, headers = self.request("GET", href)
+        current = headers.get("ETag") or headers.get("Etag") or etag
+        if etag and current != etag:
+            raise CalendarError(5, f"{href}: changed since it was read")
+        document = icalendar.Calendar.from_ical(body)
+        edit(document)
+        self.request(
+            "PUT", href, document.to_ical(), {"Content-Type": ICS, "If-Match": current}
+        )
+
+    def complete(self, href: str, etag: str) -> None:
+        """Marks a task done, unless it changed since it was read."""
+        self.change(href, etag, complete)
+
+    def edit_task(self, href: str, etag: str, task: dict) -> None:
+        """Sets a task's title, notes, dates and parent, unless it changed since it was read."""
+
+        def fill(document: icalendar.Calendar) -> None:
+            for todo in document.walk("VTODO"):
+                fill_task(todo, task)
+
+        self.change(href, etag, fill)
+
+    def put(self, calendar: str, uid: str, entry: icalendar.Component) -> None:
+        """Adds an event or a task to a calendar, failing rather than replacing one with the same name."""
         href = calendar.rstrip("/") + f"/{uid}.ics"
         self.request(
             "PUT",

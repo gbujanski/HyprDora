@@ -3,9 +3,9 @@ import qs.config
 import qs.components
 import qs.services
 
-// Month grid from Monday with ISO week numbers. Always six rows,
-// so the panel keeps its height across months. Days with events have a dot, and a click selects the
-// day whose events show under the grid; today is selected when the calendar opens.
+// Month grid from Monday with ISO week numbers. Always six rows, so the panel keeps its height across
+// months. Days with events have a dot, days with tasks due a ring, and a click selects the day whose events
+// show beside the grid; today is selected when the calendar opens.
 Column {
     id: root
 
@@ -114,6 +114,7 @@ Column {
                     readonly property bool isToday: root.sameDay(modelData, root.today)
                     readonly property bool isSelected: root.selectedDay !== null && root.sameDay(modelData, root.selectedDay)
                     readonly property var events: CalendarEvents.on(modelData)
+                    readonly property bool hasTasks: Tasks.shown.some(t => t.due.slice(0, 10) === CalendarEvents.key(modelData))
 
                     width: root.cellWidth
                     height: root.cellHeight
@@ -148,18 +149,32 @@ Column {
                         color: cell.isToday ? Theme.accentText : !cell.inMonth ? Theme.dim : cell.index >= 5 ? Theme.muted : Theme.foreground
                     }
 
-                    // A dot under the number marks a day with events.
-                    Rectangle {
+                    // Under the number: a dot for events, a ring for tasks due, as a task's own circle.
+                    Row {
                         anchors {
                             horizontalCenter: parent.horizontalCenter
                             bottom: parent.bottom
-                            bottomMargin: 4
+                            bottomMargin: 3
                         }
-                        visible: cell.events.length > 0
-                        width: 4
-                        height: 4
-                        radius: height / 2
-                        color: cell.isToday ? Theme.accentText : Theme.accent
+                        spacing: 3
+
+                        Rectangle {
+                            visible: cell.events.length > 0
+                            width: 4
+                            height: 4
+                            radius: height / 2
+                            color: cell.isToday ? Theme.accentText : Theme.accent
+                        }
+
+                        Rectangle {
+                            visible: cell.hasTasks
+                            width: 5
+                            height: 5
+                            radius: height / 2
+                            color: "transparent"
+                            border.width: 1
+                            border.color: cell.isToday ? Theme.accentText : Theme.accent
+                        }
                     }
 
                     MouseArea {

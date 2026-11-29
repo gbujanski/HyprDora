@@ -12,7 +12,8 @@ import qs.config
 Singleton {
     id: root
 
-    readonly property string helper: "/usr/libexec/hyprdora/calendar"
+    // The installed shell's helper, or the repository's for a development copy.
+    readonly property string helper: Quickshell.shellDir.startsWith("/etc/") ? "/usr/libexec/hyprdora/calendar" : `${Quickshell.shellDir}/../configs/calendar/hyprdora-calendar.py`
     readonly property string cachePath: `${Quickshell.env("XDG_CACHE_HOME") || `${Quickshell.env("HOME")}/.cache`}/hyprdora/calendar.json`
 
     // Accounts for the helper, as { spec, key }: spec is the helper's JSON argument, key the account the

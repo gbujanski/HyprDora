@@ -27,7 +27,7 @@ BarButton {
         description: Weather.describe(Weather.current.code),
         feels: Weather.formatTemp(Weather.current.feels)
     }) : ""
-    onClicked: Panels.toggle("calendar", root.screen)
+    onClicked: Panels.toggleCalendar(root.screen, "day")
 
     Label {
         anchors.verticalCenter: parent.verticalCenter

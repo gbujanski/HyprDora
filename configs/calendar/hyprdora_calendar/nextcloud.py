@@ -12,7 +12,7 @@ import urllib.parse
 import uuid
 
 from .caldav import CalDAV, add_attendees
-from .core import CalendarError, new_event
+from .core import CalendarError, new_event, new_task
 
 
 class Nextcloud:
@@ -61,6 +61,34 @@ class Nextcloud:
         if attendees:
             add_attendees(entry, self.organizer(), attendees)
         self.dav.put(calendar, uid, entry)
+
+    def task_lists(self) -> list[dict]:
+        """The account's task lists, as Nextcloud Tasks keeps them: calendars that hold tasks."""
+        return self.dav.calendars(
+            f"remote.php/dav/calendars/{urllib.parse.quote(self.login)}/", "VTODO"
+        )
+
+    def create_task_list(self, name: str) -> None:
+        """Adds a task list, which Nextcloud Tasks shows too."""
+        home = f"remote.php/dav/calendars/{urllib.parse.quote(self.login)}/"
+        self.dav.make_task_list(f"{home}hyprdora-{uuid.uuid4().hex[:8]}/", name)
+
+    def tasks(self, task_list: dict) -> list[dict]:
+        """A task list's tasks not yet done."""
+        return self.dav.tasks(task_list)
+
+    def create_task(self, task_list: str, task: dict) -> None:
+        """Adds a task."""
+        uid = str(uuid.uuid4())
+        self.dav.put(task_list, uid, new_task(uid, task))
+
+    def complete(self, href: str, etag: str) -> None:
+        """Marks a task done."""
+        self.dav.complete(href, etag)
+
+    def edit_task(self, href: str, etag: str, task: dict) -> None:
+        """Changes a task."""
+        self.dav.edit_task(href, etag, task)
 
     def delete(self, href: str, etag: str, occurrence: str = "") -> None:
         """Removes an event, or one occurrence of a repeating one."""

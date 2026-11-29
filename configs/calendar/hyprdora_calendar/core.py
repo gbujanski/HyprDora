@@ -1,6 +1,6 @@
-"""What every calendar source shares: errors, the local time zone, events built from the shell's form,
-iCalendar events turned into what the shell shows, and repeating events expanded by hand for the sources
-whose server does not do it."""
+"""What every calendar source shares: errors, the local time zone, events and tasks built from the shell's
+forms, iCalendar events and tasks turned into what the shell shows, and repeating events expanded by hand
+for the sources whose server does not do it."""
 
 import datetime
 import os
@@ -62,8 +62,8 @@ def new_event(uid: str, event: dict) -> icalendar.Event:
     return entry
 
 
-def document_of(entry: icalendar.Event) -> bytes:
-    """Wraps an event in a calendar document with its time zones."""
+def document_of(entry: icalendar.Component) -> bytes:
+    """Wraps an event or a task in a calendar document with its time zones."""
     document = icalendar.Calendar()
     document.add("prodid", "-//HyprDora//Calendar//EN")
     document.add("version", "2.0")
@@ -227,6 +227,85 @@ def overlaps(
     if finish == begin:
         return start <= begin < end
     return begin < end and finish > start
+
+
+def task_time(value: str) -> datetime.date | datetime.datetime:
+    """A day as YYYY-MM-DD, or a day and time as YYYY-MM-DDTHH:MM in the local time zone."""
+    if len(value) <= 10:
+        return datetime.date.fromisoformat(value)
+    return datetime.datetime.fromisoformat(value).replace(tzinfo=local_zone())
+
+
+def fill_task(entry: icalendar.Todo, task: dict) -> None:
+    """Sets what the shell's form gives: { "summary", "description", "start", "due", "parent" }; a start or
+    due left empty, and a parent left empty, are removed."""
+    for key in ("summary", "description", "dtstart", "due", "related-to", "last-modified"):
+        entry.pop(key, None)
+    entry.add("summary", task["summary"])
+    if task.get("description"):
+        entry.add("description", task["description"])
+    if task.get("start"):
+        entry.add("dtstart", task_time(task["start"]))
+    if task.get("due"):
+        entry.add("due", task_time(task["due"]))
+    if task.get("parent"):
+        entry.add("related-to", task["parent"], parameters={"RELTYPE": "PARENT"})
+    entry.add("last-modified", datetime.datetime.now(datetime.UTC))
+
+
+def new_task(uid: str, task: dict) -> icalendar.Todo:
+    """Builds a task from the shell's form, as fill_task describes it."""
+    entry = icalendar.Todo()
+    now = datetime.datetime.now(datetime.UTC)
+    entry.add("uid", uid)
+    entry.add("dtstamp", now)
+    entry.add("created", now)
+    entry.add("status", "NEEDS-ACTION")
+    fill_task(entry, task)
+    return entry
+
+
+def parent_of(todo: icalendar.Todo) -> str:
+    """The uid of the task a task belongs under, from its RELATED-TO of the parent kind, or empty."""
+    related = todo.get("related-to")
+    for value in related if isinstance(related, list) else [related] if related else []:
+        if str(getattr(value, "params", {}).get("RELTYPE", "PARENT")).upper() == "PARENT":
+            return str(value)
+    return ""
+
+
+def complete(document: icalendar.Calendar) -> None:
+    """Marks the tasks in a document done, now."""
+    for todo in document.walk("VTODO"):
+        for key in ("status", "percent-complete", "completed"):
+            todo.pop(key, None)
+        todo.add("status", "COMPLETED")
+        todo.add("percent-complete", 100)
+        todo.add("completed", datetime.datetime.now(datetime.UTC))
+
+
+def describe_task(todo: icalendar.Todo, task_list: dict, href: str, etag: str) -> dict:
+    """Turns a task into what the shell shows."""
+    due, due_all_day = moment(todo.decoded("due")) if "due" in todo else ("", True)
+    start, start_all_day = (
+        moment(todo.decoded("dtstart")) if "dtstart" in todo else ("", True)
+    )
+    return {
+        "uid": str(todo.get("uid", "")),
+        "href": href,
+        "etag": etag,
+        "summary": str(todo.get("summary", "")),
+        "description": str(todo.get("description", "")),
+        "start": start,
+        "startAllDay": start_all_day,
+        "due": due,
+        "dueAllDay": due_all_day,
+        "parent": parent_of(todo),
+        "priority": int(todo.get("priority", 0) or 0),
+        "list": task_list["href"],
+        "listName": task_list["name"],
+        "color": task_list["color"],
+    }
 
 
 def local_zone() -> ZoneInfo:

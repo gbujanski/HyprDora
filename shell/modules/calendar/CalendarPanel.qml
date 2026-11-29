@@ -4,8 +4,9 @@ import qs.config
 import qs.components
 import qs.services
 
-// The calendar with the weather, under the clock: the month and the weather on the left, the selected day's
-// events on the right.
+// The calendar with the weather, under the clock: the month and the weather on the left; on the right, in
+// tabs, the selected day's events, the tasks from Nextcloud and the notes. The clock opens it on the day,
+// SUPER + N on the notes.
 BarPanel {
     id: frame
 
@@ -206,18 +207,70 @@ BarPanel {
 
                 Rectangle {
                     width: 1
-                    height: leftColumn.height
+                    height: Math.max(leftColumn.height, rightColumn.height)
                     color: Theme.surface
                 }
 
-                // As tall as the left column at most: a long list of events, or the form for a new one,
+                // As tall as the left column at most: a long list, a note, or the form for a new event,
                 // scrolls rather than lengthening the panel.
-                DayEvents {
-                    id: dayEvents
+                Column {
+                    id: rightColumn
+
+                    readonly property real tabHeight: tabs.height + spacing
+
                     width: panel.columnWidth
-                    day: grid.selectedDay
-                    today: clock.date
-                    maxListHeight: Math.max(80, leftColumn.height - chromeHeight - spacing)
+                    spacing: 10
+
+                    SegmentedControl {
+                        id: tabs
+                        width: parent.width
+                        currentValue: Panels.calendarTab
+                        options: [
+                            {
+                                value: "day",
+                                label: I18n.t("calendar.tab.day")
+                            },
+                            {
+                                value: "tasks",
+                                label: I18n.t("calendar.tab.tasks")
+                            },
+                            {
+                                value: "notes",
+                                label: I18n.t("calendar.tab.notes")
+                            }
+                        ]
+                        onSelected: value => Panels.calendarTab = value
+                    }
+
+                    DayEvents {
+                        id: dayEvents
+                        width: panel.columnWidth
+                        visible: Panels.calendarTab === "day"
+                        day: grid.selectedDay
+                        today: clock.date
+                        maxListHeight: Math.max(80, leftColumn.height - rightColumn.tabHeight - chromeHeight - spacing)
+                    }
+
+                    // Made only while shown, so a note left open saves, and a shown secret is forgotten.
+                    Loader {
+                        width: panel.columnWidth
+                        active: Panels.calendarTab === "tasks"
+                        visible: active
+
+                        sourceComponent: TasksView {
+                            maxHeight: Math.max(200, leftColumn.height - rightColumn.tabHeight)
+                        }
+                    }
+
+                    Loader {
+                        width: panel.columnWidth
+                        active: Panels.calendarTab === "notes"
+                        visible: active
+
+                        sourceComponent: NotesView {
+                            maxHeight: Math.max(200, leftColumn.height - rightColumn.tabHeight)
+                        }
+                    }
                 }
             }
 

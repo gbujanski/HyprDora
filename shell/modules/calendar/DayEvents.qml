@@ -24,6 +24,8 @@ Column {
     }
 
     readonly property var events: CalendarEvents.on(day)
+    // Tasks due that day; today, the overdue ones too.
+    readonly property var dayTasks: Tasks.dueOn(day)
     property bool adding: false
     // The event whose details are open, and the one waiting for delete confirmation, by key().
     property string expanded: ""
@@ -115,7 +117,7 @@ Column {
         id: listView
 
         width: root.width
-        visible: !root.adding && root.events.length > 0
+        visible: !root.adding && (root.events.length > 0 || root.dayTasks.length > 0)
         height: visible ? Math.min(listColumn.implicitHeight, root.maxListHeight) : 0
         contentHeight: listColumn.implicitHeight
 
@@ -284,6 +286,28 @@ Column {
                                 elide: Text.ElideRight
                             }
                         }
+                    }
+                }
+            }
+
+            SectionTitle {
+                visible: root.dayTasks.length > 0
+                topPadding: root.events.length > 0 ? 8 : 0
+                leftPadding: 4
+                text: I18n.t("calendar.tasks")
+            }
+
+            // Changed in the tasks tab, which the form opens in.
+            Repeater {
+                model: root.dayTasks
+
+                TaskRow {
+                    required property var modelData
+                    width: listColumn.width
+                    task: modelData
+                    onEditRequested: task => {
+                        Tasks.requestedEdit = task;
+                        Panels.calendarTab = "tasks";
                     }
                 }
             }

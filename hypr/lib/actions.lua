@@ -26,7 +26,7 @@ return {
     action_center = exec(shell_call("panel toggle actioncenter")),
     power_menu = exec(shell_call("panel page power")),
     cheat_sheet = exec(shell_call("panel toggle cheatsheet")),
-    notes = exec(shell_call("panel toggle notes")),
+    notes = exec(shell_call("panel calendar notes")),
     power_press = exec(shell_call("powerbutton press")),
     power_release = exec(shell_call("powerbutton release")),
     capture = exec(shell_call("capture toggle")),
