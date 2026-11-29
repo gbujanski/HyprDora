@@ -99,6 +99,14 @@ Singleton {
     // Keyboard layouts, the first the default: [{ layout, variant }] as xkb names them, such as
     // { layout: "pl", variant: "" }. Left out, the system's layouts chosen in the installer apply.
     readonly property var keyboardLayouts: overrides.keyboardLayouts ?? null
+    // Workspaces applications open on, by desktop entry id: a workspace from 1 to 10 for each.
+    readonly property var appWorkspaces: {
+        const chosen = {};
+        for (const [id, workspace] of Object.entries(overrides.appWorkspaces ?? {}))
+            if (Number.isInteger(workspace) && workspace >= 1 && workspace <= 10)
+                chosen[id] = workspace;
+        return chosen;
+    }
     readonly property var quitWithLastWindow: overrides.quitWithLastWindow ?? {
         "org.gnome.Software": ["gnome-software", "--quit"]
     }

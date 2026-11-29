@@ -36,13 +36,6 @@ Singleton {
     // Desktop entries load in the background, so names are looked up again as they arrive.
     readonly property int entryCount: DesktopEntries.applications.values.length
 
-    // Installed applications not yet in the list, by name.
-    readonly property var addable: {
-        void entryCount;
-        const present = new Set(entries.map(e => e.file));
-        return DesktopEntries.applications.values.filter(app => !app.noDisplay && !present.has(`${app.id}.desktop`)).sort((a, b) => a.name.localeCompare(b.name));
-    }
-
     /**
      * Reads the [Desktop Entry] group of a desktop file.
      * @param {string} text  the file's contents

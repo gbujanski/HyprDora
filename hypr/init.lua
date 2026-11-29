@@ -20,6 +20,8 @@ user.load("monitors")
 user.load("input")
 -- Whether windows animate, which the shell writes from its Appearance settings.
 user.load("animations")
+-- Workspaces applications open on, which the shell writes from its settings.
+user.load("workspaces")
 
 require("hypr.lib.binds").apply(require("hypr.binds"), user.load("binds"), paths.dev)
 
