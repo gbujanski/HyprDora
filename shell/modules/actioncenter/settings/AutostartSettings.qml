@@ -5,7 +5,8 @@ import qs.services
 
 // Applications started at login. A system entry has a switch, as it cannot be removed, only switched off for
 // this user; the user's own, added here or by an application's "start at login", has a bin. Add application
-// unfolds the installed applications, with a search.
+// unfolds the installed applications, with a search. Below, whether each Flatpak application may run in the
+// background, with no window.
 Column {
     id: root
 
@@ -17,8 +18,14 @@ Column {
 
     spacing: 4
 
-    Component.onCompleted: Autostart.viewers++
-    Component.onDestruction: Autostart.viewers--
+    Component.onCompleted: {
+        Autostart.viewers++;
+        BackgroundPermissions.viewers++;
+    }
+    Component.onDestruction: {
+        Autostart.viewers--;
+        BackgroundPermissions.viewers--;
+    }
 
     Label {
         width: root.width
@@ -139,5 +146,48 @@ Column {
             text: I18n.t("common.cancel")
             onClicked: root.adding = false
         }
+    }
+
+    SectionTitle {
+        topPadding: 10
+        visible: BackgroundPermissions.apps.length > 0
+        text: I18n.t("background.title")
+    }
+
+    Label {
+        width: root.width
+        visible: BackgroundPermissions.apps.length > 0
+        bottomPadding: 4
+        text: I18n.t("background.note")
+        color: Theme.muted
+        font.pixelSize: Theme.fontSizeSmall
+        wrapMode: Text.WordWrap
+    }
+
+    Repeater {
+        model: BackgroundPermissions.apps
+
+        ItemRow {
+            id: app
+
+            required property var modelData
+
+            width: root.width
+            image: modelData.icon
+            title: modelData.name
+            subtitle: modelData.permission === "yes" || modelData.permission === "no" ? "" : I18n.t("background.asks")
+            interactive: false
+
+            trailing: Switch {
+                anchors.verticalCenter: parent.verticalCenter
+                checked: app.modelData.permission !== "no"
+                onToggled: BackgroundPermissions.set(app.modelData.id, app.modelData.permission === "no")
+            }
+        }
+    }
+
+    ErrorBanner {
+        width: root.width
+        text: BackgroundPermissions.error
     }
 }
