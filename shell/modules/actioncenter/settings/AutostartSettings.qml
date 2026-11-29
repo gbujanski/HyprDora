@@ -4,17 +4,11 @@ import qs.components
 import qs.services
 
 // Applications started at login. A system entry has a switch, as it cannot be removed, only switched off for
-// this user; the user's own, added here or by an application's "start at login", has a bin. Add application
-// unfolds the installed applications, with a search. Below, whether each Flatpak application may run in the
-// background, with no window.
+// this user; the user's own, added here or by an application's "start at login", has a bin. An application
+// with a workspace of its own says which, and a click on it opens Application workspaces. Below, whether each
+// Flatpak application may run in the background, with no window.
 Column {
     id: root
-
-    property bool adding: false
-    readonly property var matching: {
-        const query = search.text.trim().toLowerCase();
-        return Autostart.addable.filter(app => query === "" || app.name.toLowerCase().includes(query));
-    }
 
     spacing: 4
 
@@ -47,8 +41,12 @@ Column {
             width: root.width
             image: modelData.icon || "application-x-executable"
             title: modelData.name
-            subtitle: [modelData.system ? I18n.t("autostart.system") : "", modelData.enabled || modelData.system ? "" : I18n.t("autostart.off"), modelData.comment].filter(Boolean).join(" · ")
-            interactive: false
+            readonly property int workspace: Settings.appWorkspaces[modelData.file.replace(/\.desktop$/, "")] ?? 0
+
+            subtitle: [entry.workspace > 0 ? I18n.t("appWorkspaces.workspace", {
+                    number: entry.workspace
+                }) : "", modelData.system ? I18n.t("autostart.system") : "", modelData.enabled || modelData.system ? "" : I18n.t("autostart.off"), modelData.comment].filter(Boolean).join(" · ")
+            onClicked: Panels.settingsCategory = "appWorkspaces"
 
             trailing: [
                 Switch {
@@ -78,74 +76,11 @@ Column {
         text: Autostart.error
     }
 
-    TextButton {
-        anchors.right: parent.right
-        visible: !root.adding
-        text: I18n.t("autostart.add")
-        onClicked: {
-            root.adding = true;
-            search.clear();
-            search.focusInput();
-        }
-    }
-
-    Column {
+    AppPicker {
         width: root.width
-        visible: root.adding
-        spacing: 4
-
-        TextField {
-            id: search
-            width: parent.width
-            placeholder: I18n.t("autostart.search")
-            onCancelled: root.adding = false
-            onAccepted: {
-                if (root.matching.length > 0) {
-                    Autostart.add(root.matching[0].id);
-                    root.adding = false;
-                }
-            }
-        }
-
-        ScrollArea {
-            id: apps
-            width: parent.width
-            height: Math.min(appList.implicitHeight, 240)
-            contentHeight: appList.implicitHeight
-
-            Column {
-                id: appList
-                width: apps.usableWidth
-
-                Repeater {
-                    model: root.adding ? root.matching : []
-
-                    ItemRow {
-                        required property var modelData
-
-                        width: appList.width
-                        image: modelData.icon || "application-x-executable"
-                        title: modelData.name
-                        onClicked: {
-                            Autostart.add(modelData.id);
-                            root.adding = false;
-                        }
-                    }
-                }
-            }
-        }
-
-        EmptyState {
-            visible: root.matching.length === 0
-            width: parent.width
-            text: I18n.t("autostart.noApps")
-        }
-
-        TextButton {
-            anchors.right: parent.right
-            text: I18n.t("common.cancel")
-            onClicked: root.adding = false
-        }
+        label: I18n.t("autostart.add")
+        excluded: Autostart.entries.map(e => e.file.replace(/\.desktop$/, ""))
+        onPicked: id => Autostart.add(id)
     }
 
     SectionTitle {

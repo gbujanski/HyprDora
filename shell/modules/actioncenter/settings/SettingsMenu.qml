@@ -65,6 +65,12 @@ Item {
             group: 1
         },
         {
+            id: "appWorkspaces",
+            label: I18n.t("settings.appWorkspaces"),
+            icon: Icons.workspaces,
+            group: 1
+        },
+        {
             id: "shortcuts",
             label: I18n.t("settings.shortcuts"),
             icon: Icons.keyboard,
@@ -364,6 +370,8 @@ Item {
                             return defaultAppsSettings;
                         case "autostart":
                             return autostartSettings;
+                        case "appWorkspaces":
+                            return appWorkspacesSettings;
                         case "automations":
                             return automationsSettings;
                         case "appearance":
@@ -528,6 +536,11 @@ Item {
     Component {
         id: autostartSettings
         AutostartSettings {}
+    }
+
+    Component {
+        id: appWorkspacesSettings
+        AppWorkspacesSettings {}
     }
 
     Component {

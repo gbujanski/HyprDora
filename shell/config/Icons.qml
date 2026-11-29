@@ -42,6 +42,7 @@ Singleton {
     readonly property string vpn: glyph(0xF099D)
     readonly property string apps: glyph(0xF003B)
     readonly property string startup: glyph(0xF14DE)
+    readonly property string workspaces: glyph(0xF0570)
     readonly property string automation: glyph(0xF00F0)
     readonly property string palette: glyph(0xF03D8)
     readonly property string cloud: glyph(0xF015F)
