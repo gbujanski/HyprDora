@@ -18,6 +18,7 @@ What HyprDora protects, how, and where its limits are. Reviewed on 2026-11-20.
 | BitLocker and other encrypted drives | sent on standard input to `udisksctl` (`--key-file /dev/stdin`) |
 | Nextcloud | Login Flow v2: the account password is typed only in the browser; the app password Nextcloud issues goes to the keyring on standard input, and the calendar reads it from there for each request |
 | Bluetooth pairing | the code goes on standard input to `shell/scripts/bt-agent.py` |
+| Secret notes | the text goes to the keyring on standard input (`secret-tool`), never to the notes database; showing it asks for the account's password through PAM, as the lock screen does, which counts for five minutes; it hides again 30 seconds after the last change and when the panel closes; copying it marks the copy sensitive, so the clipboard history leaves it out, and clears the clipboard 30 seconds later if it still holds it |
 
 ## Stricter than Fedora
 

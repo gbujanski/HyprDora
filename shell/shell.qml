@@ -21,6 +21,7 @@ import qs.modules.updates
 import qs.modules.overview
 import qs.modules.cheatsheet
 import qs.modules.extras
+import qs.modules.notes
 import qs.services
 
 ShellRoot {
@@ -89,6 +90,7 @@ ShellRoot {
         }
     }
     DrivesPanel {}
+    NotesPanel {}
     LauncherPanel {}
     LockScreen {}
     SystemRestoreWindow {}
