@@ -217,7 +217,7 @@ Column {
                         font.pixelSize: Theme.fontSizeSmall
                     }
 
-                    TimeInput {
+                    TimeField {
                         minutes: root.fromMinutes
                         // An end at or before the new start moves an hour after it.
                         onEdited: value => {
@@ -238,7 +238,7 @@ Column {
                         font.pixelSize: Theme.fontSizeSmall
                     }
 
-                    TimeInput {
+                    TimeField {
                         minutes: root.toMinutes
                         // The end stays after the start.
                         onEdited: value => root.toMinutes = Math.max(value, Math.min(root.fromMinutes + 1, 23 * 60 + 59))
@@ -366,7 +366,7 @@ Column {
                 }
             }
 
-            DateInput {
+            DateField {
                 anchors.right: parent.right
                 visible: root.repeat !== "" && root.repeatUntil
                 date: root.untilDate

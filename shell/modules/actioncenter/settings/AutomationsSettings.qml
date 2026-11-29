@@ -3,8 +3,8 @@ import qs.config
 import qs.components
 import qs.services
 
-// Automations: a switch for each, with its options shown while it is on. Times change by 30 minutes with
-// the arrows or the wheel; days toggle with a click.
+// Automations: a switch for each, with its options shown while it is on. Times are typed or picked; days
+// toggle with a click.
 Column {
     id: root
 
@@ -54,60 +54,29 @@ Column {
         }
     }
 
-    // A time that the arrows or the wheel move by 30 minutes.
-    component TimeField: Row {
+    // A schedule's start or end, with its label.
+    component ScheduleTime: Row {
         id: field
 
         property string label
         property string name
         property string key
-        readonly property int minutes: Automations.rule(name)[key]
 
-        /**
-         * Moves the time, wrapping around midnight.
-         * @param {int} steps  half hours, negative for earlier
-         */
-        function move(steps) {
-            Automations.update(name, {
-                [key]: ((minutes + steps * 30) % 1440 + 1440) % 1440
-            });
-        }
-
-        spacing: 2
+        spacing: 6
 
         Label {
             anchors.verticalCenter: parent.verticalCenter
-            rightPadding: 4
             text: field.label
             color: Theme.muted
             font.pixelSize: Theme.fontSizeSmall
         }
 
-        IconButton {
+        TimeField {
             anchors.verticalCenter: parent.verticalCenter
-            icon: Icons.chevronLeft
-            iconColor: Theme.muted
-            onClicked: field.move(-1)
-        }
-
-        Label {
-            anchors.verticalCenter: parent.verticalCenter
-            width: 44
-            horizontalAlignment: Text.AlignHCenter
-            text: Automations.clock(field.minutes)
-            font.weight: Font.Medium
-
-            MouseArea {
-                anchors.fill: parent
-                onWheel: wheel => field.move(wheel.angleDelta.y > 0 ? 1 : -1)
-            }
-        }
-
-        IconButton {
-            anchors.verticalCenter: parent.verticalCenter
-            icon: Icons.chevronRight
-            iconColor: Theme.muted
-            onClicked: field.move(1)
+            minutes: Automations.rule(field.name)[field.key]
+            onEdited: value => Automations.update(field.name, {
+                    [field.key]: value
+                })
         }
     }
 
@@ -126,13 +95,13 @@ Column {
         Row {
             spacing: 14
 
-            TimeField {
+            ScheduleTime {
                 label: I18n.t("automations.from")
                 name: schedule.name
                 key: "from"
             }
 
-            TimeField {
+            ScheduleTime {
                 label: I18n.t("automations.to")
                 name: schedule.name
                 key: "to"

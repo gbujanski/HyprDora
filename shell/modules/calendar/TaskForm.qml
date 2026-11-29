@@ -143,12 +143,12 @@ Column {
         visible: root.hasStart
         spacing: 8
 
-        DateInput {
+        DateField {
             date: root.startDay
             onEdited: value => root.startDay = value
         }
 
-        TimeInput {
+        TimeField {
             visible: root.withTime
             minutes: root.startMinutes
             onEdited: value => root.startMinutes = value
@@ -166,12 +166,12 @@ Column {
         visible: root.hasDue
         spacing: 8
 
-        DateInput {
+        DateField {
             date: root.dueDay
             onEdited: value => root.dueDay = value
         }
 
-        TimeInput {
+        TimeField {
             visible: root.withTime
             minutes: root.dueMinutes
             onEdited: value => root.dueMinutes = value

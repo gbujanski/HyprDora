@@ -1,11 +1,10 @@
 import QtQuick
 import qs.config
-import qs.components
 import qs.services
 
-// Month grid from Monday with ISO week numbers. Always six rows, so the panel keeps its height across
-// months. Days with events have a dot, days with tasks due a ring, and a click selects the day whose events
-// show beside the grid; today is selected when the calendar opens.
+// Month grid from Monday with ISO week numbers. Always six rows, so it keeps its height across months. A
+// click selects a day. In the calendar, days with events have a dot and days with tasks due a ring; a date
+// field's picker shows the grid without them.
 Column {
     id: root
 
@@ -37,6 +36,10 @@ Column {
 
     // The day whose events show under the grid.
     property var selectedDay: new Date()
+    // Whether days show their events and tasks.
+    property bool marks: true
+
+    signal dayClicked(date day)
 
     /** Reads the events for the visible days. */
     function loadEvents() {
@@ -113,8 +116,8 @@ Column {
                     readonly property bool inMonth: modelData.getMonth() === root.month
                     readonly property bool isToday: root.sameDay(modelData, root.today)
                     readonly property bool isSelected: root.selectedDay !== null && root.sameDay(modelData, root.selectedDay)
-                    readonly property var events: CalendarEvents.on(modelData)
-                    readonly property bool hasTasks: Tasks.shown.some(t => t.due.slice(0, 10) === CalendarEvents.key(modelData))
+                    readonly property var events: root.marks ? CalendarEvents.on(modelData) : []
+                    readonly property bool hasTasks: root.marks && Tasks.shown.some(t => t.due.slice(0, 10) === CalendarEvents.key(modelData))
 
                     width: root.cellWidth
                     height: root.cellHeight
@@ -183,7 +186,10 @@ Column {
                         hoverEnabled: true
                         enabled: CalendarEvents.enabled
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.selectedDay = cell.modelData
+                        onClicked: {
+                            root.selectedDay = cell.modelData;
+                            root.dayClicked(cell.modelData);
+                        }
                     }
                 }
             }
