@@ -59,6 +59,12 @@ Item {
             group: 1
         },
         {
+            id: "autostart",
+            label: I18n.t("settings.autostart"),
+            icon: Icons.startup,
+            group: 1
+        },
+        {
             id: "shortcuts",
             label: I18n.t("settings.shortcuts"),
             icon: Icons.keyboard,
@@ -356,6 +362,8 @@ Item {
                             return shortcutsSettings;
                         case "defaultApps":
                             return defaultAppsSettings;
+                        case "autostart":
+                            return autostartSettings;
                         case "automations":
                             return automationsSettings;
                         case "appearance":
@@ -515,6 +523,11 @@ Item {
     Component {
         id: defaultAppsSettings
         DefaultAppsSettings {}
+    }
+
+    Component {
+        id: autostartSettings
+        AutostartSettings {}
     }
 
     Component {

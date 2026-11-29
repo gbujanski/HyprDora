@@ -17,6 +17,11 @@ Singleton {
     id: root
 
     readonly property var streams: ({
+            // The folders of applications started at login, the user's and the system's: entries added,
+            // changed or removed. The user's folder is made if missing, so it can be watched.
+            autostart: {
+                command: ["sh", "-c", 'user="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"; mkdir -p "$user"; set -- "$user"; for dir in $(printf %s "${XDG_CONFIG_DIRS:-/etc/xdg}" | tr : " "); do [ -d "$dir/autostart" ] && set -- "$@" "$dir/autostart"; done; exec inotifywait -m -q -e close_write -e create -e delete -e moved_to -e moved_from --format "%e %w%f" "$@"']
+            },
             // NetworkManager: connections, devices, Wi-Fi and VPN coming and going.
             network: {
                 command: ["env", "LC_ALL=C", "nmcli", "monitor"]
