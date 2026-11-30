@@ -33,6 +33,8 @@ Scope {
             return Icons.keyboard;
         case "layout":
             return Icons.keyboardLayout;
+        case "touchpad":
+            return Icons.touchpad;
         }
         return "";
     }
@@ -55,13 +57,15 @@ Scope {
             return Audio.sourceMuted ? I18n.t("osd.micMuted") : I18n.t("osd.micOn");
         case "layout":
             return Input.nameOf(Input.active);
+        case "touchpad":
+            return Input.touchpadOn ? I18n.t("osd.touchpadOn") : I18n.t("osd.touchpadOff");
         case "display":
         case "keyboard":
             return `${Math.round(value * 100)}%`;
         }
         return "";
     }
-    readonly property bool showBar: kind !== "microphone" && kind !== "layout"
+    readonly property bool showBar: kind !== "microphone" && kind !== "layout" && kind !== "touchpad"
 
     /**
      * Shows the indicator for a kind, unless a panel with the same controls is open.

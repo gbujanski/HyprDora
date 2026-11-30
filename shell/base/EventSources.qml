@@ -38,6 +38,10 @@ Singleton {
             audio: {
                 command: ["env", "LC_ALL=C", "pactl", "subscribe"]
             },
+            // Input devices added or removed, such as a mouse plugged in or one over Bluetooth connecting.
+            inputDevices: {
+                command: ["udevadm", "monitor", "--udev", "--subsystem-match=input"]
+            },
             // Video devices added or removed, such as a USB camera.
             videoDevices: {
                 command: ["udevadm", "monitor", "--udev", "--subsystem-match=video4linux"]

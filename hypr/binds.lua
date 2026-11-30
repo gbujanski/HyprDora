@@ -83,6 +83,11 @@ return {
     { "SUPER + SHIFT + 0",      act.move_to(10),      "Move to workspace 10" },
 
     { group = "Hardware keys" },
+    { "XF86TouchpadToggle",     act.touchpad_toggle,  "Touchpad on or off", media },
+    { "XF86TouchpadOn",         act.touchpad_on,      "Touchpad on",      media },
+    { "XF86TouchpadOff",        act.touchpad_off,     "Touchpad off",     media },
+    -- What laptops made for Windows send for their touchpad key; no description, so the shortcut list leaves it out.
+    { "SUPER + CTRL + F24",     act.touchpad_toggle,  nil,                media },
     { "XF86AudioRaiseVolume",   act.volume_up,        "Volume up",        hardware },
     { "XF86AudioLowerVolume",   act.volume_down,      "Volume down",      hardware },
     { "XF86AudioMute",          act.mute,             "Mute",             hardware },

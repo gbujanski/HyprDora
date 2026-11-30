@@ -105,6 +105,9 @@ Singleton {
     readonly property real mouseScrollSpeed: scrollSpeeds.includes(overrides.mouseScrollSpeed) ? overrides.mouseScrollSpeed : 1
     readonly property real touchpadScrollSpeed: scrollSpeeds.includes(overrides.touchpadScrollSpeed) ? overrides.touchpadScrollSpeed : 1
     readonly property bool touchpadOffWhileTyping: overrides.touchpadOffWhileTyping !== false
+    // The touchpad on or off, as its key or the settings leave it, and off while a mouse is plugged in.
+    readonly property bool touchpadEnabled: overrides.touchpadEnabled !== false
+    readonly property bool touchpadOffWithMouse: overrides.touchpadOffWithMouse === true
     readonly property bool middleClickPaste: overrides.middleClickPaste !== false
     // A held key repeats after keyRepeatDelay milliseconds, keyRepeatRate times a second, as Hyprland's
     // defaults are; a Compose key for characters such as € or ß ("" for none, or an XKB compose option's
