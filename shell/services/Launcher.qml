@@ -5,8 +5,10 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 
-// Finds what the launcher shows: applications, a calculator result, a command, a web search, or clipboard
-// history. Everything it starts runs through Hyprland, so it does not belong to the shell's process group.
+// Finds what the launcher shows: applications, recently used files, a calculator result, a command, a web
+// search, or clipboard history. Recent files come from recently-used.xbel, which GTK applications and file
+// choosers keep, read again each time the launcher opens; files no longer there are left out, and a typed
+// name finds up to five of them under the applications. Everything it starts runs through Hyprland, so it does not belong to the shell's process group.
 Singleton {
     id: root
 
@@ -15,6 +17,9 @@ Singleton {
 
     // Clipboard history from cliphist, newest first: [{ line, id, text }].
     property var clipboard: []
+    // Recently used files that still exist, the newest first: [{ path, name, folder, mime }].
+    property var recentFiles: []
+    readonly property int recentLimit: 5
 
     readonly property string stateDir: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/hyprdora`
 
@@ -117,6 +122,14 @@ Singleton {
                 kind: "app",
                 entry: r.entry
             });
+
+        if (q !== "") {
+            for (const file of recentFiles.filter(f => normalized(f.name).includes(q)).slice(0, recentLimit))
+                rows.push({
+                    kind: "file",
+                    file: file
+                });
+        }
 
         if (query !== "" && value === null)
             rows.push({
@@ -271,6 +284,9 @@ Singleton {
         case "web":
             exec(`xdg-open ${quoted(Settings.webSearchUrl + encodeURIComponent(row.query))}`);
             break;
+        case "file":
+            exec(`xdg-open ${quoted(row.file.path)}`);
+            break;
         case "clip":
             exec(`printf '%s' ${quoted(row.clip.line)} | cliphist decode | wl-copy`);
             break;
@@ -292,6 +308,42 @@ Singleton {
             clipboardReader.running = true;
     }
 
+    /** Reads the recently used files again, keeping the hundred newest that still exist. */
+    function refreshRecent() {
+        recentFile.reload();
+        const found = [];
+        const pattern = /<bookmark href="file:\/\/([^"]+)"[^>]*modified="([^"]+)"[\s\S]*?mime-type type="([^"]+)"/g;
+        let m;
+        while ((m = pattern.exec(recentFile.text())) !== null) {
+            let path;
+            try {
+                path = decodeURIComponent(m[1]);
+            } catch (e) {
+                continue;
+            }
+            found.push({
+                path: path,
+                modified: m[2],
+                mime: m[3]
+            });
+        }
+        found.sort((a, b) => b.modified.localeCompare(a.modified));
+        const paths = found.slice(0, 100).map(f => f.path);
+        const mimes = {};
+        for (const f of found)
+            mimes[f.path] = f.mime;
+        recentMimes = mimes;
+        if (paths.length > 0 && !recentChecker.running) {
+            recentChecker.command = ["sh", "-c", 'for p; do [ -e "$p" ] && printf "%s\n" "$p"; done', "hyprdora-recent", ...paths];
+            recentChecker.running = true;
+        } else if (paths.length === 0) {
+            recentFiles = [];
+        }
+    }
+
+    // Each recent file's type, by path, while the files are checked.
+    property var recentMimes: ({})
+
     FileView {
         id: usageFile
         path: `${root.stateDir}/launcher.json`
@@ -301,6 +353,33 @@ Singleton {
                 root.usage = JSON.parse(text()) ?? {};
             } catch (e) {
                 root.usage = {};
+            }
+        }
+    }
+
+    FileView {
+        id: recentFile
+        path: `${Quickshell.env("XDG_DATA_HOME") || `${Quickshell.env("HOME")}/.local/share`}/recently-used.xbel`
+        blockLoading: true
+        printErrors: false
+    }
+
+    // Prints, of the paths given, those that exist, in their order.
+    Process {
+        id: recentChecker
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const home = Quickshell.env("HOME");
+                root.recentFiles = text.split("\n").filter(Boolean).map(path => {
+                    const slash = path.lastIndexOf("/");
+                    const folder = path.slice(0, slash) || "/";
+                    return {
+                        path: path,
+                        name: path.slice(slash + 1),
+                        folder: folder.startsWith(home) ? `~${folder.slice(home.length)}` : folder,
+                        mime: root.recentMimes[path] ?? ""
+                    };
+                });
             }
         }
     }
