@@ -29,6 +29,12 @@ Item {
             group: 0
         },
         {
+            id: "sound",
+            label: I18n.t("settings.sound"),
+            icon: Icons.volume(1, false),
+            group: 0
+        },
+        {
             id: "printers",
             label: I18n.t("settings.printers"),
             icon: Icons.printer,
@@ -406,6 +412,8 @@ Item {
                             return accountsSettings;
                         case "printers":
                             return printersSettings;
+                        case "sound":
+                            return soundSettings;
                         case "about":
                             return aboutSettings;
                         default:
@@ -507,6 +515,11 @@ Item {
     Component {
         id: printersSettings
         PrintersSettings {}
+    }
+
+    Component {
+        id: soundSettings
+        SoundSettings {}
     }
 
     Component {
