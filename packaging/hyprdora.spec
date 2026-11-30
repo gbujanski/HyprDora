@@ -227,6 +227,8 @@ install -Dpm 755 configs/update/update-settings.sh %{buildroot}%{_libexecdir}/%{
 install -Dpm 755 configs/update/update-check.sh %{buildroot}%{_libexecdir}/%{name}/update-check
 install -Dpm 755 configs/update/updates-allowed.sh %{buildroot}%{_libexecdir}/%{name}/updates-allowed
 install -Dpm 755 configs/power/lid-wake.sh %{buildroot}%{_prefix}/lib/systemd/system-sleep/hyprdora-lid-wake
+install -Dpm 755 configs/power/lid-settings.sh %{buildroot}%{_libexecdir}/%{name}/lid-settings
+install -Dpm 644 configs/power/org.hyprdora.lid-settings.policy %{buildroot}%{_datadir}/polkit-1/actions/org.hyprdora.lid-settings.policy
 install -Dpm 755 configs/plymouth/boot-theme.sh %{buildroot}%{_libexecdir}/%{name}/boot-theme
 install -Dpm 644 configs/dracut/90-hyprdora.conf %{buildroot}%{_prefix}/lib/dracut/dracut.conf.d/90-hyprdora.conf
 install -Dpm 644 configs/plymouth/hyprdora/hyprdora.plymouth %{buildroot}%{_datadir}/plymouth/themes/hyprdora/hyprdora.plymouth
@@ -386,6 +388,7 @@ fi
 %{_datadir}/polkit-1/actions/org.hyprdora.update-settings.policy
 %{_datadir}/polkit-1/actions/org.hyprdora.system-restore.policy
 %{_datadir}/polkit-1/actions/org.hyprdora.install-extras.policy
+%{_datadir}/polkit-1/actions/org.hyprdora.lid-settings.policy
 %{_datadir}/polkit-1/rules.d/10-hyprdora-software.rules
 %{_datadir}/sddm/themes/Hyprdora
 %dir %{_sysconfdir}/xdg/quickshell
