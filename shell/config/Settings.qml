@@ -99,6 +99,8 @@ Singleton {
     // Keyboard layouts, the first the default: [{ layout, variant }] as xkb names them, such as
     // { layout: "pl", variant: "" }. Left out, the system's layouts chosen in the installer apply.
     readonly property var keyboardLayouts: overrides.keyboardLayouts ?? null
+    // Output volume up to 150%, as GNOME's over-amplification; off, it stops at 100%.
+    readonly property bool overAmplification: overrides.overAmplification === true
     // Workspaces applications open on, by desktop entry id: a workspace from 1 to 10 for each.
     readonly property var appWorkspaces: {
         const chosen = {};
