@@ -1,7 +1,7 @@
 # The released version, raised for each release together with the tag vX.Y.Z. A local build (make rpm) adds
 # a snapshot, such as 0.1.0^20261124.153000.git045dbd0: above this release and below the next, so the next
 # release from COPR replaces it.
-%global base_version 0.2.0
+%global base_version 0.3.0
 
 Name:           hyprdora
 Version:        %{base_version}%{?snapshot:^%{snapshot}}
@@ -427,6 +427,22 @@ fi
 %{_datadir}/pixmaps/system-logo-white.png
 
 %changelog
+* Mon Nov 30 2026 Grzegorz Bujański <grzegorz.bujanski@gmail.com> - 0.3.0-1
+- Notes beside the calendar, on SUPER + N, with secret notes kept in the keyring; text selectable and
+  copied without editing
+- The calendar's Day, Tasks and Notes tabs; tasks from Nextcloud, with subtasks, dates and notes
+- Date and time fields to type or pick, with a month and time wheels
+- The phone through KDE Connect, with its own window and tray icon
+- Startup apps: applications start at login, and the list can be changed in the settings; Flatpak
+  applications may start at login and run in the background, each allowed or not in the settings
+- Application workspaces: an application's first window opens on its own workspace
+- Window keybindings: fullscreen, maximize, floating, center, pin, move and resize
+- Settings for animations and for idle on battery and on mains power; wired connection and IP settings
+- A full-screen welcome screen; HyprDora's updates first in the list, with what is new
+- The boot splash stays while drivers build after a kernel update
+- Snapshots without btrfs quota, which kept the computer from suspending while snapshots were deleted
+- The lid no longer wakes the laptop after idle sleep; GNOME applications take the shell's accent
+
 * Tue Nov 24 2026 Grzegorz Bujański <grzegorz.bujanski@gmail.com> - 0.2.0-1
 - Updates download in the background after each refresh of the package cache, on AC power and off
   metered networks, so updating at power off or restart only installs them
