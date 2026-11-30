@@ -42,6 +42,8 @@ BarPanel {
             Component.onCompleted: {
                 if (clipboardMode)
                     Launcher.refreshClipboard();
+                else
+                    Launcher.refreshRecent();
                 search.forceActiveFocus();
             }
 
@@ -201,16 +203,17 @@ BarPanel {
                         width: 32
                         height: 32
 
+                        // An application's icon, or a file's by its type, as the icon theme names types.
                         IconImage {
                             anchors.fill: parent
-                            visible: row.modelData.kind === "app"
-                            source: row.modelData.kind === "app" ? Quickshell.iconPath(row.modelData.entry.icon, "application-x-executable") : ""
+                            visible: row.modelData.kind === "app" || row.modelData.kind === "file"
+                            source: row.modelData.kind === "app" ? Quickshell.iconPath(row.modelData.entry.icon, "application-x-executable") : row.modelData.kind === "file" ? Quickshell.iconPath(row.modelData.file.mime === "inode/directory" ? "folder" : row.modelData.file.mime.replace("/", "-"), "text-x-generic") : ""
                             asynchronous: true
                         }
 
                         Icon {
                             anchors.centerIn: parent
-                            visible: row.modelData.kind !== "app"
+                            visible: row.modelData.kind !== "app" && row.modelData.kind !== "file"
                             text: ({
                                     calc: Icons.calculator,
                                     command: Icons.shellCommand,
@@ -250,6 +253,8 @@ BarPanel {
                                     return r.query;
                                 case "clip":
                                     return r.clip.text.replace(/\s+/g, " ");
+                                case "file":
+                                    return r.file.name;
                                 }
                                 return "";
                             }
@@ -272,6 +277,8 @@ BarPanel {
                                     return I18n.t("launcher.runCommand");
                                 case "web":
                                     return I18n.t("launcher.searchWeb");
+                                case "file":
+                                    return r.file.folder;
                                 }
                                 return "";
                             }
