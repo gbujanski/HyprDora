@@ -235,6 +235,7 @@ install -Dpm 644 configs/pam/hyprdora-lock %{buildroot}%{_sysconfdir}/pam.d/hypr
 install -Dpm 644 configs/update/org.hyprdora.offline-update.policy %{buildroot}%{_datadir}/polkit-1/actions/org.hyprdora.offline-update.policy
 install -Dpm 644 configs/update/org.hyprdora.update-settings.policy %{buildroot}%{_datadir}/polkit-1/actions/org.hyprdora.update-settings.policy
 install -Dpm 755 configs/restore/system-restore.sh %{buildroot}%{_libexecdir}/%{name}/system-restore
+install -Dpm 755 configs/restore/snapshots-without-quota.sh %{buildroot}%{_libexecdir}/%{name}/snapshots-without-quota
 install -Dpm 755 configs/calendar/hyprdora-calendar.py %{buildroot}%{_libexecdir}/%{name}/calendar
 install -d %{buildroot}%{_libexecdir}/%{name}/hyprdora_calendar
 install -pm 644 configs/calendar/hyprdora_calendar/*.py %{buildroot}%{_libexecdir}/%{name}/hyprdora_calendar/
@@ -252,6 +253,7 @@ install -Dpm 644 configs/systemd/dnf5-makecache.service.d/hyprdora-download.conf
 install -Dpm 644 configs/systemd/dnf5-makecache.service.d/hyprdora-pause.conf %{buildroot}%{_prefix}/lib/systemd/system/dnf5-makecache.service.d/hyprdora-pause.conf
 install -Dpm 644 configs/systemd/hyprdora-update-download.service %{buildroot}%{_prefix}/lib/systemd/system/hyprdora-update-download.service
 install -Dpm 644 configs/systemd/plymouth-quit.service.d/hyprdora-retain.conf %{buildroot}%{_prefix}/lib/systemd/system/plymouth-quit.service.d/hyprdora-retain.conf
+install -Dpm 644 configs/systemd/plymouth-quit.service.d/hyprdora-drivers.conf %{buildroot}%{_prefix}/lib/systemd/system/plymouth-quit.service.d/hyprdora-drivers.conf
 install -Dpm 644 configs/systemd/akmods.service.d/hyprdora-splash.conf %{buildroot}%{_prefix}/lib/systemd/system/akmods.service.d/hyprdora-splash.conf
 install -Dpm 644 configs/logind/50-hyprdora.conf %{buildroot}%{_prefix}/lib/systemd/logind.conf.d/50-hyprdora.conf
 install -Dpm 644 configs/sysctl/60-hyprdora-ptrace.conf %{buildroot}%{_prefix}/lib/sysctl.d/60-hyprdora-ptrace.conf
@@ -311,6 +313,8 @@ fi
 %{_libexecdir}/%{name}/boot-theme >/dev/null 2>&1 || :
 # Every text file type opens in the text editor.
 %{_libexecdir}/%{name}/editor-types >/dev/null 2>&1 || :
+# Snapshots without the btrfs quota earlier installs set up, once.
+%{_libexecdir}/%{name}/snapshots-without-quota >/dev/null 2>&1 || :
 # The phone finds the computer: KDE Connect's ports, once.
 %{_libexecdir}/%{name}/kdeconnect-firewall open >/dev/null 2>&1 || :
 
@@ -372,6 +376,7 @@ fi
 %{_prefix}/lib/systemd/system-sleep/hyprdora-lid-wake
 %{_prefix}/lib/systemd/system/hyprdora-update-download.service
 %{_prefix}/lib/systemd/system/plymouth-quit.service.d/hyprdora-retain.conf
+%{_prefix}/lib/systemd/system/plymouth-quit.service.d/hyprdora-drivers.conf
 %{_prefix}/lib/systemd/system/akmods.service.d/hyprdora-splash.conf
 %{_prefix}/lib/dracut/dracut.conf.d/90-hyprdora.conf
 %config(noreplace) %{_sysconfdir}/dnf/protected.d/hyprdora.conf
