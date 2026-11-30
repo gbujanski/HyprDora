@@ -5,7 +5,8 @@ import qs.services
 
 // Times after which the screen dims, locks and the computer suspends; on a laptop the same on battery and
 // on mains power, or each its own, as a switch chooses. Then the keyboard's light: off with the dimmed
-// screen, or on its own after a time. Hovering a row opens its choices beside it.
+// screen, or on its own after a time. On a laptop, what closing the lid does: on battery, on mains power and
+// with an external monitor connected. Hovering a row opens its choices beside it.
 Column {
     id: root
 
@@ -183,6 +184,45 @@ Column {
             options: root.options(root.keyboardSteps, Settings.idleKeyboardOff)
             current: Settings.idleKeyboardOff
             onSelected: value => Settings.setIn("idle", "keyboardOff", value)
+        }
+    }
+
+    // What closing the lid does, from logind; a change asks for the administrator's password.
+    Column {
+        width: root.width
+        visible: Power.hasBattery
+        spacing: 2
+
+        Component.onCompleted: Lid.refresh()
+
+        SectionTitle {
+            topPadding: 8
+            text: I18n.t("lid.title")
+        }
+
+        Repeater {
+            model: ["battery", "power", "docked"]
+
+            ChoiceRow {
+                required property string modelData
+                readonly property string action: modelData === "battery" ? Lid.battery : modelData === "power" ? Lid.power || Lid.battery : Lid.docked
+
+                width: root.width
+                menu: root.menu
+                title: I18n.t(`lid.${modelData}`)
+                valueText: I18n.t(`lid.action.${action}`)
+                options: Lid.actions.map(value => ({
+                            value: value,
+                            label: I18n.t(`lid.action.${value}`)
+                        }))
+                current: action
+                onSelected: value => Lid.set(modelData, value)
+            }
+        }
+
+        ErrorBanner {
+            width: root.width
+            text: Lid.error
         }
     }
 }
