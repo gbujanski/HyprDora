@@ -37,3 +37,10 @@ hl.gesture({
         hl.exec_cmd(require("hypr.lib.paths").shell .. " ipc call panel launcher apps")
     end,
 })
+
+-- The laptop's lid, also while locked: the shell turns the laptop's own screen off while the lid is closed
+-- and another screen is on, and back on when it opens. Bindings without a description stay out of the
+-- shortcut list.
+local shell = require("hypr.lib.paths").shell
+hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd(shell .. " ipc call displays lid true"), { locked = true })
+hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd(shell .. " ipc call displays lid false"), { locked = true })
