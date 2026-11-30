@@ -1,11 +1,12 @@
 import QtQuick
 import qs.config
 
-// A time to type or pick, such as 14:30. A click on it opens, in a window of its own, the hours and the
-// minutes as two wheels, as on a digital clock: the frame across them holds the time, turned by the wheel,
-// the arrows above and below or a click on a nearer value, and taken with Choose; a click outside leaves
-// the time as it was. Typing closes the window: only digits go in, the colon stays, and a time past 23:59
-// marks the field and is not taken. The field's own arrows move it a minute. Times wrap around midnight.
+// A time to type or pick, such as 14:30, or 02:30 PM with a 12-hour clock. A click on it opens, in a window
+// of its own, the hours and the minutes as wheels, as on a digital clock, with AM and PM as a third one on a
+// 12-hour clock: the frame across them holds the time, turned by the wheel, the arrows above and below or a
+// click on a nearer value, and taken with Choose; a click outside leaves the time as it was. Typing closes
+// the window: only digits go in (and A or P), the colon stays, and a time that does not exist marks the
+// field and is not taken. The field's own arrows move it a minute. Times wrap around midnight.
 StepperInput {
     id: root
 
@@ -31,16 +32,25 @@ StepperInput {
      * @returns {int} minutes after midnight, or -1 when it is not a time
      */
     function parse(value) {
-        const m = /^(\d{2}):(\d{2})$/.exec(value);
+        const m = I18n.hours12 ? /^(\d{2}):(\d{2}) ([AP])M$/i.exec(value) : /^(\d{2}):(\d{2})$/.exec(value);
         if (!m)
             return -1;
-        const hours = Number(m[1]);
+        let hours = Number(m[1]);
         const mins = Number(m[2]);
+        if (I18n.hours12) {
+            if (hours < 1 || hours > 12)
+                return -1;
+            hours = hours % 12 + (m[3].toUpperCase() === "P" ? 12 : 0);
+        }
         return hours < 24 && mins < 60 ? hours * 60 + mins : -1;
     }
 
     function format(value) {
-        return `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(value % 60).padStart(2, "0")}`;
+        const hours = Math.floor(value / 60);
+        const mins = String(value % 60).padStart(2, "0");
+        if (!I18n.hours12)
+            return `${String(hours).padStart(2, "0")}:${mins}`;
+        return `${String(hours % 12 || 12).padStart(2, "0")}:${mins} ${hours < 12 ? "AM" : "PM"}`;
     }
 
     // Typing breaks a binding, so the text follows the time here.
@@ -49,9 +59,16 @@ StepperInput {
         text = format(minutes);
     }
     Component.onCompleted: text = format(minutes)
+    // The clock's format may change while the field shows.
+    Connections {
+        target: I18n
+        function onHours12Changed() {
+            root.text = root.format(root.minutes);
+        }
+    }
 
-    implicitWidth: 74
-    inputMask: "99:99;_"
+    implicitWidth: I18n.hours12 ? 100 : 74
+    inputMask: I18n.hours12 ? "99:99 >AM;_" : "99:99;_"
     catchEscape: picker.open
     onStep: delta => shift(delta)
     onTapped: {
@@ -76,13 +93,17 @@ StepperInput {
 
         property int count: 60
         property int value: 0
+        // What each value shows, such as AM and PM; left empty, the value itself with two digits.
+        property var labels: []
+        // Hours and minutes go round; AM and PM, only two, stop at their ends rather than repeat.
+        readonly property bool wraps: count > 2
         // Scrolling builds up until a notch, so a touchpad turns it no faster than a mouse wheel.
         property real scrolled: 0
 
         signal moved(int value)
 
         function turn(delta) {
-            moved(((value + delta) % count + count) % count);
+            moved(wraps ? ((value + delta) % count + count) % count : Math.max(0, Math.min(count - 1, value + delta)));
         }
 
         width: 44
@@ -127,7 +148,11 @@ StepperInput {
 
                         Label {
                             anchors.centerIn: parent
-                            text: String(((wheel.value + slot.modelData) % wheel.count + wheel.count) % wheel.count).padStart(2, "0")
+                            readonly property int shown: ((wheel.value + slot.modelData) % wheel.count + wheel.count) % wheel.count
+
+                            visible: wheel.wraps || (wheel.value + slot.modelData >= 0 && wheel.value + slot.modelData < wheel.count)
+
+                            text: wheel.labels.length > 0 ? wheel.labels[shown] : String(shown).padStart(2, "0")
                             color: slot.modelData === 0 ? Theme.foreground : Theme.muted
                             opacity: [1, 0.75, 0.45][Math.abs(slot.modelData)]
                             font.pixelSize: slot.modelData === 0 ? Theme.fontSizeTitle : Theme.fontSize
@@ -183,10 +208,14 @@ StepperInput {
                     Row {
                         id: wheels
 
+                        // On a 12-hour clock 12 comes first, then 1 to 11; AM or PM is the third wheel.
                         Wheel {
-                            count: 24
-                            value: Math.floor(root.pending / 60)
-                            onMoved: value => root.pending = value * 60 + root.pending % 60
+                            count: I18n.hours12 ? 12 : 24
+                            labels: I18n.hours12 ? Array.from({
+                                length: 12
+                            }, (_, i) => String(i || 12).padStart(2, "0")) : []
+                            value: Math.floor(root.pending / 60) % count
+                            onMoved: value => root.pending = (value + (I18n.hours12 && root.pending >= 720 ? 12 : 0)) * 60 + root.pending % 60
                         }
 
                         Label {
@@ -202,6 +231,14 @@ StepperInput {
                             count: 60
                             value: root.pending % 60
                             onMoved: value => root.pending = Math.floor(root.pending / 60) * 60 + value
+                        }
+
+                        Wheel {
+                            visible: I18n.hours12
+                            count: 2
+                            labels: ["AM", "PM"]
+                            value: root.pending >= 720 ? 1 : 0
+                            onMoved: value => root.pending = root.pending % 720 + value * 720
                         }
                     }
                 }

@@ -203,6 +203,7 @@ Singleton {
     readonly property string sunrise: glyph(0xF059C)
     readonly property string sunset: glyph(0xF059B)
     readonly property string calendar: glyph(0xF00ED)
+    readonly property string clock: glyph(0xF0150)
 
     /**
      * Returns the icon for a WMO weather code.

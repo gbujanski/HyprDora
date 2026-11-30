@@ -393,8 +393,8 @@ Singleton {
             });
         // Earlier days show the day too, such as "pt. 14:05".
         if (received.toDateString() !== now.toDateString())
-            return received.toLocaleString(I18n.locale, "ddd HH:mm");
-        return received.toLocaleString(I18n.locale, "HH:mm");
+            return `${received.toLocaleString(I18n.locale, "ddd")} ${I18n.time(received)}`;
+        return I18n.time(received);
     }
 
     /**

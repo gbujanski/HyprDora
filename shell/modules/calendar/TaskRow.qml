@@ -29,7 +29,7 @@ Expandable {
         today.setHours(0, 0, 0, 0);
         const days = Math.round((day - today) / 86400000);
         const date = days === 0 ? I18n.t("tasks.today") : days === 1 ? I18n.t("tasks.tomorrow") : day.toLocaleDateString(I18n.locale, "d MMM");
-        return value.length > 10 ? `${date}, ${value.slice(11, 16)}` : date;
+        return value.length > 10 ? `${date}, ${I18n.clock(value.slice(11, 16))}` : date;
     }
 
     readonly property bool overdue: {
