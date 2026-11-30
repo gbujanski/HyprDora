@@ -491,7 +491,7 @@ Later, postponed on 2026-11-24:
 
 From a comparison with GNOME, KDE and Cinnamon (2026-11-30), what they have and HyprDora lacked, by priority:
 
-- [ ] Window keybindings: fullscreen, floating on and off, moving a window and resizing it with the keyboard, and pinning a floating window to every workspace; today only closing, pseudotiling and the split have keys
+- [x] Window keybindings (2026-11-30): SUPER + F fullscreen, SUPER + SHIFT + F maximized (the bar and gaps stay), SUPER + V floating on and off, SUPER + C centers a floating window, SUPER + SHIFT + P pins a floating window to every workspace; under Arranging windows, SUPER + SHIFT + arrows move a window (a tiled one swaps places, a floating one goes to that edge) and SUPER + CTRL + arrows resize it by 40 px, held to repeat. Before, only closing, pseudotiling and the split had keys. The cheat sheet and Shortcuts list them in both languages. Tried in a nested Hyprland: the keybindings registered, and each action on a window
 - [ ] More pointer settings: left-handed mouse, acceleration profile (flat or adaptive), scrolling speed, the touchpad off while typing and while a mouse is plugged in, middle-click paste
 - [ ] More keyboard settings: repeat delay and rate, a Compose key, and what Caps Lock does (such as Ctrl or Escape)
 - [ ] Notifications per application: a list of the applications that sent notifications, each with switches for showing pop-ups and for keeping them in the history, beside the global Do not disturb

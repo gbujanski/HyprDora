@@ -35,6 +35,25 @@ return {
 
     close = hl.dsp.window.close(),
     pseudo = hl.dsp.window.pseudo(),
+    fullscreen = hl.dsp.window.fullscreen({ action = "toggle", mode = "fullscreen" }),
+    -- Fills the screen but leaves the bar and the gaps, as a maximized window does.
+    maximize = hl.dsp.window.fullscreen({ action = "toggle", mode = "maximized" }),
+    float = hl.dsp.window.float({ action = "toggle" }),
+    center = hl.dsp.window.center(),
+    -- On every workspace; Hyprland pins only floating windows.
+    pin = hl.dsp.window.pin({ action = "toggle" }),
+
+    -- A tiled window swaps places in the direction; a floating one goes to that edge.
+    ---@param direction string left, right, up or down
+    move_window = function(direction)
+        return hl.dsp.window.move({ direction = direction })
+    end,
+    -- By a step, held to repeat: right and down grow the window, left and up shrink it.
+    ---@param x integer pixels to add to the width
+    ---@param y integer pixels to add to the height
+    resize_window = function(x, y)
+        return hl.dsp.window.resize({ x = x, y = y, relative = true })
+    end,
     toggle_split = hl.dsp.layout("togglesplit"),
     drag = hl.dsp.window.drag(),
     resize = hl.dsp.window.resize(),
