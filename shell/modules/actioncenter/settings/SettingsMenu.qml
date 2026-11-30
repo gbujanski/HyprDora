@@ -47,6 +47,12 @@ Item {
             group: 1
         },
         {
+            id: "notifications",
+            label: I18n.t("settings.notifications"),
+            icon: Icons.bell,
+            group: 1
+        },
+        {
             id: "automations",
             label: I18n.t("settings.automations"),
             icon: Icons.automation,
@@ -374,6 +380,8 @@ Item {
                             return appWorkspacesSettings;
                         case "automations":
                             return automationsSettings;
+                        case "notifications":
+                            return notificationsSettings;
                         case "appearance":
                             return appearanceSettings;
                         case "pointer":
@@ -526,6 +534,11 @@ Item {
     Component {
         id: automationsSettings
         AutomationsSettings {}
+    }
+
+    Component {
+        id: notificationsSettings
+        NotificationsSettings {}
     }
 
     Component {
