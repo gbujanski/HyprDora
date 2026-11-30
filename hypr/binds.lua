@@ -26,6 +26,11 @@ return {
 
     { group = "Windows" },
     { "SUPER + Q",              act.close,            "Close window" },
+    { "SUPER + F",              act.fullscreen,       "Fullscreen" },
+    { "SUPER + SHIFT + F",      act.maximize,         "Maximize" },
+    { "SUPER + V",              act.float,            "Float" },
+    { "SUPER + C",              act.center,           "Center floating window" },
+    { "SUPER + SHIFT + P",      act.pin,              "Pin floating window to every workspace" },
     { "SUPER + P",              act.pseudo,           "Pseudotile" },
     { "SUPER + J",              act.toggle_split,     "Toggle split" },
     { "SUPER + mouse:272",      act.drag,             "Move window",      { mouse = true } },
@@ -36,6 +41,16 @@ return {
     { "SUPER + right",          act.focus_right,      "Focus right" },
     { "SUPER + up",             act.focus_up,         "Focus up" },
     { "SUPER + down",           act.focus_down,       "Focus down" },
+
+    { group = "Arranging windows" },
+    { "SUPER + SHIFT + left",   act.move_window("left"),        "Move window left" },
+    { "SUPER + SHIFT + right",  act.move_window("right"),        "Move window right" },
+    { "SUPER + SHIFT + up",     act.move_window("up"),        "Move window up" },
+    { "SUPER + SHIFT + down",   act.move_window("down"),        "Move window down" },
+    { "SUPER + CTRL + left",    act.resize_window(-40, 0),   "Narrower",         { repeating = true } },
+    { "SUPER + CTRL + right",   act.resize_window(40, 0),    "Wider",            { repeating = true } },
+    { "SUPER + CTRL + up",      act.resize_window(0, -40),   "Shorter",          { repeating = true } },
+    { "SUPER + CTRL + down",    act.resize_window(0, 40),    "Taller",           { repeating = true } },
 
     { group = "Workspaces" },
     { "SUPER + 1",              act.workspace(1),     "Workspace 1" },
