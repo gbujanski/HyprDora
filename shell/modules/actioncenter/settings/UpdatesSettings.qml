@@ -58,7 +58,7 @@ Column {
         if (Updates.lastChecked === 0)
             return "";
         const when = new Date(Updates.lastChecked);
-        const time = when.toLocaleTimeString(I18n.locale, "HH:mm");
+        const time = I18n.time(when);
         const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(when).setHours(0, 0, 0, 0)) / 86400000);
         const day = days === 0 ? I18n.t("updates.settings.today", {
             time: time
@@ -79,7 +79,7 @@ Column {
         if (Updates.pausedForGood)
             return I18n.t("updates.settings.pause.always");
         return I18n.t("updates.settings.pausedUntil", {
-            time: new Date(Updates.pauseEnd).toLocaleString(I18n.locale, "d MMM, HH:mm")
+            time: `${new Date(Updates.pauseEnd).toLocaleString(I18n.locale, "d MMM")}, ${I18n.time(new Date(Updates.pauseEnd))}`
         });
     }
 

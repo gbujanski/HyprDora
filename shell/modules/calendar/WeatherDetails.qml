@@ -43,7 +43,7 @@ Column {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: Weather.fetchedAt > 0
-                text: Weather.loading ? I18n.t("weather.refreshing") : new Date(Weather.fetchedAt).toLocaleTimeString(I18n.locale, "HH:mm")
+                text: Weather.loading ? I18n.t("weather.refreshing") : I18n.time(new Date(Weather.fetchedAt))
                 color: Theme.dim
                 font.pixelSize: Theme.fontSizeSmall
             }
@@ -125,12 +125,12 @@ Column {
                 },
                 {
                     icon: Icons.sunrise,
-                    text: Weather.sunrise,
+                    text: I18n.clock(Weather.sunrise),
                     tip: I18n.t("weather.sunrise")
                 },
                 {
                     icon: Icons.sunset,
-                    text: Weather.sunset,
+                    text: I18n.clock(Weather.sunset),
                     tip: I18n.t("weather.sunset")
                 }
             ].filter(item => item.text !== "") : []

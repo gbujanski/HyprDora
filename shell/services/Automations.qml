@@ -113,15 +113,6 @@ Singleton {
         inside = next;
     }
 
-    /**
-     * Formats minutes after midnight as a clock time, such as 09:30.
-     * @param {int} minutes  minutes after midnight
-     * @returns {string}
-     */
-    function clock(minutes) {
-        return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-    }
-
     /** Reads the saved Wi-Fi networks again. */
     function refreshNetworks() {
         if (!networkReader.running)

@@ -2,7 +2,7 @@ import QtQuick
 import qs.config
 import qs.services
 
-// Month grid from Monday with ISO week numbers. Always six rows, so it keeps its height across months. A
+// Month grid from the first day of the week, Monday or Sunday as Date and time has it, with ISO week numbers. Always six rows, so it keeps its height across months. A
 // click selects a day. In the calendar, days with events have a dot and days with tasks due a ring; a date
 // field's picker shows the grid without them.
 Column {
@@ -12,14 +12,16 @@ Column {
     property int month: 0
     property date today: new Date()
 
-    readonly property var dayNames: [1, 2, 3, 4, 5, 6, 0].map(day => I18n.shortDayName(day))
+    // Days of the week in the grid's order, as getDay numbers them, 0 for Sunday.
+    readonly property var weekOrder: [0, 1, 2, 3, 4, 5, 6].map(i => (i + I18n.firstDayOfWeek) % 7)
+    readonly property var dayNames: weekOrder.map(day => I18n.shortDayName(day))
     readonly property real cellWidth: width / 8
     readonly property int cellHeight: 32
 
-    // 42 consecutive days from the Monday before the first of the month.
+    // 42 consecutive days from the first day of the week before the first of the month.
     readonly property var days: {
         const first = new Date(year, month, 1);
-        const offset = (first.getDay() + 6) % 7;
+        const offset = (first.getDay() - I18n.firstDayOfWeek + 7) % 7;
         const result = [];
         for (let i = 0; i < 42; i++)
             result.push(new Date(year, month, 1 - offset + i));
@@ -77,7 +79,7 @@ Column {
                 height: 24
                 horizontalAlignment: Text.AlignHCenter
                 text: modelData
-                color: index >= 5 ? Theme.dim : Theme.muted
+                color: root.weekOrder[index] % 6 === 0 ? Theme.dim : Theme.muted
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Font.DemiBold
             }
@@ -97,7 +99,8 @@ Column {
                 width: root.cellWidth
                 height: root.cellHeight
                 horizontalAlignment: Text.AlignHCenter
-                text: String(root.isoWeek(week.weekDays[0]))
+                // The week of the row's Monday, as a week from Sunday holds the Monday after it.
+                text: String(root.isoWeek(week.weekDays[I18n.firstDayOfWeek === 0 ? 1 : 0]))
                 color: Theme.dim
                 font.pixelSize: Theme.fontSizeTiny
                 font.features: {
@@ -149,7 +152,7 @@ Column {
                             "tnum": 1
                         }
                         font.weight: cell.isToday ? Font.DemiBold : Font.Normal
-                        color: cell.isToday ? Theme.accentText : !cell.inMonth ? Theme.dim : cell.index >= 5 ? Theme.muted : Theme.foreground
+                        color: cell.isToday ? Theme.accentText : !cell.inMonth ? Theme.dim : cell.modelData.getDay() % 6 === 0 ? Theme.muted : Theme.foreground
                     }
 
                     // Under the number: a dot for events, a ring for tasks due, as a task's own circle.

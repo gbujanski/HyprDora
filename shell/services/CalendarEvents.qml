@@ -94,8 +94,8 @@ Singleton {
         if (event.allDay)
             return I18n.t("calendar.allDay");
         const k = key(day);
-        const from = event.start.startsWith(k) ? event.start.slice(11, 16) : "…";
-        const to = event.end.startsWith(k) ? event.end.slice(11, 16) : "…";
+        const from = event.start.startsWith(k) ? I18n.clock(event.start.slice(11, 16)) : "…";
+        const to = event.end.startsWith(k) ? I18n.clock(event.end.slice(11, 16)) : "…";
         return `${from}–${to}`;
     }
 
@@ -350,7 +350,7 @@ Singleton {
                     const id = `${event.uid}|${event.start}|${minutes}`;
                     if (at > root.lastAlarmCheck && at <= now && !fired[id]) {
                         fired[id] = true;
-                        const when = event.allDay ? I18n.t("calendar.allDay") : minutes === 0 ? I18n.t("calendar.startsNow") : event.start.slice(11, 16);
+                        const when = event.allDay ? I18n.t("calendar.allDay") : minutes === 0 ? I18n.t("calendar.startsNow") : I18n.clock(event.start.slice(11, 16));
                         Quickshell.execDetached(["notify-send", `--app-name=${I18n.t("calendar.title")}`, ...Notifications.glyphArgs(Icons.calendar, ""), event.summary, [when, event.location].filter(Boolean).join(" · ")]);
                     }
                 }

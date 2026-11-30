@@ -129,6 +129,10 @@ Singleton {
                 chosen[app] = mode;
         return chosen;
     }
+    // Date and time: the clock's format, "24" or "12", and the first day of the week, "monday" or "sunday";
+    // left out, as the language has them, and only kept when they differ from it.
+    readonly property string timeFormat: ["24", "12"].includes(overrides.timeFormat) ? overrides.timeFormat : ""
+    readonly property string weekStart: ["monday", "sunday"].includes(overrides.weekStart) ? overrides.weekStart : ""
     // Workspaces applications open on, by desktop entry id: a workspace from 1 to 10 for each.
     readonly property var appWorkspaces: {
         const chosen = {};

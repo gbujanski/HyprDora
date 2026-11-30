@@ -73,7 +73,7 @@ Singleton {
     function endClock(seconds) {
         if (!(seconds > 0))
             return "";
-        return new Date(Date.now() + seconds * 1000).toLocaleTimeString(I18n.locale, "HH:mm");
+        return I18n.time(new Date(Date.now() + seconds * 1000));
     }
 
     /**

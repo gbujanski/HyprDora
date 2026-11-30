@@ -17,6 +17,35 @@ Singleton {
     readonly property string language: loaded ? requested : "en"
     readonly property var locale: Qt.locale(language)
 
+    // The language's own clock and first day of the week, 0 for Sunday, which apply unless chosen otherwise
+    // under Date and time.
+    readonly property bool languageHours12: /a/i.test(locale.timeFormat(Locale.ShortFormat))
+    readonly property int languageFirstDayOfWeek: locale.firstDayOfWeek % 7
+    // A 12-hour clock with AM and PM, and the first day of the week, as chosen, else as the language has them.
+    readonly property bool hours12: Settings.timeFormat === "" ? languageHours12 : Settings.timeFormat === "12"
+    readonly property int firstDayOfWeek: Settings.weekStart === "sunday" ? 0 : Settings.weekStart === "monday" ? 1 : languageFirstDayOfWeek
+
+    /**
+     * A time of day as the clock shows it, such as 14:30 or 2:30 PM.
+     * @param {date} date  the moment
+     * @returns {string}
+     */
+    function time(date) {
+        return date.toLocaleTimeString(locale, hours12 ? "h:mm AP" : "HH:mm");
+    }
+
+    /**
+     * Minutes after midnight, or a time written HH:MM, as the clock shows it.
+     * @param {var} value  minutes after midnight, or "HH:MM"
+     * @returns {string} empty for an empty time
+     */
+    function clock(value) {
+        if (value === "")
+            return "";
+        const minutes = typeof value === "string" ? Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5)) : value;
+        return time(new Date(2000, 0, 1, Math.floor(minutes / 60), minutes % 60));
+    }
+
     // Forms not listed here use "one" for 1 and "other" for everything else.
     readonly property var pluralRules: ({
             pl: n => {
