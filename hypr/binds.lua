@@ -14,6 +14,9 @@ return {
     { "SUPER + SPACE",          act.launcher,         "App launcher" },
     { "SUPER + CTRL + V",       act.clipboard,        "Clipboard history" },
     { "SUPER + CTRL + SPACE",   act.next_layout,      "Next keyboard layout" },
+    { "SUPER + ALT + 8",        act.magnifier,        "Magnifier" },
+    { "SUPER + ALT + equal",    act.zoom_in,          "Zoom in" },
+    { "SUPER + ALT + minus",    act.zoom_out,         "Zoom out" },
     { "SUPER + L",              act.lock,             "Lock" },
 
     { group = "Panels" },
