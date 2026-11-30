@@ -39,7 +39,7 @@ Scope {
     readonly property real value: {
         switch (kind) {
         case "volume":
-            return Audio.muted ? 0 : Audio.volume;
+            return Audio.muted ? 0 : Audio.volume / Audio.maxVolume;
         case "display":
             return Brightness.display.level;
         case "keyboard":

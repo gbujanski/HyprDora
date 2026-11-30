@@ -4,7 +4,8 @@ import qs.config
 import qs.components
 import qs.services
 
-// One PipeWire node's volume: the icon mutes it, and the arrow on the right, when shown, unfolds more.
+// One PipeWire node's volume: the icon mutes it, and the arrow on the right, when shown, unfolds more. The
+// slider spans the node's limit, up to 150% for an output with over-amplification.
 SliderRow {
     id: root
 
@@ -18,7 +19,8 @@ SliderRow {
 
     readonly property bool available: node?.audio !== undefined && node?.audio !== null
     readonly property bool muted: node?.audio?.muted ?? false
-    readonly property real volume: node?.audio?.volume ?? 0
+    readonly property real volume: Audio.levelOf(node)
+    readonly property real limit: Audio.limitOf(node)
 
     active: available
     // An application's row has no arrow and takes the whole width.
@@ -30,9 +32,9 @@ SliderRow {
     title: available ? Audio.displayName(node) : emptyTitle
     titleColor: available ? Theme.foreground : Theme.muted
     valueText: !available ? "" : muted ? I18n.t("audio.muted") : `${Math.round(volume * 100)}%`
-    value: volume
+    value: volume / limit
     onIconClicked: Audio.toggleNodeMute(node)
-    onMoved: value => Audio.setNodeVolume(node, value)
+    onMoved: value => Audio.setNodeVolume(node, value * limit)
 
     trailing: IconButton {
         visible: root.showChevron

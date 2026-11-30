@@ -133,6 +133,8 @@ Singleton {
     // left out, as the language has them, and only kept when they differ from it.
     readonly property string timeFormat: ["24", "12"].includes(overrides.timeFormat) ? overrides.timeFormat : ""
     readonly property string weekStart: ["monday", "sunday"].includes(overrides.weekStart) ? overrides.weekStart : ""
+    // Output volume up to 150%, as GNOME's over-amplification; off, it stops at 100%.
+    readonly property bool overAmplification: overrides.overAmplification === true
     // Workspaces applications open on, by desktop entry id: a workspace from 1 to 10 for each.
     readonly property var appWorkspaces: {
         const chosen = {};
