@@ -20,7 +20,7 @@ tools/nested-test.sh sound /tmp/sound.sh
 
 In the test file, `q` calls the nested shell's IPC, `W` types or presses keys with `wtype` (unpacked into `build/`, not installed), and `$T` is the result folder, `build/test/NAME`, with its `config/`, `shots/` and the nested Hyprland's log. Errors from the shell's log are printed at the end. `SETTINGS=~/.config/hyprdora/settings.json` starts with real settings, such as a weather location; `EMPTY_CONFIG=1` starts without config folders, as on a new account. A third argument runs another copy of the shell.
 
-A second, virtual screen is added with `hyprctl output create headless`. Wi-Fi, Bluetooth, sound, drives and brightness act on the real hardware. Notifications go to the session's own shell, which owns the notification service, unless the runner is started with a bus of its own: `dbus-run-session -- tools/nested-test.sh …`, after which `notify-send` in the test file reaches the nested shell.
+A second, virtual screen is added with `hyprctl output create headless`. Wi-Fi, Bluetooth, sound, drives and brightness act on the real hardware. Notifications go to the session's own shell, which owns the notification service, unless the runner is given a bus of its own: `OWN_BUS=1 tools/nested-test.sh …`, after which `notify-send` in the test file reaches the nested shell. That bus starts no services by itself (`tools/test-bus.conf`); a plain `dbus-run-session` would start the session's portals on it, and its document portal, on leaving, unmounts the real session's `/run/user/UID/doc`, after which no Flatpak starts until `systemctl --user restart xdg-document-portal.service`.
 
 ## Manual checklist
 

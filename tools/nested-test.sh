@@ -13,11 +13,16 @@
 #   STATE         a state folder to start with, such as an earlier test's build/test/NAME/state
 #   DATA          a data folder to start with, such as an earlier test's build/test/NAME/data
 #   EMPTY_CONFIG  start without the config folders, as on a new account
+#   OWN_BUS       a session bus of its own, so the nested shell is the notification server and `notify-send`
+#                 in the body reaches it; nothing starts on it by itself (tools/test-bus.conf)
 # The real session is not touched: the nested one has its own config, state and data folders and Wayland
-# socket. The keyring is the session's own.
+# socket. The keyring is the session's own, unless OWN_BUS gives a bus without it.
 set -u
 [ -n "${1:-}" ] && [ -f "${2:-}" ] || { sed -n '3,4p' "$0"; exit 2; }
 R=$(cd "$(dirname "$0")/.." && pwd)
+if [ -n "${OWN_BUS:-}" ] && [ -z "${NESTED_TEST_BUS:-}" ]; then
+    exec env NESTED_TEST_BUS=1 dbus-run-session --config-file="$R/tools/test-bus.conf" -- "$0" "$@"
+fi
 BODY_FILE=$(realpath "$2")
 SH=$(realpath "${3:-$R/shell}")
 T=$R/build/test/$1
