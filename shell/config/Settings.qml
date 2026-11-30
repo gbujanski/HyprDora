@@ -135,6 +135,12 @@ Singleton {
     readonly property string weekStart: ["monday", "sunday"].includes(overrides.weekStart) ? overrides.weekStart : ""
     // Output volume up to 150%, as GNOME's over-amplification; off, it stops at 100%.
     readonly property bool overAmplification: overrides.overAmplification === true
+    // Text size: the shell's scale, read at its start, and GTK's text scaling; and the pointer's size.
+    readonly property real textScale: [1.25, 1.5].includes(overrides.textScale) ? overrides.textScale : 1
+    readonly property int cursorSize: [32, 48, 64].includes(overrides.cursorSize) ? overrides.cursorSize : 24
+    // The magnifier, on or off, and how much it magnifies; Accessibility writes them for Hyprland.
+    readonly property bool magnifier: overrides.magnifier === true
+    readonly property real magnifierFactor: [1.5, 2, 3, 4, 6].includes(overrides.magnifierFactor) ? overrides.magnifierFactor : 2
     // Workspaces applications open on, by desktop entry id: a workspace from 1 to 10 for each.
     readonly property var appWorkspaces: {
         const chosen = {};

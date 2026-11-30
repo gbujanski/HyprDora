@@ -53,6 +53,12 @@ Item {
             group: 1
         },
         {
+            id: "accessibility",
+            label: I18n.t("settings.accessibility"),
+            icon: Icons.accessibility,
+            group: 1
+        },
+        {
             id: "notifications",
             label: I18n.t("settings.notifications"),
             icon: Icons.bell,
@@ -241,7 +247,8 @@ Item {
             return Math.max(Theme.panelMargin, Math.min(preferred, root.height - height - Theme.panelMargin));
         }
         width: 220
-        height: list.implicitHeight + 12
+        // Within the screen; a longer list, as with large text, scrolls.
+        height: Math.min(list.implicitHeight + 12, root.height - Theme.panelMargin * 2)
         radius: Theme.panelRadius
         color: Theme.background
         border.width: 1
@@ -253,70 +260,77 @@ Item {
             acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         }
 
-        Column {
-            id: list
+        ScrollArea {
+            id: listScroll
 
             anchors {
                 fill: parent
                 margins: 6
             }
-            spacing: root.rowSpacing
+            contentHeight: list.implicitHeight
 
-            Repeater {
-                model: root.categories
+            Column {
+                id: list
 
-                Column {
-                    id: entry
+                width: listScroll.usableWidth
+                spacing: root.rowSpacing
 
-                    required property var modelData
-                    required property int index
+                Repeater {
+                    model: root.categories
 
-                    width: list.width
-                    spacing: root.rowSpacing
+                    Column {
+                        id: entry
 
-                    // A line before the first category of a group.
-                    Item {
-                        width: entry.width
-                        height: root.groupGap
-                        visible: entry.index > 0 && root.categories[entry.index - 1].group !== entry.modelData.group
-
-                        Rectangle {
-                            anchors {
-                                left: parent.left
-                                right: parent.right
-                                leftMargin: 8
-                                rightMargin: 8
-                                verticalCenter: parent.verticalCenter
-                            }
-                            height: 1
-                            color: Theme.surface
-                        }
-                    }
-
-                    // Hovering a category opens it, as a click does.
-                    ItemRow {
-                        id: row
-
-                        readonly property var modelData: entry.modelData
-                        readonly property bool current: Panels.settingsCategory === modelData.id
+                        required property var modelData
+                        required property int index
 
                         width: list.width
-                        height: root.rowHeight
-                        icon: modelData.icon
-                        iconColor: current ? Theme.accent : Theme.muted
-                        title: modelData.label
-                        highlighted: current
-                        onHoveredChanged: {
-                            if (hovered)
-                                Panels.settingsCategory = modelData.id;
-                        }
-                        onClicked: Panels.settingsCategory = modelData.id
+                        spacing: root.rowSpacing
 
-                        trailing: Icon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            rightPadding: 4
-                            text: Icons.chevronRight
-                            color: Theme.muted
+                        // A line before the first category of a group.
+                        Item {
+                            width: entry.width
+                            height: root.groupGap
+                            visible: entry.index > 0 && root.categories[entry.index - 1].group !== entry.modelData.group
+
+                            Rectangle {
+                                anchors {
+                                    left: parent.left
+                                    right: parent.right
+                                    leftMargin: 8
+                                    rightMargin: 8
+                                    verticalCenter: parent.verticalCenter
+                                }
+                                height: 1
+                                color: Theme.surface
+                            }
+                        }
+
+                        // Hovering a category opens it, as a click does.
+                        ItemRow {
+                            id: row
+
+                            readonly property var modelData: entry.modelData
+                            readonly property bool current: Panels.settingsCategory === modelData.id
+
+                            width: list.width
+                            height: root.rowHeight
+                            icon: modelData.icon
+                            iconColor: current ? Theme.accent : Theme.muted
+                            title: modelData.label
+                            highlighted: current
+                            onHoveredChanged: {
+                                if (hovered)
+                                    Panels.settingsCategory = modelData.id;
+                            }
+                            onClicked: Panels.settingsCategory = modelData.id
+
+                            trailing: Icon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                rightPadding: 4
+                                text: Icons.chevronRight
+                                color: Theme.muted
+                            }
                         }
                     }
                 }
@@ -331,7 +345,7 @@ Item {
         // Beside the list, but never past the left edge of the screen.
         x: Math.max(Theme.panelMargin, menu.x - width - 6)
         // Level with the category's row, but always on screen.
-        y: Math.max(Theme.panelMargin, Math.min(menu.y + root.currentOffset, root.height - height - Theme.panelMargin))
+        y: Math.max(Theme.panelMargin, Math.min(menu.y + root.currentOffset - listScroll.contentY, root.height - height - Theme.panelMargin))
         // The display layout needs the width of the panel.
         width: ["displays", "shortcuts", "automations", "accounts", "printers", "about"].includes(Panels.settingsCategory) ? Theme.panelWidth : 320
         height: Math.min(content.implicitHeight + Theme.panelPadding * 2, root.height - Theme.panelMargin * 2)
@@ -396,6 +410,8 @@ Item {
                             return automationsSettings;
                         case "notifications":
                             return notificationsSettings;
+                        case "accessibility":
+                            return accessibilitySettings;
                         case "appearance":
                             return appearanceSettings;
                         case "pointer":
@@ -565,6 +581,11 @@ Item {
     Component {
         id: notificationsSettings
         NotificationsSettings {}
+    }
+
+    Component {
+        id: accessibilitySettings
+        AccessibilitySettings {}
     }
 
     Component {

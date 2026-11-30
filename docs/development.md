@@ -2,7 +2,7 @@
 
 ## Running the shell
 
-`make dev` starts the shell and the Lua config from the repository in a nested Hyprland window, without touching the running session. Every keybinding uses `ALT` instead of `SUPER` there, because the outer session captures `SUPER`. For example, `ALT + A` opens the action center.
+`make dev` starts the shell and the Lua config from the repository in a nested Hyprland window, without touching the running session. Every keybinding uses `ALT` instead of `SUPER` there, because the outer session captures `SUPER`; one that already has `ALT`, such as the magnifier's `SUPER + ALT`, uses `CTRL` instead. For example, `ALT + A` opens the action center.
 
 Its config files live in `build/dev/config`, so saving monitors or a wallpaper does not change the real ones. `settings.json` and `settings.lua` are copied there on the first run. Services such as `hypridle` are not started in a nested session.
 

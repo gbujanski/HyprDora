@@ -103,7 +103,12 @@ function M.apply(defaults, overrides, dev)
             end
             -- Hyprland keeps one description, so the group goes in front of it, after a tab the shell splits on.
             options.description = entry.group and entry[3] and (entry.group .. "\t" .. entry[3]) or entry[3]
-            local keys = dev and entry[1]:gsub("SUPER", "ALT") or entry[1]
+            -- A combination that already has ALT, such as the magnifier's SUPER + ALT, takes CTRL for SUPER instead,
+            -- as a key may appear once.
+            local keys = entry[1]
+            if dev then
+                keys = keys:gsub("SUPER", keys:find("ALT") and "CTRL" or "ALT")
+            end
             hl.bind(keys, entry[2], options)
         end
     end

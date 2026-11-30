@@ -22,6 +22,8 @@ user.load("input")
 user.load("animations")
 -- Workspaces applications open on, which the shell writes from its settings.
 user.load("workspaces")
+-- The magnifier, which the shell writes from its Accessibility settings.
+user.load("accessibility")
 
 require("hypr.lib.binds").apply(require("hypr.binds"), user.load("binds"), paths.dev)
 
