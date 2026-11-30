@@ -128,6 +128,18 @@ Column {
         }
 
         SwitchRow {
+            title: I18n.t("touchpad.enabled")
+            checked: Settings.touchpadEnabled
+            onToggled: Input.setOption("touchpadEnabled", !Settings.touchpadEnabled, true)
+        }
+
+        SwitchRow {
+            title: I18n.t("touchpad.offWithMouse")
+            checked: Settings.touchpadOffWithMouse
+            onToggled: Input.setOption("touchpadOffWithMouse", !Settings.touchpadOffWithMouse, false)
+        }
+
+        SwitchRow {
             title: I18n.t("touchpad.tapToClick")
             checked: Input.tapToClick
             onToggled: Input.setTapToClick(!Input.tapToClick)
