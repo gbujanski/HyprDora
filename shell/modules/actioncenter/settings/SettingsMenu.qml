@@ -5,6 +5,8 @@ import qs.services
 import qs.modules.displays
 
 // Category list under the action center's settings button. Hovering a category opens its settings beside the list.
+// A search above it finds a setting by its words, in the translations of each category's own keys, so a new
+// setting is found with no list kept by hand; a result opens its category.
 Item {
     id: root
 
@@ -143,6 +145,69 @@ Item {
             group: 3
         }
     ]
+    // The translation keys each category's settings are named under, beyond settings.<id> itself.
+    readonly property var searchKeys: ({
+            displays: ["displays."],
+            pointer: ["pointer.", "touchpad."],
+            keyboard: ["keyboard."],
+            sound: ["sound."],
+            printers: ["printers."],
+            appearance: ["appearance."],
+            idle: ["idle.", "lid."],
+            accessibility: ["accessibility."],
+            notifications: ["notificationSettings.", "notifications.dnd"],
+            automations: ["automations."],
+            defaultApps: ["defaultApps."],
+            autostart: ["autostart.", "background."],
+            appWorkspaces: ["appWorkspaces."],
+            shortcuts: ["shortcuts.", "shortcut."],
+            dateTime: ["dateTime."],
+            language: ["language."],
+            weather: ["weather.search", "weather.clearPlace", "weather.refresh"],
+            extras: ["extras."],
+            accounts: ["accounts."],
+            updates: ["updates.settings."],
+            restore: ["restore."],
+            about: ["about."]
+        })
+    property string query: ""
+    // The result whose category is open, and where its row is, so the settings open beside it; -1 for none.
+    property int openResult: -1
+    property real openResultY: 0
+    onQueryChanged: openResult = -1
+    // [{ id, text, label, icon }]: what the query finds, the categories themselves first, up to twelve.
+    readonly property var results: {
+        const q = Launcher.normalized(query.trim());
+        if (q === "")
+            return [];
+        void I18n.strings;
+        const keys = Object.keys(I18n.strings);
+        const found = [];
+        const seen = new Set();
+        const add = (category, text) => {
+            const id = `${category.id}|${text}`;
+            if (!seen.has(id) && Launcher.normalized(text).includes(q)) {
+                seen.add(id);
+                found.push({
+                    id: category.id,
+                    text: text,
+                    label: category.label,
+                    icon: category.icon
+                });
+            }
+        };
+        for (const category of categories)
+            add(category, category.label);
+        for (const category of categories)
+            for (const key of keys.filter(k => (searchKeys[category.id] ?? []).some(prefix => k.startsWith(prefix)))) {
+                const text = I18n.t(key);
+                // Names of settings and choices, not notes, states, errors or texts with values in them.
+                if (typeof text === "string" && text.length <= 60 && !text.includes("{") && !/\.(error|failed|none|op)(\.|$)|Note$|Warning$/.test(key))
+                    // Section titles are written in capitals, some choices in lower case; a result reads as a sentence.
+                    add(category, text.charAt(0).toUpperCase() + (text === text.toUpperCase() ? text.slice(1).toLowerCase() : text.slice(1)));
+            }
+        return found.slice(0, 12);
+    }
     readonly property int currentIndex: categories.findIndex(c => c.id === Panels.settingsCategory)
     readonly property var current: categories[currentIndex] ?? null
     readonly property int rowHeight: 34
@@ -193,7 +258,13 @@ Item {
 
     // Hidden until placed, so it never flashes in a corner.
     visible: Panels.settingsMenuOpen && anchor.x > 0
-    onVisibleChanged: submenu = null
+    // Opened, it takes typing in the search at once, as GNOME's settings do.
+    onVisibleChanged: {
+        submenu = null;
+        searchField.clear();
+        if (visible)
+            Qt.callLater(searchField.focusInput);
+    }
 
     // When the menu opens together with the panel, the button settles only after layout and the slide-in.
     Timer {
@@ -248,7 +319,7 @@ Item {
         }
         width: 220
         // Within the screen; a longer list, as with large text, scrolls.
-        height: Math.min(list.implicitHeight + 12, root.height - Theme.panelMargin * 2)
+        height: Math.min(searchField.height + 6 + (root.query ? resultList.implicitHeight : list.implicitHeight) + 12, root.height - Theme.panelMargin * 2)
         radius: Theme.panelRadius
         color: Theme.background
         border.width: 1
@@ -260,19 +331,81 @@ Item {
             acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         }
 
+        TextField {
+            id: searchField
+
+            anchors {
+                left: parent.left
+                right: parent.right
+                top: parent.top
+                margins: 6
+            }
+            placeholder: I18n.t("settings.search")
+            onTextChanged: root.query = text
+            onAccepted: {
+                if (root.results.length > 0) {
+                    root.openResult = 0;
+                    root.openResultY = 0;
+                    Panels.settingsCategory = root.results[0].id;
+                }
+            }
+            onCancelled: clear()
+        }
+
         ScrollArea {
             id: listScroll
 
             anchors {
-                fill: parent
+                left: parent.left
+                right: parent.right
+                top: searchField.bottom
+                bottom: parent.bottom
                 margins: 6
             }
-            contentHeight: list.implicitHeight
+            contentHeight: root.query ? resultList.implicitHeight : list.implicitHeight
+
+            // What the search finds: the setting, its category under it; a click opens the category.
+            Column {
+                id: resultList
+
+                width: listScroll.usableWidth
+                visible: root.query !== ""
+                spacing: root.rowSpacing
+
+                Repeater {
+                    model: root.results
+
+                    ItemRow {
+                        required property var modelData
+                        required property int index
+                        readonly property bool open: root.openResult === index && Panels.settingsCategory === modelData.id
+
+                        width: resultList.width
+                        icon: modelData.icon
+                        iconColor: open ? Theme.accent : Theme.muted
+                        title: modelData.text
+                        subtitle: modelData.text === modelData.label ? "" : modelData.label
+                        highlighted: open
+                        onClicked: {
+                            root.openResult = index;
+                            root.openResultY = y;
+                            Panels.settingsCategory = modelData.id;
+                        }
+                    }
+                }
+
+                EmptyState {
+                    visible: root.results.length === 0
+                    width: resultList.width
+                    text: I18n.t("settings.noResults")
+                }
+            }
 
             Column {
                 id: list
 
                 width: listScroll.usableWidth
+                visible: root.query === ""
                 spacing: root.rowSpacing
 
                 Repeater {
@@ -345,7 +478,8 @@ Item {
         // Beside the list, but never past the left edge of the screen.
         x: Math.max(Theme.panelMargin, menu.x - width - 6)
         // Level with the category's row, but always on screen.
-        y: Math.max(Theme.panelMargin, Math.min(menu.y + root.currentOffset - listScroll.contentY, root.height - height - Theme.panelMargin))
+        // Beside the category, or the result, that opened it.
+        y: Math.max(Theme.panelMargin, Math.min(menu.y + listScroll.y + (root.query ? root.openResultY : root.currentOffset) - listScroll.contentY - 6, root.height - height - Theme.panelMargin))
         // The display layout needs the width of the panel.
         width: ["displays", "shortcuts", "automations", "accounts", "printers", "about"].includes(Panels.settingsCategory) ? Theme.panelWidth : 320
         height: Math.min(content.implicitHeight + Theme.panelPadding * 2, root.height - Theme.panelMargin * 2)
