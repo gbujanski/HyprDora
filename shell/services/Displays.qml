@@ -35,6 +35,13 @@ Singleton {
     // Connector names seen by the last refresh, to notice a monitor being plugged in.
     property var knownNames: []
 
+    // The laptop's lid: closed, from logind at start and from Hyprland's lid switch after, through IPC. While
+    // it is closed and another screen is on, the laptop's own screen is off, in the running session only;
+    // it comes back when the lid opens or the other screen goes, but only if the shell turned it off, so a
+    // laptop screen turned off in the settings stays off.
+    property bool lidClosed: false
+    property string lidTurnedOff: ""
+
     readonly property var selected: draft.find(m => m.name === selectedName) ?? draft[0] ?? null
     readonly property var activeDraft: draft.filter(m => m.enabled && !m.mirrorOf)
     readonly property bool hasExternal: monitors.some(m => !isInternal(m))
@@ -190,6 +197,28 @@ Singleton {
                 return I18n.t("displays.error.mirrorSource");
         }
         return "";
+    }
+
+    /** Turns the laptop's screen off or back on for the lid, as described at lidClosed. */
+    function applyLid() {
+        const internal = monitors.find(isInternal);
+        if (!internal || pending || lidApplier.running)
+            return;
+        // FALLBACK is Hyprland's stand-in output when no real one is left, not a screen to work on.
+        const otherOn = monitors.some(m => !isInternal(m) && m.name !== "FALLBACK" && m.enabled && !m.mirrorOf);
+        if (lidClosed && otherOn && internal.enabled) {
+            lidTurnedOff = internal.name;
+            lidApplier.command = applyCommand([ruleFor(internal.name, Object.assign({}, internal, {
+                    enabled: false
+                }))]);
+            lidApplier.running = true;
+        } else if ((!lidClosed || !otherOn) && lidTurnedOff === internal.name && !internal.enabled) {
+            lidTurnedOff = "";
+            // As saved in the settings, or Hyprland's choice for a screen with no saved place.
+            const saved = savedTargets()?.find(m => m.name === internal.name);
+            lidApplier.command = applyCommand([saved?.enabled ? rule(saved) : `hl.monitor({ output = ${JSON.stringify(internal.name)}, disabled = false, mode = "preferred", position = "auto", scale = "auto" })`]);
+            lidApplier.running = true;
+        }
     }
 
     /** Reads the current monitor state unless a read is running. */
@@ -607,6 +636,7 @@ Singleton {
                 // Only after a monitor is unplugged: at sign-in the move made the screen flash and slide in.
                 if (unplugged)
                     root.normalizeSingleScreen();
+                root.applyLid();
             }
         }
     }
@@ -626,6 +656,24 @@ Singleton {
                 root.revertChange();
             }
             refreshDelay.restart();
+        }
+    }
+
+    Process {
+        id: lidApplier
+        onExited: refreshDelay.restart()
+    }
+
+    // Whether the lid is closed when the shell starts; Hyprland's lid switch tells of changes after.
+    Process {
+        command: ["busctl", "get-property", "org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", "LidClosed"]
+        running: true
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.lidClosed = text.trim() === "b true";
+                root.applyLid();
+            }
         }
     }
 
@@ -679,6 +727,12 @@ Singleton {
 
     IpcHandler {
         target: "displays"
+
+        // From Hyprland's lid switch, in hypr/input.lua.
+        function lid(closed: bool): void {
+            root.lidClosed = closed;
+            root.applyLid();
+        }
 
         function describe(): string {
             return JSON.stringify({
