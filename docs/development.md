@@ -10,9 +10,9 @@ Its config files live in `build/dev/config`, so saving monitors or a wallpaper d
 
 ## Releases
 
-Nothing is committed to `main` itself. Work goes on a branch from `main`, such as `feature/pointer-keyboard`, and reaches `main` through a pull request once done, merged with "Rebase and merge"; the branch is then deleted, and the next one starts from the updated `main`. A branch that lives on after its merge would differ from `main`, as GitHub's rebase gives the commits new hashes. CI checks every push to `main` and every pull request. What is released is marked by tags and GitHub releases, not by a branch: Packit builds the packages in the COPR project `gbujanski/hyprdora` only when a release is published (`.packit.yaml`). A release:
+Nothing is committed to `main` itself. Work goes on one branch at a time, `dev`, started from `main`, a commit for each change; it reaches `main` through a pull request merged with "Rebase and merge", so `main` keeps a straight history without merge commits. Then `dev` is deleted and started again from the updated `main`: GitHub's rebase gives the commits new hashes, so a `dev` that lived on would differ from `main`. One branch at a time also keeps changes to the same files, such as the settings or the translations, from conflicting. CI checks every push to `main` and every pull request. What is released is marked by tags and GitHub releases, not by a branch: Packit builds the packages in the COPR project `gbujanski/hyprdora` only when a release is published (`.packit.yaml`). A release:
 
-1. On a branch `release/X.Y.Z`, raise `base_version` in `packaging/hyprdora.spec` and add a `%changelog` entry; merge it to `main` through a pull request as above.
+1. On `dev`, raise `base_version` in `packaging/hyprdora.spec` and add a `%changelog` entry, then merge it to `main` through a pull request as above.
 2. Once CI passes on `main`, publish a GitHub release with a new tag `vX.Y.Z` on `main`, the same version. Packit builds it for the Fedora releases in `.packit.yaml`; a new Fedora release is added there and in the COPR project's chroots.
 
 Releases come when a set of changes is ready and tried, at most about once a month, and not on a Friday, a weekend or late at night; a fix that cannot wait gets a patch release.
@@ -104,7 +104,7 @@ The welcome screen, at a user's first HyprDora session and later under Applicati
 - One-line comments only where truly needed. They explain why, not what.
 - Doc comments on functions: purpose, parameters, return value. JSDoc style in QML/JS, LuaLS `---@param` in Lua, docstrings in Python, a header comment in shell scripts. Required in services, libraries and scripts; trivial signal handlers are exempt.
 - Logic that can run in QML is written in QML. Python is used only where QML cannot do the job, and shell only where the desktop is not running.
-- Conventional Commits (`feat(shell): ...`), committed to a branch from `main` (see [Releases](#releases)).
+- Conventional Commits (`feat(shell): ...`), committed to `dev`, the first line no longer than 72 characters, as GitHub cuts a pull request's title there (see [Releases](#releases)).
 - Documentation changes land in the same commit as the code they describe.
 - No dead code: a change that stops using a translation key, an icon, a Theme token, a setting, a function or a file removes it in the same commit. It can always be added back.
 - Watching the local system goes through `EventSources` in `shell/base/`, never straight from a module or another service: a process that prints events (`nmcli monitor`), a file watched for changes (`FileView.watchChanges`), or a poll where nothing can be subscribed to. Each source runs once however many listen, starts with its first listener and stops after its last, ends with the shell and restarts if it fails, so a change of tool happens in one place. Subscribing to an event comes before polling it.
