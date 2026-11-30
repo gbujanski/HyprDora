@@ -77,6 +77,12 @@ Item {
             group: 1
         },
         {
+            id: "dateTime",
+            label: I18n.t("settings.dateTime"),
+            icon: Icons.clock,
+            group: 2
+        },
+        {
             id: "language",
             label: I18n.t("settings.language"),
             icon: Icons.language,
@@ -360,6 +366,8 @@ Item {
                             return idleSettings;
                         case "language":
                             return languageSettings;
+                        case "dateTime":
+                            return dateTimeSettings;
                         case "weather":
                             return weatherSettings;
                         case "displays":
@@ -476,6 +484,11 @@ Item {
     Component {
         id: languageSettings
         LanguageSettings {}
+    }
+
+    Component {
+        id: dateTimeSettings
+        DateTimeSettings {}
     }
 
     Component {

@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 
-// Applies the theme and icon theme chosen in the settings to GTK and libadwaita applications, through the
+// Applies the theme, the icon theme and the clock's format chosen in the settings to GTK and libadwaita applications, through the
 // settings portal to Flatpaks and browsers, and to KDE applications such as KDE Connect as the colors in
 // kdeglobals, made from the shell's own. The shell follows Theme.light by itself; the terminal stays
 // dark. Quickshell reads its icon theme only at start, so a new one restarts the shell. The animations of the
@@ -23,6 +23,7 @@ Singleton {
         Quickshell.execDetached(["gsettings", "set", "org.gnome.desktop.interface", "gtk-theme", light ? "Adwaita" : "Adwaita-dark"]);
         Quickshell.execDetached(["gsettings", "set", "org.gnome.desktop.interface", "icon-theme", Settings.iconTheme]);
         Quickshell.execDetached(["gsettings", "set", "org.gnome.desktop.interface", "enable-animations", String(Settings.appAnimations)]);
+        Quickshell.execDetached(["gsettings", "set", "org.gnome.desktop.interface", "clock-format", I18n.hours12 ? "12h" : "24h"]);
         writeKdeColors(light ? Theme.lightPalette : Theme.dark);
     }
 
@@ -100,6 +101,13 @@ Singleton {
     Connections {
         target: Theme
         function onLightChanged() {
+            root.apply();
+        }
+    }
+
+    Connections {
+        target: I18n
+        function onHours12Changed() {
             root.apply();
         }
     }

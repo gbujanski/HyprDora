@@ -105,7 +105,7 @@ Item {
     function when(time) {
         const date = new Date(time);
         const today = new Date().toDateString() === date.toDateString();
-        return date.toLocaleString(I18n.locale, today ? "HH:mm" : "d MMM yyyy");
+        return today ? I18n.time(date) : date.toLocaleString(I18n.locale, "d MMM yyyy");
     }
 
     implicitHeight: openId < 0 ? listView.implicitHeight : noteView.implicitHeight
