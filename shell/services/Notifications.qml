@@ -7,7 +7,9 @@ import Quickshell.Services.Notifications
 import qs.config
 
 // Notifications: toasts and the history in the notification panel. The history is also saved, so it comes back
-// after the shell restarts, after logging out and after a restart of the computer, for 7 days. A saved
+// after the shell restarts, after logging out and after a restart of the computer, for 7 days. Each
+// application's notifications may be set to show without a toast, as a toast only, or not at all; a
+// critical one shows whatever the setting, as during Do Not Disturb. A saved
 // entry keeps its application's icon, and a click opens the application; actions and pictures belong to
 // the program that sent it and do not come back. The file is in a directory only its owner may open.
 Singleton {
@@ -56,11 +58,11 @@ Singleton {
     readonly property string ignoreDndHint: "x-hyprdora-ignore-dnd"
 
     readonly property var tracked: server.trackedNotifications.values
-    readonly property var live: tracked.filter(n => !n.transient).reverse()
+    readonly property var live: tracked.filter(n => !n.transient && keeps(n)).reverse()
     // Entries saved in an earlier session, shown like notifications: no actions, dismissed from the file.
     readonly property var archived: {
         const liveKeys = new Set(tracked.map(n => keys[n.id]).filter(Boolean));
-        return saved.filter(e => !liveKeys.has(e.key)).reverse().map(e => ({
+        return saved.filter(e => !liveKeys.has(e.key) && keeps(e)).reverse().map(e => ({
                     archived: true,
                     key: e.key,
                     id: -1,
@@ -88,6 +90,10 @@ Singleton {
      */
     function handle(notification) {
         notification.tracked = true;
+        if (!shows(notification) && !keeps(notification)) {
+            notification.expire();
+            return;
+        }
 
         const times = Object.assign({}, receivedAt);
         times[notification.id] = new Date();
@@ -96,7 +102,7 @@ Singleton {
 
         const known = tracked.map(n => n.id);
         const active = popupIds.filter(id => known.includes(id));
-        const silenced = dnd && notification.urgency !== NotificationUrgency.Critical && notification.hints[ignoreDndHint] !== true;
+        const silenced = !shows(notification) || dnd && notification.urgency !== NotificationUrgency.Critical && notification.hints[ignoreDndHint] !== true;
         // With the notification panel open, a new notification is seen in its list, as its toast would be.
         if (silenced || Panels.isOpen("notifications")) {
             popupIds = active;
@@ -127,7 +133,7 @@ Singleton {
      * @param {Notification} notification  incoming notification
      */
     function remember(notification) {
-        if (notification.transient || notification.hints[sessionOnlyHint] === true || sessionCategories.test(notification.hints.category ?? "") || !savedLoaded)
+        if (notification.transient || !keeps(notification) || notification.hints[sessionOnlyHint] === true || sessionCategories.test(notification.hints.category ?? "") || !savedLoaded)
             return;
         const key = `${Date.now()}-${notification.id}`;
         keys = Object.assign({}, keys, {
@@ -227,8 +233,78 @@ Singleton {
      */
     function endPopup(notification) {
         popupIds = popupIds.filter(id => id !== notification.id);
-        if (notification.transient)
+        if (notification.transient || !keeps(notification))
             notification.expire();
+    }
+
+    /**
+     * The application a notification comes from, as the settings name it.
+     * @param {var} notification  a notification or a saved entry
+     * @returns {string} its desktop entry id, else its application's name
+     */
+    function appOf(notification) {
+        return (notification.desktopEntry || notification.appName || "").replace(/\.desktop$/, "");
+    }
+
+    /**
+     * How an application's notifications show: "all", "history", "popup" or "off".
+     * @param {string} app  as appOf gives it
+     * @returns {string}
+     */
+    function modeOf(app) {
+        return Settings.notificationApps[app] ?? "all";
+    }
+
+    /** Whether a notification may show as a toast: its application allows it, or it is critical. */
+    function shows(notification) {
+        return notification.urgency === NotificationUrgency.Critical || ["all", "popup"].includes(modeOf(appOf(notification)));
+    }
+
+    /** Whether a notification is kept in the history: its application allows it, or it is critical. */
+    function keeps(notification) {
+        return notification.urgency === NotificationUrgency.Critical || ["all", "history"].includes(modeOf(appOf(notification)));
+    }
+
+    /**
+     * Sets how an application's notifications show.
+     * @param {string} app  as appOf gives it
+     * @param {string} mode  "all", "history", "popup" or "off"
+     */
+    function setMode(app, mode) {
+        const next = Object.assign({}, Settings.notificationApps);
+        if (mode === "all")
+            delete next[app];
+        else
+            next[app] = mode;
+        Settings.set("notificationApps", Object.keys(next).length > 0 ? next : undefined);
+    }
+
+    // Desktop entries load in the background, so names are looked up again as they arrive.
+    readonly property int entryCount: DesktopEntries.applications.values.length
+
+    // The applications that sent notifications, in this session or in the saved history, and those set in
+    // the settings: [{ app, name, icon, mode }], by name.
+    readonly property var apps: {
+        void entryCount;
+        const found = {};
+        const add = (app, name, icon) => {
+            if (app && !found[app]) {
+                const entry = DesktopEntries.byId(app);
+                found[app] = {
+                    app: app,
+                    name: entry?.name || name || app,
+                    icon: entry?.icon || icon || "",
+                    mode: modeOf(app)
+                };
+            }
+        };
+        for (const n of tracked)
+            add(appOf(n), n.appName, n.appIcon);
+        for (const e of saved)
+            add(appOf(e), e.appName, e.appIcon);
+        for (const app of Object.keys(Settings.notificationApps))
+            add(app, app, "");
+        return Object.values(found).sort((a, b) => a.name.localeCompare(b.name));
     }
 
     /**
