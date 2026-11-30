@@ -96,6 +96,27 @@ Singleton {
     readonly property bool touchpadNaturalScroll: overrides.touchpadNaturalScroll ?? false
     readonly property bool touchpadTapToClick: overrides.touchpadTapToClick ?? true
     readonly property real pointerSpeed: Math.max(-1, Math.min(1, Number(overrides.pointerSpeed ?? 0) || 0))
+    // Buttons swapped for the left hand; "flat" acceleration moves the pointer by the hand's distance alone,
+    // rather than more for a quick move; scrolling speed for the mouse and the touchpad, 1 as libinput gives
+    // it; the touchpad off while typing; a middle click pasting the selected text, as on X11.
+    readonly property bool leftHanded: overrides.leftHanded === true
+    readonly property string pointerAcceleration: overrides.pointerAcceleration === "flat" ? "flat" : "adaptive"
+    readonly property var scrollSpeeds: [0.5, 1, 1.5, 2]
+    readonly property real mouseScrollSpeed: scrollSpeeds.includes(overrides.mouseScrollSpeed) ? overrides.mouseScrollSpeed : 1
+    readonly property real touchpadScrollSpeed: scrollSpeeds.includes(overrides.touchpadScrollSpeed) ? overrides.touchpadScrollSpeed : 1
+    readonly property bool touchpadOffWhileTyping: overrides.touchpadOffWhileTyping !== false
+    readonly property bool middleClickPaste: overrides.middleClickPaste !== false
+    // A held key repeats after keyRepeatDelay milliseconds, keyRepeatRate times a second, as Hyprland's
+    // defaults are; a Compose key for characters such as € or ß ("" for none, or an XKB compose option's
+    // name); and what Caps Lock does ("" as usual, or an XKB caps option's name).
+    readonly property var keyRepeatDelays: [250, 400, 600, 800]
+    readonly property var keyRepeatRates: [15, 25, 40, 60]
+    readonly property int keyRepeatDelay: keyRepeatDelays.includes(overrides.keyRepeatDelay) ? overrides.keyRepeatDelay : 600
+    readonly property int keyRepeatRate: keyRepeatRates.includes(overrides.keyRepeatRate) ? overrides.keyRepeatRate : 25
+    readonly property var composeKeys: ["", "rwin", "rctrl", "menu", "caps"]
+    readonly property string composeKey: composeKeys.includes(overrides.composeKey) ? overrides.composeKey : ""
+    readonly property var capsLockModes: ["", "ctrl_modifier", "escape", "none"]
+    readonly property string capsLock: capsLockModes.includes(overrides.capsLock) ? overrides.capsLock : ""
     // Keyboard layouts, the first the default: [{ layout, variant }] as xkb names them, such as
     // { layout: "pl", variant: "" }. Left out, the system's layouts chosen in the installer apply.
     readonly property var keyboardLayouts: overrides.keyboardLayouts ?? null
