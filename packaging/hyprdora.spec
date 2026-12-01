@@ -7,10 +7,14 @@ Name:           hyprdora
 Version:        %{base_version}%{?snapshot:^%{snapshot}}
 Release:        1%{?dist}
 Summary:        Hyprland desktop with a custom Quickshell shell
-License:        MIT AND OFL-1.1
+License:        MIT AND OFL-1.1 AND Unicode-DFS-2016 AND Unicode-3.0
 URL:            https://github.com/gbujanski/HyprDora
 Source0:        %{name}-%{base_version}.tar.gz
 BuildArch:      noarch
+# The emoji picker's data, written from Unicode's emoji list and CLDR's names when the package builds.
+BuildRequires:  python3
+BuildRequires:  unicode-emoji
+BuildRequires:  cldr-emoji-annotation
 
 # Hyprland
 Requires:       hyprland
@@ -32,6 +36,8 @@ Requires:       quickshell
 Requires:       brightnessctl
 Requires:       playerctl
 Requires:       adwaita-sans-fonts
+# Emoji in colour, in the emoji picker and in every application.
+Requires:       google-noto-color-emoji-fonts
 Requires:       python3-gobject
 Requires:       libnotify
 Requires:       glib2
@@ -179,10 +185,15 @@ distribution's logo, such as the login screen.
 %autosetup -n %{name}-%{base_version}
 
 %build
+# The emoji data's licenses, which ask for their notice to go with it, taken from the packages it is made from.
+cp -p %{_datadir}/licenses/unicode-emoji/license.txt LICENSE.unicode-emoji
+cp -p %{_datadir}/licenses/cldr-emoji-annotation/LICENSE LICENSE.cldr
 
 %install
 install -d %{buildroot}%{_datadir}/%{name}/assets
 cp -a shell hypr configs %{buildroot}%{_datadir}/%{name}/
+python3 -I tools/emoji-data.py --languages "$(basename -s .json shell/i18n/*.json | paste -sd,)" \
+    %{buildroot}%{_datadir}/%{name}/data/emoji.json
 install -pm 644 assets/*.jpg %{buildroot}%{_datadir}/%{name}/assets/
 
 # The logo as an icon named hyprdora, drawn by packaging/logo/make-logo.py.
@@ -349,7 +360,7 @@ fi
 %{_datadir}/plymouth/themes/hyprdora/hyprdora.plymouth
 # The version is written into it when the package installs.
 %verify(not md5 size mtime) %{_datadir}/plymouth/themes/hyprdora/hyprdora.script
-%license LICENSE THIRD-PARTY.md assets/fonts/OFL.txt
+%license LICENSE THIRD-PARTY.md assets/fonts/OFL.txt LICENSE.unicode-emoji LICENSE.cldr
 %doc README.md
 %{_datadir}/%{name}
 %{_libexecdir}/%{name}

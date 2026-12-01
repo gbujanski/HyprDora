@@ -44,6 +44,17 @@ MIT License ([`packaging/release/LICENSE.fedora-release`](packaging/release/LICE
 documentation. lazy.nvim, by Folke Lemaitre, is under the Apache License 2.0. LazyVim and its plugins are not
 in the repository; Neovim fetches them from GitHub on the first start.
 
+## Emoji names
+
+`/usr/share/hyprdora/data/emoji.json`, written when the package builds by `tools/emoji-data.py` and not kept in
+the repository: the emoji, their groups and their names in the shell's languages, taken from Unicode's emoji list
+(`unicode-emoji`, Copyright © 1991-2023 Unicode, Inc., under the Unicode License, Unicode-DFS-2016) and the Unicode
+CLDR annotations (`cldr-emoji-annotation`, Copyright © 2004-2026 Unicode, Inc., under the Unicode License V3,
+Unicode-3.0). Both ask for their copyright and permission notice to go with copies of the data; the package
+installs both notices, as the two packages carry them, beside this file, as `LICENSE.unicode-emoji` and
+`LICENSE.cldr`. The emoji themselves are drawn by the Noto Color Emoji font,
+which Fedora packages under the SIL Open Font License 1.1.
+
 ## Wallpapers
 
 `assets/hyprdora-wallpaper.jpg` and `assets/hyprdora-wallpaper-2.jpg` were generated with AI tools

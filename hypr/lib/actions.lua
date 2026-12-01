@@ -21,6 +21,7 @@ return {
     launcher = exec(shell_call("panel launcher apps")),
     overview = exec(shell_call("panel toggle overview")),
     clipboard = exec(shell_call("panel launcher clipboard")),
+    emoji = exec(shell_call("panel toggle emoji")),
     lock = exec("loginctl lock-session"),
 
     action_center = exec(shell_call("panel toggle actioncenter")),

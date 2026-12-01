@@ -13,6 +13,7 @@ import qs.modules.audio
 import qs.modules.drives
 import qs.modules.capture
 import qs.modules.media
+import qs.modules.emoji
 import qs.modules.launcher
 import qs.modules.lock
 import qs.modules.restore
@@ -94,6 +95,7 @@ ShellRoot {
     }
     DrivesPanel {}
     LauncherPanel {}
+    EmojiPanel {}
     LockScreen {}
     SystemRestoreWindow {}
     PolkitDialog {}

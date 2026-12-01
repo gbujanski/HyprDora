@@ -1,0 +1,268 @@
+import QtQuick
+import qs.config
+import qs.components
+import qs.services
+
+// Emoji picker, on SUPER + period as in KDE: a search over a grid of emoji, by group, the recently used first.
+// Typing searches names and keywords, in the shell's language and in English; arrows move, Enter or a click
+// copies the emoji to the clipboard and closes; Tab goes to the next group; Esc or a click outside closes.
+BarPanel {
+    id: frame
+
+    name: "emoji"
+    side: "center"
+    topMargin: Math.round((window?.height ?? 0) * 0.18)
+    panelWidth: picker.columns * picker.cell + 28
+    padding: 0
+    exclusiveKeyboard: true
+    belowBar: false
+
+    QtObject {
+        id: picker
+
+        readonly property int columns: 10
+        readonly property int cell: 46
+    }
+
+    content: Component {
+        Item {
+            id: root
+
+            // -1 for the recently used, otherwise a group of Unicode's.
+            property int group: Emoji.recent.length > 0 ? -1 : 0
+            readonly property var shown: search.text.trim() !== "" ? Emoji.search(search.text) : group < 0 ? Emoji.recent.map(c => Emoji.emoji.find(e => e.char === c)).filter(Boolean) : Emoji.emoji.filter(e => e.group === group)
+            readonly property var current: shown[grid.currentIndex] ?? null
+
+            function choose(item) {
+                if (!item)
+                    return;
+                Emoji.copy(item.char);
+                Panels.close("emoji");
+            }
+
+            function nextGroup(step) {
+                const first = Emoji.recent.length > 0 ? -1 : 0;
+                const count = Emoji.groups.length;
+                group = group + step > count - 1 ? first : group + step < first ? count - 1 : group + step;
+                grid.currentIndex = 0;
+            }
+
+            implicitHeight: field.height + tabs.height + 6 * picker.cell + footer.height + 24
+
+            Component.onCompleted: {
+                Emoji.load();
+                search.forceActiveFocus();
+            }
+
+            Item {
+                id: field
+
+                anchors {
+                    top: parent.top
+                    left: parent.left
+                    right: parent.right
+                    margins: 6
+                }
+                height: 52
+
+                Icon {
+                    id: searchIcon
+                    anchors {
+                        left: parent.left
+                        leftMargin: 14
+                        verticalCenter: parent.verticalCenter
+                    }
+                    text: Icons.search
+                    color: Theme.muted
+                    font.pixelSize: Theme.iconSizeLarge
+                }
+
+                TextInput {
+                    id: search
+
+                    anchors {
+                        left: searchIcon.right
+                        right: parent.right
+                        leftMargin: 12
+                        rightMargin: 14
+                        verticalCenter: parent.verticalCenter
+                    }
+                    color: Theme.foreground
+                    selectionColor: Theme.accent
+                    selectedTextColor: Theme.accentText
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeLarge
+                    clip: true
+
+                    onTextChanged: grid.currentIndex = 0
+
+                    Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: search.text === ""
+                        text: I18n.t("emoji.placeholder")
+                        color: Theme.dim
+                        font.pixelSize: Theme.fontSizeLarge
+                    }
+
+                    Keys.onPressed: event => {
+                        const last = grid.count - 1;
+                        switch (event.key) {
+                        case Qt.Key_Escape:
+                            Panels.close("emoji");
+                            break;
+                        case Qt.Key_Right:
+                            grid.currentIndex = Math.min(last, grid.currentIndex + 1);
+                            break;
+                        case Qt.Key_Left:
+                            grid.currentIndex = Math.max(0, grid.currentIndex - 1);
+                            break;
+                        case Qt.Key_Down:
+                            grid.currentIndex = Math.min(last, grid.currentIndex + picker.columns);
+                            break;
+                        case Qt.Key_Up:
+                            grid.currentIndex = Math.max(0, grid.currentIndex - picker.columns);
+                            break;
+                        case Qt.Key_Tab:
+                            root.nextGroup(1);
+                            search.clear();
+                            break;
+                        case Qt.Key_Backtab:
+                            root.nextGroup(-1);
+                            search.clear();
+                            break;
+                        case Qt.Key_Return:
+                        case Qt.Key_Enter:
+                            root.choose(root.current);
+                            break;
+                        default:
+                            return;
+                        }
+                        event.accepted = true;
+                    }
+                }
+            }
+
+            // The groups, each shown by an emoji of its own, the recently used by a clock.
+            Row {
+                id: tabs
+
+                anchors {
+                    top: field.bottom
+                    horizontalCenter: parent.horizontalCenter
+                }
+                height: 40
+                opacity: search.text.trim() === "" ? 1 : 0.4
+
+                Repeater {
+                    model: (Emoji.recent.length > 0 ? [-1] : []).concat(Emoji.groups.map((g, i) => i))
+
+                    Rectangle {
+                        required property int modelData
+
+                        width: 40
+                        height: 36
+                        radius: Theme.radius
+                        color: root.group === modelData && search.text.trim() === "" ? Theme.surface : tabArea.containsMouse ? Theme.surfaceHover : "transparent"
+
+                        Icon {
+                            anchors.centerIn: parent
+                            visible: parent.modelData < 0
+                            text: Icons.clock
+                            color: root.group === parent.modelData ? Theme.accent : Theme.muted
+                            font.pixelSize: Theme.iconSizeImage
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            visible: parent.modelData >= 0
+                            text: ["😀", "👋", "🐻", "🍔", "✈️", "⚽", "💡", "🔣", "🏁"][parent.modelData] ?? ""
+                            font.pixelSize: 20
+                        }
+
+                        MouseArea {
+                            id: tabArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.group = parent.modelData;
+                                search.clear();
+                                grid.currentIndex = 0;
+                            }
+                        }
+                    }
+                }
+            }
+
+            GridView {
+                id: grid
+
+                anchors {
+                    top: tabs.bottom
+                    topMargin: 4
+                    horizontalCenter: parent.horizontalCenter
+                }
+                width: picker.columns * picker.cell
+                height: 6 * picker.cell
+                cellWidth: picker.cell
+                cellHeight: picker.cell
+                clip: true
+                model: root.shown
+                boundsBehavior: Flickable.StopAtBounds
+                currentIndex: 0
+
+                delegate: Rectangle {
+                    id: cell
+
+                    required property var modelData
+                    required property int index
+
+                    width: picker.cell - 2
+                    height: picker.cell - 2
+                    radius: Theme.radius
+                    color: GridView.isCurrentItem ? Theme.surface : "transparent"
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: cell.modelData.char
+                        font.pixelSize: 28
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: grid.currentIndex = cell.index
+                        onClicked: root.choose(cell.modelData)
+                    }
+                }
+            }
+
+            Label {
+                anchors.centerIn: grid
+                visible: grid.count === 0
+                text: !Emoji.loaded ? I18n.t("emoji.noData") : I18n.t("emoji.empty")
+                color: Theme.muted
+            }
+
+            // The current emoji's name, or the group's.
+            Label {
+                id: footer
+
+                anchors {
+                    top: grid.bottom
+                    left: parent.left
+                    right: parent.right
+                    topMargin: 6
+                    leftMargin: 16
+                    rightMargin: 16
+                }
+                height: 28
+                elide: Text.ElideRight
+                color: Theme.muted
+                font.pixelSize: Theme.fontSizeSmall
+                text: root.current ? root.current.label : ""
+            }
+        }
+    }
+}
