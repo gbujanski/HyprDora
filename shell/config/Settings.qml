@@ -152,12 +152,37 @@ Singleton {
                 chosen[id] = workspace;
         return chosen;
     }
+    // Default keyboard shortcuts changed in the settings, by their keys in hypr/binds.lua: { keys, description,
+    // group }, keys "" for off; the description and group show it while it is off. Shortcuts writes them for
+    // Hyprland, with the user's own: [{ keys, name, app }] for an application by its desktop entry id, or
+    // [{ keys, name, command }].
+    readonly property var shortcutChanges: {
+        const changes = {};
+        for (const [origin, change] of Object.entries(overrides.shortcutChanges ?? {}))
+            if (isKeys(origin) && (change?.keys === "" || isKeys(change?.keys)))
+                changes[origin] = {
+                    keys: change.keys,
+                    description: String(change.description ?? origin),
+                    group: String(change.group ?? "")
+                };
+        return changes;
+    }
+    readonly property var customShortcuts: (Array.isArray(overrides.customShortcuts) ? overrides.customShortcuts : []).filter(s => isKeys(s?.keys) && typeof s.name === "string" && (typeof s.app === "string" && s.app !== "" || typeof s.command === "string" && s.command.trim() !== ""))
     readonly property var quitWithLastWindow: overrides.quitWithLastWindow ?? {
         "org.gnome.Software": ["gnome-software", "--quit"]
     }
 
     // Address the launcher appends a search to when nothing else matches.
     readonly property string webSearchUrl: overrides.webSearchUrl ?? "https://duckduckgo.com/?q="
+
+    /**
+     * Whether text is a key combination as hypr/binds.lua writes one, such as "SUPER + SHIFT + period".
+     * @param {var} text  any value
+     * @returns {bool}
+     */
+    function isKeys(text) {
+        return typeof text === "string" && /^[A-Za-z0-9_:]+( \+ [A-Za-z0-9_:]+)*$/.test(text);
+    }
 
     /**
      * Parses the settings file.

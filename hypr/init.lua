@@ -25,6 +25,10 @@ user.load("workspaces")
 -- The magnifier, which the shell writes from its Accessibility settings.
 user.load("accessibility")
 
-require("hypr.lib.binds").apply(require("hypr.binds"), user.load("binds"), paths.dev)
+-- Shortcuts the shell writes from its settings, then the user's own binds.lua, which wins.
+require("hypr.lib.binds").apply(require("hypr.binds"), {
+    { "shortcuts.lua", user.load("shortcuts") },
+    { "binds.lua", user.load("binds") },
+}, paths.dev)
 
 user.load("settings")
