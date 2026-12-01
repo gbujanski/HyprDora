@@ -15,8 +15,9 @@
 #   EMPTY_CONFIG  start without the config folders, as on a new account
 #   OWN_BUS       a session bus of its own, so the nested shell is the notification server and `notify-send`
 #                 in the body reaches it; nothing starts on it by itself (tools/test-bus.conf)
-# The real session is not touched: the nested one has its own config, state and data folders and Wayland
-# socket. The keyring is the session's own, unless OWN_BUS gives a bus without it.
+# The real session is not touched, but for a window rule while the test runs: the nested one has its own
+# config, state and data folders and Wayland socket, and its window opens on workspace 10, out of sight; it
+# draws on a headless output, HYPRDORA-TEST, 1440x900, which screenshots show. The keyring is the session's own, unless OWN_BUS gives a bus without it.
 set -u
 [ -n "${1:-}" ] && [ -f "${2:-}" ] || { sed -n '3,4p' "$0"; exit 2; }
 R=$(cd "$(dirname "$0")/.." && pwd)
@@ -33,9 +34,19 @@ if [ -n "${STATE:-}" ]; then cp -r "$(realpath "$STATE")" "$T/state"; else mkdir
 if [ -n "${DATA:-}" ]; then cp -r "$(realpath "$DATA")" "$T/data"; else mkdir -p "$T/data"; fi
 if [ -n "${EMPTY_CONFIG:-}" ]; then
     rm -rf "$T/config/hypr" "$T/config/hyprdora"
+    mkdir -p "$T/config/hypr"
 else
-    printf 'hl.monitor({ output = "WAYLAND-1", mode = "preferred", position = "0x0", scale = 1 })\n' >"$T/config/hypr/monitors.lua"
+    printf 'hl.monitor({ output = "HYPRDORA-TEST", mode = "1440x900", position = "0x0", scale = 1 })\n' >"$T/config/hypr/monitors.lua"
 fi
+# The nested Hyprland draws on a headless output of its own, HYPRDORA-TEST, rather than its window, which is
+# out of sight and gets no frames there; settings.lua turns the window's output off, after any reload too.
+printf 'hl.monitor({ output = "WAYLAND-1", disabled = true })\nhl.monitor({ output = "HYPRDORA-TEST", mode = "1440x900", position = "0x0", scale = 1 })\n' >"$T/config/hypr/settings.lua"
+
+# The nested window opens on workspace 10 of the running session without taking the view or the focus, so a
+# test does not get in the way of work there; the rule is turned off when the test ends.
+outer=${HYPRLAND_INSTANCE_SIGNATURE:-}
+hyprctl eval 'HyprDoraNestedTest = hl.window_rule({ name = "hyprdora-nested-test", match = { class = "^(aquamarine)$" }, workspace = "10 silent" })' >/dev/null
+trap 'HYPRLAND_INSTANCE_SIGNATURE=$outer hyprctl eval "HyprDoraNestedTest:set_enabled(false)" >/dev/null 2>&1' EXIT
 
 instances() { hyprctl instances -j | python3 -I -c 'import json, sys; [print(i["instance"], i["wl_socket"]) for i in json.load(sys.stdin)]'; }
 before=$(instances)
@@ -52,6 +63,8 @@ done
 [ -n "$nested" ] || { echo "the nested Hyprland did not start; see $T/hyprland.out"; exit 1; }
 read -r sig socket <<<"$nested"
 export HYPRLAND_INSTANCE_SIGNATURE=$sig WAYLAND_DISPLAY=$socket
+hyprctl output create headless HYPRDORA-TEST >/dev/null
+hyprctl dispatch 'hl.dsp.focus({ workspace = 1 })' >/dev/null
 
 q() { XDG_CONFIG_HOME=$T/config qs -p "$SH" ipc call "$@"; }
 for _ in $(seq 1 40); do
