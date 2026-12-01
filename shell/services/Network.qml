@@ -391,9 +391,34 @@ ConnectionService {
         }
     }
 
+    // Whether NetworkManager stopped while the shell ran, as a restart of it does.
+    property bool managerStopped: false
+
     EventSubscription {
         stream: "network"
-        onEvent: meteredDelay.restart()
+        onEvent: line => {
+            meteredDelay.restart();
+            if (line === "NetworkManager is stopped") {
+                root.managerStopped = true;
+            } else if (line === "NetworkManager is running" && root.managerStopped) {
+                root.managerStopped = false;
+                root.managerReturned();
+            }
+        }
+    }
+
+    /**
+     * Restarts the shell once NetworkManager is back after a restart: Quickshell's networking reads
+     * NetworkManager only at the shell's start, and would go on showing no networks. A development shell
+     * leaves the installed one alone and only says so.
+     */
+    function managerReturned() {
+        if (Quickshell.env("HYPRDORA_SHELL")) {
+            console.info(log, "NetworkManager restarted; restart the shell to see its networks");
+            return;
+        }
+        console.info(log, "NetworkManager restarted; restarting the shell");
+        Quickshell.execDetached(["systemctl", "--user", "restart", "hyprdora-shell.service"]);
     }
 
     Timer {
