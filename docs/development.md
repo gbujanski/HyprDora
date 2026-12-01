@@ -4,6 +4,8 @@
 
 `make dev` starts the shell and the Lua config from the repository in a nested Hyprland window, without touching the running session. Every keybinding uses `ALT` instead of `SUPER` there, because the outer session captures `SUPER`; one that already has `ALT`, such as the magnifier's `SUPER + ALT`, uses `CTRL` instead. For example, `ALT + A` opens the action center.
 
+The emoji picker's data is not in the repository: the package writes it when it builds, from `unicode-emoji` and `cldr-emoji-annotation`, to `/usr/share/hyprdora/data/emoji.json`. A development shell reads it from `build/data/emoji.json`, which `make emoji` writes; with the two packages unpacked rather than installed, `make emoji UNICODE=<folder>/usr/share/unicode`.
+
 Its config files live in `build/dev/config`, so saving monitors or a wallpaper does not change the real ones. `settings.json` and `settings.lua` are copied there on the first run. Services such as `hypridle` are not started in a nested session.
 
 `make install` builds the packages and installs `hyprdora` on the running system, numbered as a snapshot after the last release, so it always installs over what is there and the next release replaces it; then it reloads Hyprland and restarts the shell service, so a change can be tried in the real session. It asks for `sudo`.

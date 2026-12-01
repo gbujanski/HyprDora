@@ -19,10 +19,11 @@ PYTHON_FILES := $(shell find shell/scripts configs/nautilus configs/portal confi
 LUA_FILES := $(shell find hypr configs/nvim -name '*.lua' 2>/dev/null)
 
 .DEFAULT_GOAL := help
-.PHONY: help dev lint lint-qml lint-shell lint-python lint-lua lint-i18n archive rpm install iso
+.PHONY: help dev emoji lint lint-qml lint-shell lint-python lint-lua lint-i18n archive rpm install iso
 
 help:
 	@echo "make dev    run the shell in a nested Hyprland"
+	@echo "make emoji  write the emoji picker's data (needs unicode-emoji and cldr-emoji-annotation)"
 	@echo "make lint   run all linters on existing files"
 	@echo "make rpm    build RPM packages"
 	@echo "make install  build and install the hyprdora package on this system"
@@ -62,6 +63,12 @@ dev:
 	@cp -n $(HOME)/.config/hyprdora/settings.json $(DEV_DIR)/hyprdora/ 2>/dev/null || true
 	@cp -n $(HOME)/.config/hypr/settings.lua $(DEV_DIR)/hypr/ 2>/dev/null || true
 	XDG_CONFIG_HOME=$(DEV_DIR) HYPRDORA_SHELL=$(CURDIR)/shell Hyprland --config $(CURDIR)/hypr/init.lua
+
+# The emoji picker's data, which the package writes when it builds, in build/ for make dev and the nested
+# tests. UNICODE points to an unpacked copy of the two packages, if they are not installed.
+UNICODE ?= /usr/share/unicode
+emoji:
+	python3 -I tools/emoji-data.py --unicode $(UNICODE) --languages "$$(basename -s .json shell/i18n/*.json | paste -sd,)" build/data/emoji.json
 
 # The source archive of the files in the repository, its path from the repository as the last line, as
 # Packit expects.

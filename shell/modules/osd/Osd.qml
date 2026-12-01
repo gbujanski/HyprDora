@@ -35,6 +35,8 @@ Scope {
             return Icons.keyboardLayout;
         case "touchpad":
             return Icons.touchpad;
+        case "copied":
+            return Icons.clipboard;
         }
         return "";
     }
@@ -59,17 +61,21 @@ Scope {
             return Input.nameOf(Input.active);
         case "touchpad":
             return Input.touchpadOn ? I18n.t("osd.touchpadOn") : I18n.t("osd.touchpadOff");
+        case "copied":
+            return I18n.t("osd.copied", {
+                text: Emoji.lastCopied
+            });
         case "display":
         case "keyboard":
             return `${Math.round(value * 100)}%`;
         }
         return "";
     }
-    readonly property bool showBar: kind !== "microphone" && kind !== "layout" && kind !== "touchpad"
+    readonly property bool showBar: kind !== "microphone" && kind !== "layout" && kind !== "touchpad" && kind !== "copied"
 
     /**
      * Shows the indicator for a kind, unless a panel with the same controls is open.
-     * @param {string} kindName  "volume", "microphone", "display", "keyboard" or "layout"
+     * @param {string} kindName  "volume", "microphone", "display", "keyboard", "layout", "touchpad" or "copied"
      */
     function show(kindName) {
         if (Panels.isOpen("actioncenter") || (Panels.isOpen("sound") && (kindName === "volume" || kindName === "microphone")))
