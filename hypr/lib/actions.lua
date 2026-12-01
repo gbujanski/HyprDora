@@ -14,6 +14,11 @@ end
 
 return {
     exec = exec,
+    -- An application by its desktop entry, as the launcher starts it.
+    ---@param id string desktop entry id
+    app = function(id)
+        return exec("gtk-launch '" .. id:gsub("'", "'\\''") .. "'")
+    end,
 
     terminal = exec(apps.terminal),
     files = exec(apps.files),

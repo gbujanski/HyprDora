@@ -42,6 +42,8 @@ ShellRoot {
     readonly property var appWorkspaces: AppWorkspaces
     // The magnifier's keybindings call it over IPC, which exists only once it is created.
     readonly property var accessibility: Accessibility
+    // Shortcuts changed in settings.json reach Hyprland without the settings open.
+    readonly property var shortcuts: Shortcuts
     // Calendar reminders work without the calendar open.
     readonly property var calendarEvents: CalendarEvents
     // The welcome screen opens by itself at a user's first session.

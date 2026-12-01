@@ -1,6 +1,6 @@
 -- All default keybindings: { keys, action, description, options }, under the group heading before them,
--- as the shortcut list and the cheat sheet show them. To change one, list it in ~/.config/hypr/binds.lua;
--- see docs/development.md.
+-- as the shortcut list and the cheat sheet show them. The settings change them by these keys, through
+-- shortcuts.lua, and ~/.config/hypr/binds.lua changes them by hand; see docs/development.md.
 
 local hardware = { locked = true, repeating = true }
 local media = { locked = true }

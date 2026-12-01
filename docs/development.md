@@ -21,14 +21,20 @@ Releases come when a set of changes is ready and tried, at most about once a mon
 
 ## Keybindings
 
-Defaults are in `hypr/binds.lua`, one per line, under group headings such as `{ group = "Windows" }`, which the shortcut list in the settings and the cheat sheet (`SUPER + /`) show. To change them, create `~/.config/hypr/binds.lua` and list only what differs. Saving the file applies it.
+Defaults are in `hypr/binds.lua`, one per line, under group headings such as `{ group = "Windows" }`, which the shortcut list in the settings and the cheat sheet (`SUPER + /`) show.
+
+Keyboard shortcuts in the settings change a default's keys or turn it off, and add shortcuts that start an application or a command. They are kept in `settings.json` (`shortcutChanges`, `customShortcuts`) and written to `~/.config/hypr/shortcuts.lua`, which Hyprland reads after the defaults. While new keys are recorded, Hyprland is in an empty submap, `record`, so they do not start what they are bound to; Escape leaves it.
+
+For more, create `~/.config/hypr/binds.lua` and list only what differs. It comes after `shortcuts.lua` and wins, and what it sets the settings show but do not change. Saving the file applies it.
 
 ```lua
 return {
     { "SUPER + T", act.exec("kitty"), "Terminal" }, -- replaces the default, in its group
     { "SUPER + P", false },                         -- disables it
+    { "SUPER + Return", from = "SUPER + T" },       -- moves a default to other keys
     { group = "Mine" },
     { "SUPER + B", act.exec("zen"), "Browser" },    -- adds a new one, under Mine
+    { "SUPER + G", act.app("org.gnome.Calculator"), "Calculator" }, -- an application by its desktop entry
 }
 ```
 

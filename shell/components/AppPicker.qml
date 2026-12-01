@@ -3,7 +3,7 @@ import Quickshell
 import qs.config
 
 // "Add application": a button that unfolds the installed applications, by name, with a search field. Enter
-// or a click picks one; Escape or Cancel folds it again.
+// or a click picks one; Escape or Cancel folds it again. Without a label it has no button, and unfold() opens it.
 Column {
     id: root
 
@@ -23,6 +23,12 @@ Column {
 
     signal picked(string id)
 
+    function unfold() {
+        open = true;
+        search.clear();
+        search.focusInput();
+    }
+
     function pick(id) {
         open = false;
         picked(id);
@@ -32,13 +38,9 @@ Column {
 
     TextButton {
         anchors.right: parent.right
-        visible: !root.open
+        visible: !root.open && root.label !== ""
         text: root.label
-        onClicked: {
-            root.open = true;
-            search.clear();
-            search.focusInput();
-        }
+        onClicked: root.unfold()
     }
 
     Column {
