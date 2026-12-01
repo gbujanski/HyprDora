@@ -172,6 +172,9 @@ Singleton {
         "org.gnome.Software": ["gnome-software", "--quit"]
     }
 
+    // The skin tone the emoji picker shows emoji in: 0 for the default yellow, 1 to 5 from light to dark.
+    readonly property int emojiSkinTone: [1, 2, 3, 4, 5].includes(overrides.emojiSkinTone) ? overrides.emojiSkinTone : 0
+
     // Address the launcher appends a search to when nothing else matches.
     readonly property string webSearchUrl: overrides.webSearchUrl ?? "https://duckduckgo.com/?q="
 

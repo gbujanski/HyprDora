@@ -6,6 +6,7 @@ import qs.services
 // Emoji picker, on SUPER + period as in KDE: a search over a grid of emoji, by group, the recently used first.
 // Typing searches names and keywords, in the shell's language and in English; arrows move, Enter or a click
 // copies the emoji to the clipboard and closes; Tab goes to the next group; Esc or a click outside closes.
+// The hands at the bottom choose the skin tone of every emoji that has them.
 BarPanel {
     id: frame
 
@@ -32,11 +33,13 @@ BarPanel {
             property int group: Emoji.recent.length > 0 ? -1 : 0
             readonly property var shown: search.text.trim() !== "" ? Emoji.search(search.text) : group < 0 ? Emoji.recent.map(c => Emoji.emoji.find(e => e.char === c)).filter(Boolean) : Emoji.emoji.filter(e => e.group === group)
             readonly property var current: shown[grid.currentIndex] ?? null
+            // The skin tone under the pointer, whose name the footer shows, or -1.
+            property int hoveredTone: -1
 
             function choose(item) {
                 if (!item)
                     return;
-                Emoji.copy(item.char);
+                Emoji.copy(item);
                 Panels.close("emoji");
             }
 
@@ -224,7 +227,7 @@ BarPanel {
 
                     Text {
                         anchors.centerIn: parent
-                        text: cell.modelData.char
+                        text: Emoji.shown(cell.modelData)
                         font.pixelSize: 28
                     }
 
@@ -245,23 +248,71 @@ BarPanel {
                 color: Theme.muted
             }
 
-            // The current emoji's name, or the group's.
+            // The current emoji's name, or the skin tone's under the pointer.
             Label {
                 id: footer
 
                 anchors {
                     top: grid.bottom
                     left: parent.left
-                    right: parent.right
+                    right: tones.left
                     topMargin: 6
                     leftMargin: 16
-                    rightMargin: 16
+                    rightMargin: 8
                 }
                 height: 28
                 elide: Text.ElideRight
                 color: Theme.muted
                 font.pixelSize: Theme.fontSizeSmall
-                text: root.current ? root.current.label : ""
+                text: root.hoveredTone >= 0 ? I18n.t(`emoji.tone${root.hoveredTone}`) : root.current ? root.current.label : ""
+            }
+
+            // The skin tone: the default yellow, then light to dark.
+            Row {
+                id: tones
+
+                anchors {
+                    verticalCenter: footer.verticalCenter
+                    right: parent.right
+                    rightMargin: 12
+                }
+                spacing: 2
+
+                Repeater {
+                    model: ["✋", "✋🏻", "✋🏼", "✋🏽", "✋🏾", "✋🏿"]
+
+                    Rectangle {
+                        id: tone
+
+                        required property string modelData
+                        required property int index
+
+                        width: 28
+                        height: 28
+                        radius: Theme.radius
+                        color: Settings.emojiSkinTone === index ? Theme.surface : toneArea.containsMouse ? Theme.surfaceHover : "transparent"
+                        border.width: Settings.emojiSkinTone === index ? 1 : 0
+                        border.color: Theme.accent
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: tone.modelData
+                            font.pixelSize: 16
+                        }
+
+                        MouseArea {
+                            id: toneArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onContainsMouseChanged: root.hoveredTone = containsMouse ? tone.index : -1
+                            onClicked: {
+                                Emoji.setSkinTone(tone.index);
+                                search.forceActiveFocus();
+                            }
+                        }
+                    }
+                }
             }
         }
     }
