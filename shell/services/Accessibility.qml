@@ -35,8 +35,10 @@ Singleton {
      * @param {int} steps  1 for more, -1 for less
      */
     function stepMagnifier(steps) {
-        if (!Settings.magnifier && steps > 0) {
-            toggleMagnifier();
+        if (!Settings.magnifier) {
+            // Less of a magnifier that is off changes nothing to see, so it keeps its factor.
+            if (steps > 0)
+                toggleMagnifier();
             return;
         }
         const at = factors.indexOf(Settings.magnifierFactor);
@@ -73,15 +75,16 @@ Singleton {
         function onTextScaleChanged() {
             root.applyGtk();
             if (Number(Quickshell.env("QT_SCALE_FACTOR") || 1) !== Settings.textScale && !Quickshell.env("HYPRDORA_SHELL"))
-                restartDelay.restart();
+                Qt.callLater(root.restartShell);
         }
     }
 
-    // The settings file is written first, as shell-start reads it.
-    Timer {
-        id: restartDelay
-        interval: 500
-        onTriggered: Quickshell.execDetached(["systemctl", "--user", "restart", "hyprdora-shell.service"])
+    /**
+     * Restarts the shell, so Qt's scale follows the text size. It is called once Settings.set has returned,
+     * after the settings file is written, as shell-start reads the size from there.
+     */
+    function restartShell() {
+        Quickshell.execDetached(["systemctl", "--user", "restart", "hyprdora-shell.service"]);
     }
 
     Component.onCompleted: applyGtk()
