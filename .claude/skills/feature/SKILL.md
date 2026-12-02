@@ -1,0 +1,16 @@
+---
+name: feature
+description: The procedure for a new HyprDora feature or a larger change, from research to a reviewed commit. Use when starting a feature, a new setting or service, or a fix that changes how something works.
+---
+
+# A new feature
+
+1. **Earlier choices.** Search `docs/decisions/` and `git log --grep=<word>` for what was decided on the subject.
+2. **How others do it**, only when the feature has a design choice to make (what to show, which tool, what is the default): how GNOME, KDE and the upstream project of the tool do it. A plain fix skips this.
+3. **Read the API at its source**, not from memory: Hyprland's stubs (`/usr/share/hypr/stubs/hl.meta.lua`), Quickshell's documentation, the freedesktop specification, the program's `--help` or man page, its D-Bus introspection (`busctl --user introspect …`).
+4. **Prefer a standard** to parsing output meant for people: a D-Bus service, a portal, a freedesktop specification, JSON output, a file in a known format. A watch goes through `EventSources`, a scheduled download through `ScheduledTask`.
+5. **Choices with a trade-off go to the author first**, with the options, their pros and cons, and a recommendation: a new package, a different default, dropping something that exists. Several at once go in a decision file in the author's format (see memory). Do not build before the answer.
+6. **Build it**, with its documentation in `docs/` (what and why, for people) and its translations in every language, and remove what it stops using.
+7. **Check it:** `make lint`, then the `nested-test` skill for the shell or `Hyprland --verify-config --config hypr/init.lua` for the config.
+8. **Review it:** `/code-review` on the diff; `/security-review` too where `.claude/rules/security.md` applies. Fix what is right, and bring to the author what needs a decision.
+9. **Hand it over** with what was tested and what was not, and wait for "commituj". The commit message says what and why, and how it was tested.
