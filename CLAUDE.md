@@ -1,12 +1,9 @@
-# Notes for AI coding agents
+@AGENTS.md
 
-Read `docs/development.md` before changing anything, and follow its code conventions; they apply to every change.
+## For Claude
 
-In short:
-
-- English in the repository; the code explains itself, comments say why.
-- Logic in QML; Python only where QML cannot do the job.
-- No dead code: what a change stops using (translation keys, icons, Theme tokens, settings, functions, files) is removed in the same commit.
-- Watching the local system goes through `EventSources` (`shell/base/`); scheduled downloads through `ScheduledTask` (`shell/services/`). Never a watch, poll or download timer of one's own.
-- A new package the system needs is the author's decision.
-- Commit only when the author asks.
+- What a script can check, a script checks: a lint rule, a hook, a tool in `tools/`, rather than reading or a rule to remember. When work shows that something repeats, was got wrong twice or is checked by eye, propose a script, hook, skill or rule for it, or a fix to one that turned out wrong.
+- Read command output narrowed (`tail`, `grep`, `cut`, `git log --oneline`), not whole logs; check a shell's state through IPC as text, and take a screenshot only where the look changes.
+- Before a feature's commit, run `/code-review` on its diff; `/security-review` too when it touches a place `.claude/rules/security.md` lists.
+- One topic per session: once it is committed, update the project's state in memory, remove from memory what is out of date or now in the repository, and remind the author to `/clear`.
+- The author's own way of working and private decisions are in Claude's memory, not in the repository.

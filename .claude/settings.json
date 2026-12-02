@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(git push *)",
+      "Bash(git push)"
+    ],
+    "deny": [
+      "Bash(nmcli *show-password*)",
+      "Bash(nmcli *--show-secrets*)",
+      "Bash(nmcli -s *)",
+      "Bash(secret-tool lookup *)",
+      "Bash(secret-tool search *)",
+      "Read(~/.ssh/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.local/share/keyrings/**)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/tools/format-on-edit.sh"
+          }
+        ]
+      }
+    ]
+  }
+}
