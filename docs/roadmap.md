@@ -13,7 +13,6 @@ Items marked *the author's decision* need a new package or another choice, laid 
 ## Next, decided
 
 - [ ] An external monitor's brightness over DDC/CI (`ddcutil`), after a test on the author's ultrawide
-- [ ] The screen reader (Orca): research first
 
 ## Desktop
 
@@ -28,6 +27,7 @@ Items marked *the author's decision* need a new package or another choice, laid 
 - [ ] The laptop as the phone's hands-free set (Bluetooth HFP): PipeWire's `hfp_hf` role and telephony service, off by default. Doubtful on the MacBook, where SCO audio on Broadcom chips is troublesome
 - [ ] The text size with a scale the session already sets: with `QT_SCALE_FACTOR` exported (2 on a HiDPI screen, say), a chosen text size replaces it rather than multiplying it. To decide how the two combine, in `shell-start` and in the restart check
 - [ ] Recording shortcuts in a nested session: there `SUPER` binds are `ALT`, or `CTRL` where `ALT` is taken, and recording does not map them back, so `CTRL + ALT + 8` is saved as `SUPER + CTRL + 8`; a combination with both `CTRL` and `ALT` gets `CTRL` twice in `hypr/lib/binds.lua`
+- [ ] The screen reader (Orca), postponed on 2026-12-03: it waits for Hyprland to offer `org.freedesktop.a11y.KeyboardMonitor`, without which Orca's own keys do not work, and for Quickshell 0.3.2 in Fedora, as earlier versions show a screen reader none of the shell. Then names and roles in the shell's components, keyboard navigation in its panels, and a switch with `SUPER + ALT + S`, as in GNOME
 - [ ] Night light, postponed on 2026-11-30: `hyprsunset` goes through Hyprland's colour protocol, which matters with HDR, but its COPR package pulls in build tools at run time; `wlsunset` is small and in Fedora, but goes through the gamma ramp
 
 ## System
