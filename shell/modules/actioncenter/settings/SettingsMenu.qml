@@ -1,4 +1,5 @@
 import QtQuick
+import qs.base
 import qs.config
 import qs.components
 import qs.services
@@ -177,7 +178,7 @@ Item {
     onQueryChanged: openResult = -1
     // [{ id, text, label, icon }]: what the query finds, the categories themselves first, up to twelve.
     readonly property var results: {
-        const q = Launcher.normalized(query.trim());
+        const q = Strings.normalized(query.trim());
         if (q === "")
             return [];
         void I18n.strings;
@@ -186,7 +187,7 @@ Item {
         const seen = new Set();
         const add = (category, text) => {
             const id = `${category.id}|${text}`;
-            if (!seen.has(id) && Launcher.normalized(text).includes(q)) {
+            if (!seen.has(id) && Strings.normalized(text).includes(q)) {
                 seen.add(id);
                 found.push({
                     id: category.id,

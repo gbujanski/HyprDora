@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import qs.base
 import qs.config
 import qs.components
 
@@ -64,7 +65,7 @@ Row {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Hyprland.dispatch(`hl.dsp.focus({ workspace = ${button.modelData} })`)
-                onWheel: wheel => Hyprland.dispatch(`hl.dsp.focus({ workspace = "${wheel.angleDelta.y > 0 ? "m-1" : "m+1"}" })`)
+                onWheel: wheel => Hyprland.dispatch(`hl.dsp.focus({ workspace = ${Strings.luaString(wheel.angleDelta.y > 0 ? "m-1" : "m+1")} })`)
             }
         }
     }

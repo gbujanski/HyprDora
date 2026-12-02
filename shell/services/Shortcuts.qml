@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import qs.base
 import qs.config
 
 // Keyboard shortcuts with their descriptions, read from Hyprland, so changes in the user's binds.lua show too,
@@ -141,12 +142,12 @@ Singleton {
     readonly property string fileText: {
         const lines = ["-- Written by the shell from the settings, under Keyboard shortcuts. Changes of your own belong in", "-- binds.lua, which comes after this file and wins.", "return {"];
         for (const [origin, change] of Object.entries(Settings.shortcutChanges))
-            lines.push(change.keys === "" ? `    { ${Launcher.luaString(origin)}, false },` : `    { ${Launcher.luaString(change.keys)}, from = ${Launcher.luaString(origin)} },`);
+            lines.push(change.keys === "" ? `    { ${Strings.luaString(origin)}, false },` : `    { ${Strings.luaString(change.keys)}, from = ${Strings.luaString(origin)} },`);
         if (Settings.customShortcuts.length > 0)
-            lines.push(`    { group = ${Launcher.luaString(customGroup)} },`);
+            lines.push(`    { group = ${Strings.luaString(customGroup)} },`);
         for (const s of Settings.customShortcuts) {
-            const action = s.app ? `act.app(${Launcher.luaString(s.app)})` : `act.exec(${Launcher.luaString(s.command)})`;
-            lines.push(`    { ${Launcher.luaString(s.keys)}, ${action}, ${Launcher.luaString(s.name)} },`);
+            const action = s.app ? `act.app(${Strings.luaString(s.app)})` : `act.exec(${Strings.luaString(s.command)})`;
+            lines.push(`    { ${Strings.luaString(s.keys)}, ${action}, ${Strings.luaString(s.name)} },`);
         }
         lines.push("}");
         return lines.join("\n") + "\n";

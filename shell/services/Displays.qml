@@ -133,11 +133,11 @@ Singleton {
      * @returns {string}
      */
     function ruleFor(id, monitor, position) {
-        const output = JSON.stringify(id);
+        const output = Strings.luaString(id);
         if (!monitor.enabled)
             return `hl.monitor({ output = ${output}, disabled = true })`;
         const where = position ?? (monitor.mirrorOf ? "auto" : `${monitor.x}x${monitor.y}`);
-        return `hl.monitor({ output = ${output}, disabled = false, mode = "${modeText(monitor)}", position = "${where}", ` + `scale = ${monitor.scale}, mirror = ${JSON.stringify(monitor.mirrorOf)}, ` + `transform = ${monitor.transform}, vrr = ${monitor.vrr ? 1 : 0} })`;
+        return `hl.monitor({ output = ${output}, disabled = false, mode = ${Strings.luaString(modeText(monitor))}, position = ${Strings.luaString(where)}, ` + `scale = ${monitor.scale}, mirror = ${Strings.luaString(monitor.mirrorOf ?? "")}, ` + `transform = ${monitor.transform}, vrr = ${monitor.vrr ? 1 : 0} })`;
     }
 
     /**
@@ -216,7 +216,7 @@ Singleton {
             lidTurnedOff = "";
             // As saved in the settings, or Hyprland's choice for a screen with no saved place.
             const saved = savedTargets()?.find(m => m.name === internal.name);
-            lidApplier.command = applyCommand([saved?.enabled ? rule(saved) : `hl.monitor({ output = ${JSON.stringify(internal.name)}, disabled = false, mode = "preferred", position = "auto", scale = "auto" })`]);
+            lidApplier.command = applyCommand([saved?.enabled ? rule(saved) : `hl.monitor({ output = ${Strings.luaString(internal.name)}, disabled = false, mode = "preferred", position = "auto", scale = "auto" })`]);
             lidApplier.running = true;
         }
     }

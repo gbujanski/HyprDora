@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.base
 import qs.config
 
 // Finds what the launcher shows: applications, recently used files, a calculator result, a command, a web
@@ -27,22 +28,13 @@ Singleton {
     readonly property var applications: DesktopEntries.applications.values.filter(e => !e.noDisplay && !Settings.hiddenApplications.includes(e.id))
 
     /**
-     * Lowercases text and drops diacritics, so "prze" finds "Przeglądarka" and "zolw" finds "Żółw".
-     * @param {string} text  any text
-     * @returns {string}
-     */
-    function normalized(text) {
-        return (text ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l");
-    }
-
-    /**
      * Scores how well an application matches a query; 0 means no match.
      * @param {DesktopEntry} entry  application
      * @param {string} query  normalized query
      * @returns {real}
      */
     function score(entry, query) {
-        const name = normalized(entry.name);
+        const name = Strings.normalized(entry.name);
         let best = 0;
         if (name === query)
             best = 100;
@@ -53,12 +45,12 @@ Singleton {
         else if (name.includes(query))
             best = 60;
         else {
-            const other = [entry.genericName, ...(entry.keywords ?? [])].map(normalized);
+            const other = [entry.genericName, ...(entry.keywords ?? [])].map(Strings.normalized);
             if (other.some(text => text.startsWith(query) || text.split(/\s+/).some(word => word.startsWith(query))))
                 best = 45;
             else if (other.some(text => text.includes(query)))
                 best = 35;
-            else if (normalized(entry.comment).includes(query) || normalized(entry.id).includes(query))
+            else if (Strings.normalized(entry.comment).includes(query) || Strings.normalized(entry.id).includes(query))
                 best = 20;
             else if (subsequence(query, name))
                 // Letters in order with gaps, which also forgives a skipped or doubled letter.
@@ -109,7 +101,7 @@ Singleton {
                 value: value
             });
 
-        const q = normalized(query);
+        const q = Strings.normalized(query);
         const apps = q === "" ? applications.map(e => ({
                     entry: e,
                     score: usage[e.id] ?? 0
@@ -124,7 +116,7 @@ Singleton {
             });
 
         if (q !== "") {
-            for (const file of recentFiles.filter(f => normalized(f.name).includes(q)).slice(0, recentLimit))
+            for (const file of recentFiles.filter(f => Strings.normalized(f.name).includes(q)).slice(0, recentLimit))
                 rows.push({
                     kind: "file",
                     file: file
@@ -145,8 +137,8 @@ Singleton {
      * @returns {list} rows of { kind: "clip", … }
      */
     function searchClipboard(text) {
-        const q = normalized(text.trim());
-        return clipboard.filter(c => q === "" || normalized(c.text).includes(q)).map(c => ({
+        const q = Strings.normalized(text.trim());
+        return clipboard.filter(c => q === "" || Strings.normalized(c.text).includes(q)).map(c => ({
                     kind: "clip",
                     clip: c
                 }));
@@ -239,27 +231,7 @@ Singleton {
      * @param {string} command  shell command
      */
     function exec(command) {
-        Quickshell.execDetached(["hyprctl", "dispatch", `hl.dsp.exec_cmd(${luaString(command)})`]);
-    }
-
-    /**
-     * Writes text as a Lua string literal it cannot leave, whatever it holds: a command can come from the
-     * clipboard, which any web page may fill. Quotes and backslashes are escaped, control characters written
-     * as decimal codes.
-     * @param {string} text  any text
-     * @returns {string}
-     */
-    function luaString(text) {
-        return `"${String(text).replace(/[\\"\x00-\x1f\x7f]/g, c => c === "\\" || c === '"' ? `\\${c}` : `\\${String(c.charCodeAt(0)).padStart(3, "0")}`)}"`;
-    }
-
-    /**
-     * Quotes text for a POSIX shell.
-     * @param {string} text  any text
-     * @returns {string}
-     */
-    function quoted(text) {
-        return `'${String(text).replace(/'/g, `'\\''`)}'`;
+        Quickshell.execDetached(["hyprctl", "dispatch", `hl.dsp.exec_cmd(${Strings.luaString(command)})`]);
     }
 
     /**
@@ -273,22 +245,22 @@ Singleton {
                 [row.entry.id]: (usage[row.entry.id] ?? 0) + 1
             });
             usageFile.setText(JSON.stringify(usage));
-            exec(`gtk-launch ${quoted(row.entry.id)}`);
+            exec(`gtk-launch ${Strings.quoted(row.entry.id)}`);
             break;
         case "calc":
-            exec(`wl-copy ${quoted(formatNumber(row.value))}`);
+            exec(`wl-copy ${Strings.quoted(formatNumber(row.value))}`);
             break;
         case "command":
             exec(row.command);
             break;
         case "web":
-            exec(`xdg-open ${quoted(Settings.webSearchUrl + encodeURIComponent(row.query))}`);
+            exec(`xdg-open ${Strings.quoted(Settings.webSearchUrl + encodeURIComponent(row.query))}`);
             break;
         case "file":
-            exec(`xdg-open ${quoted(row.file.path)}`);
+            exec(`xdg-open ${Strings.quoted(row.file.path)}`);
             break;
         case "clip":
-            exec(`printf '%s' ${quoted(row.clip.line)} | cliphist decode | wl-copy`);
+            exec(`printf '%s' ${Strings.quoted(row.clip.line)} | cliphist decode | wl-copy`);
             break;
         }
     }

@@ -16,7 +16,7 @@ User files in `~/.config/hypr` and `~/.config/hyprdora/settings.json` only overr
 | `shell/modules/` | what is shown: the bar, panels, the action center, the lock screen, the launcher |
 | `shell/components/` | controls shared by modules: rows, sliders, buttons, the panel frame |
 | `shell/config/` | theme, settings, icons and translations |
-| `shell/base/` | `EventSources`, the one place the shell watches the system from |
+| `shell/base/` | `EventSources`, the one place the shell watches the system from, and `Strings`, which writes text into Lua and shell commands so it stays text |
 | `shell/scripts/` | Python helpers where QML cannot do the job: Wi-Fi with a password, Bluetooth pairing, the host name |
 | `shell/i18n/` | translations, one JSON file per language |
 

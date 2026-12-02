@@ -9,9 +9,9 @@ paths:
 
 | To | Use |
 |---|---|
-| put text into Lua (`hyprctl eval`, `dispatch`, a generated `.lua` file) | `Launcher.luaString` |
-| put text into a shell command | a separate argument after the script, `["sh", "-c", '… "$1" …', "name", text]`; `Launcher.quoted` only for a command line that must stay one string |
-| compare text the way a search does (case, diacritics) | `Launcher.normalized` |
+| put text into Lua (`hyprctl eval`, `dispatch`, a generated `.lua` file) | `Strings.luaString` |
+| put text into a shell command | a separate argument after the script, `["sh", "-c", '… "$1" …', "name", text]`; `Strings.quoted` only for a command line that must stay one string |
+| compare text the way a search does (case, diacritics) | `Strings.normalized` |
 | watch a process, a file or a poll | a source in `EventSources` (`shell/base/`) and an `EventSubscription` |
 | download on a schedule | `ScheduledTask` |
 | read or save a setting | `Settings.<key>`, `Settings.set`, `Settings.setIn`; a new key gets its default in `config/Settings.qml` |

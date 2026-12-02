@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.base
 import qs.config
 
 // Accessibility: the magnifier, the text size and the pointer's size.
@@ -22,7 +23,7 @@ Singleton {
     // How much Hyprland magnifies now: 1 for not at all.
     readonly property real zoom: Settings.magnifier ? Settings.magnifierFactor : 1
     readonly property string cursorTheme: Quickshell.env("HYPRCURSOR_THEME") || "Bibata-Modern-Ice"
-    readonly property string config: `-- Written by the shell from the settings, under Accessibility.\nhl.config({ cursor = { zoom_factor = ${zoom} } })\nhl.env("XCURSOR_SIZE", "${Settings.cursorSize}")\nhl.env("HYPRCURSOR_SIZE", "${Settings.cursorSize}")\n`
+    readonly property string config: `-- Written by the shell from the settings, under Accessibility.\nhl.config({ cursor = { zoom_factor = ${zoom} } })\nhl.env("XCURSOR_SIZE", ${Strings.luaString(Settings.cursorSize)})\nhl.env("HYPRCURSOR_SIZE", ${Strings.luaString(Settings.cursorSize)})\n`
 
     /** Turns the magnifier on or off. */
     function toggleMagnifier() {
