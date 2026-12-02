@@ -134,7 +134,9 @@ Singleton {
         printErrors: false
         onLoaded: {
             try {
-                root.recent = JSON.parse(text()) ?? [];
+                const saved = JSON.parse(text());
+                // A file edited by hand may hold anything; only a list of characters is taken.
+                root.recent = Array.isArray(saved) ? saved.filter(c => typeof c === "string") : [];
             } catch (e) {
                 root.recent = [];
             }
