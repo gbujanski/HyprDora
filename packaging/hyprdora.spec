@@ -46,6 +46,9 @@ Requires:       glib2
 Requires:       pipewire
 Requires:       pipewire-pulseaudio
 Requires:       wireplumber
+# System sounds: pw-play and the freedesktop sound theme
+Requires:       pipewire-utils
+Requires:       sound-theme-freedesktop
 Requires:       bluez
 Requires:       NetworkManager-wifi
 Requires:       wpa_supplicant

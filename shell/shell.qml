@@ -48,6 +48,8 @@ ShellRoot {
     readonly property var calendarEvents: CalendarEvents
     // The welcome screen opens by itself at a user's first session.
     readonly property var extras: Extras
+    // Devices and the charger sound from the session's start.
+    readonly property var sounds: Sounds
 
     Variants {
         model: Quickshell.screens

@@ -4,7 +4,8 @@ import qs.components
 import qs.services
 
 // Sound: the output's balance between left and right, and volume above 100%, as GNOME's over-amplification.
-// The balance is the current output's own, as PipeWire keeps it for each device.
+// The balance is the current output's own, as PipeWire keeps it for each device. Below, the system sounds, each
+// on or off; a setting at its default is left out of settings.json.
 Column {
     id: root
 
@@ -53,6 +54,36 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             checked: Settings.overAmplification
             onToggled: Settings.set("overAmplification", Settings.overAmplification ? undefined : true)
+        }
+    }
+
+    SectionTitle {
+        topPadding: 8
+        text: I18n.t("sound.systemSounds")
+    }
+
+    Repeater {
+        model: Settings.soundEvents
+
+        ItemRow {
+            id: soundRow
+
+            required property string modelData
+
+            function toggle() {
+                const on = !Settings.sounds[modelData];
+                Settings.setIn("sounds", modelData, on === !Settings.soundsOffByDefault.includes(modelData) ? undefined : on);
+            }
+
+            width: root.width
+            title: I18n.t(`sound.event.${modelData}`)
+            onClicked: toggle()
+
+            trailing: Switch {
+                anchors.verticalCenter: parent.verticalCenter
+                checked: Settings.sounds[soundRow.modelData]
+                onToggled: soundRow.toggle()
+            }
         }
     }
 }
