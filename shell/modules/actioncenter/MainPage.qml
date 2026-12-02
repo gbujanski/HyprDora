@@ -154,6 +154,7 @@ Column {
         height: 30
 
         Row {
+            id: leftButtons
             anchors {
                 left: parent.left
                 verticalCenter: parent.verticalCenter
@@ -177,7 +178,57 @@ Column {
             }
         }
 
+        // The user's name, beside locking and powering off, as GNOME's quick settings have it; a click opens
+        // the user's settings as a page of their own, as Wi-Fi's, so the way there crosses no other category.
+        Rectangle {
+            id: userButton
+            anchors {
+                right: rightButtons.left
+                rightMargin: 2
+                verticalCenter: parent.verticalCenter
+            }
+            width: Math.min(userIcon.implicitWidth + 6 + userName.implicitWidth + 16, Math.max(0, rightButtons.x - leftButtons.width - 8))
+            height: 30
+            radius: Theme.radius
+            visible: width > 40
+            color: userArea.containsMouse ? Theme.surfaceHover : "transparent"
+
+            Row {
+                anchors {
+                    left: parent.left
+                    leftMargin: 8
+                    verticalCenter: parent.verticalCenter
+                }
+                spacing: 6
+
+                Icon {
+                    id: userIcon
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Icons.account
+                    color: Theme.muted
+                }
+
+                Label {
+                    id: userName
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: userButton.width - 16 - userIcon.implicitWidth - 6
+                    text: UserAccount.name
+                    color: Theme.muted
+                    elide: Text.ElideRight
+                }
+            }
+
+            MouseArea {
+                id: userArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Panels.actionCenterPage = "user"
+            }
+        }
+
         Row {
+            id: rightButtons
             anchors {
                 right: parent.right
                 verticalCenter: parent.verticalCenter

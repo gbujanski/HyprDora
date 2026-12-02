@@ -5,7 +5,7 @@ import qs.services
 import qs.modules.actioncenter.pages
 import qs.modules.actioncenter.settings
 
-// Quick settings at the bar's right end: the main page, the subpages for Wi-Fi, Bluetooth, VPN and power,
+// Quick settings at the bar's right end: the main page, the subpages for Wi-Fi, Bluetooth, VPN, power and the user,
 // and the settings menu beside the panel.
 BarPanel {
     id: frame
@@ -14,7 +14,8 @@ BarPanel {
             wifi: "Wi-Fi",
             bluetooth: "Bluetooth",
             power: I18n.t("page.power"),
-            vpn: "VPN"
+            vpn: "VPN",
+            user: I18n.t("settings.user")
         })
 
     name: "actioncenter"
@@ -80,6 +81,8 @@ BarPanel {
                         return powerPage;
                     case "vpn":
                         return vpnPage;
+                    case "user":
+                        return userPage;
                     default:
                         return mainPage;
                     }
@@ -111,6 +114,12 @@ BarPanel {
             Component {
                 id: vpnPage
                 VpnPage {}
+            }
+
+            // The same as the settings' category, opened from the name on the main page without the menu.
+            Component {
+                id: userPage
+                UserSettings {}
             }
         }
     }

@@ -17,7 +17,7 @@ User files in `~/.config/hypr` and `~/.config/hyprdora/settings.json` only overr
 | `shell/components/` | controls shared by modules: rows, sliders, buttons, the panel frame |
 | `shell/config/` | theme, settings, icons and translations |
 | `shell/base/` | `EventSources`, the one place the shell watches the system from, and `Strings`, which writes text into Lua and shell commands so it stays text |
-| `shell/scripts/` | Python helpers where QML cannot do the job: Wi-Fi with a password, Bluetooth pairing, the host name |
+| `shell/scripts/` | Python helpers where QML cannot do the job: Wi-Fi with a password, Bluetooth pairing, the host name, the user's password |
 | `shell/i18n/` | translations, one JSON file per language |
 
 Keeping services apart from modules means a change in how a service gets its data does not touch the interface.

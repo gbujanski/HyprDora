@@ -26,6 +26,10 @@ Singleton {
             permissions: {
                 command: ["gdbus", "monitor", "--session", "--dest", "org.freedesktop.impl.portal.PermissionStore", "--object-path", "/org/freedesktop/impl/portal/PermissionStore"]
             },
+            // AccountsService: a user's details changed, such as the full name, by the settings or another tool.
+            accounts: {
+                command: ["gdbus", "monitor", "--system", "--dest", "org.freedesktop.Accounts"]
+            },
             // NetworkManager: connections, devices, Wi-Fi and VPN coming and going.
             network: {
                 command: ["env", "LC_ALL=C", "nmcli", "monitor"]

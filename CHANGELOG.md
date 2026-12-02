@@ -9,6 +9,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - Own keyboard shortcuts in the settings: a default's keys changed or turned off, and shortcuts that start an application or a command
 - An emoji picker on SUPER + period, with skin tones
 - A search in the settings
+- The user in the settings: the full name, shown in the action center, and the password, which the keyring follows
 - Recently used files in the launcher
 - Accessibility: a magnifier, the text size and the pointer size
 - The touchpad off while a mouse is plugged in, and the touchpad key

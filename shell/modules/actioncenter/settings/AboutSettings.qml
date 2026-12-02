@@ -9,108 +9,31 @@ import qs.services
 Column {
     id: root
 
-    property bool editing: false
-
     spacing: 2
 
     Component.onCompleted: SystemInfo.refresh()
 
-    function startEditing() {
-        nameField.text = SystemInfo.name;
-        editing = true;
-        nameField.focusInput();
-    }
-
-    function save() {
-        editing = false;
-        if (nameField.text.trim() !== SystemInfo.name)
-            SystemInfo.setName(nameField.text);
-    }
-
-    Item {
+    EditableTitle {
+        id: title
         width: root.width
-        height: 40
+        text: SystemInfo.name
+        busy: SystemInfo.saving
+        onEdited: text => SystemInfo.setName(text)
 
         Image {
-            id: mark
             width: 40
             height: 40
             sourceSize: Qt.size(80, 80)
             source: Quickshell.iconPath("hyprdora", true)
         }
-
-        // The name, with a pencil; a click starts editing.
-        Rectangle {
-            anchors {
-                fill: parent
-                leftMargin: mark.width + 8
-            }
-            visible: !root.editing
-            radius: Theme.radius
-            color: nameArea.containsMouse ? Theme.surface : "transparent"
-
-            Title {
-                anchors {
-                    left: parent.left
-                    right: pencil.left
-                    leftMargin: 8
-                    rightMargin: 8
-                    verticalCenter: parent.verticalCenter
-                }
-                text: SystemInfo.name
-                elide: Text.ElideRight
-            }
-
-            Spinner {
-                anchors {
-                    right: pencil.left
-                    rightMargin: 6
-                    verticalCenter: parent.verticalCenter
-                }
-                running: SystemInfo.saving
-            }
-
-            Icon {
-                id: pencil
-                anchors {
-                    right: parent.right
-                    rightMargin: 10
-                    verticalCenter: parent.verticalCenter
-                }
-                text: Icons.edit
-                color: Theme.muted
-            }
-
-            MouseArea {
-                id: nameArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                enabled: !SystemInfo.saving
-                onClicked: root.startEditing()
-            }
-        }
-
-        TextField {
-            id: nameField
-            anchors {
-                left: mark.right
-                leftMargin: 8
-                right: parent.right
-                verticalCenter: parent.verticalCenter
-            }
-            visible: root.editing
-            onAccepted: root.save()
-            onCancelled: root.editing = false
-        }
     }
 
     Label {
         width: root.width
-        visible: root.editing && SystemInfo.networkName(nameField.text) !== ""
+        visible: title.editing && SystemInfo.networkName(title.editText) !== ""
         leftPadding: 8
         bottomPadding: 4
-        text: SystemInfo.networkName(nameField.text)
+        text: SystemInfo.networkName(title.editText)
         color: Theme.muted
         font.pixelSize: Theme.fontSizeSmall
         elide: Text.ElideRight

@@ -11,143 +11,150 @@ import qs.modules.displays
 Item {
     id: root
 
-    // In groups, with a line between them: devices; look and behaviour; region; account and system.
+    // In groups, with a line between them: the user; devices; look and behaviour; region; accounts and system.
     readonly property var categories: [
+        {
+            id: "user",
+            label: I18n.t("settings.user"),
+            icon: Icons.account,
+            group: 0
+        },
         {
             id: "displays",
             label: I18n.t("settings.displays"),
             icon: Icons.monitor,
-            group: 0
+            group: 1
         },
         {
             id: "pointer",
             label: I18n.t("settings.pointer"),
             icon: Icons.mouse,
-            group: 0
+            group: 1
         },
         {
             id: "keyboard",
             label: I18n.t("settings.keyboard"),
             icon: Icons.keyboardLayout,
-            group: 0
+            group: 1
         },
         {
             id: "sound",
             label: I18n.t("settings.sound"),
             icon: Icons.volume(1, false),
-            group: 0
+            group: 1
         },
         {
             id: "printers",
             label: I18n.t("settings.printers"),
             icon: Icons.printer,
-            group: 0
+            group: 1
         },
         {
             id: "appearance",
             label: I18n.t("settings.appearance"),
             icon: Icons.palette,
-            group: 1
+            group: 2
         },
         {
             id: "idle",
             label: I18n.t("settings.idle"),
             icon: Icons.idle,
-            group: 1
+            group: 2
         },
         {
             id: "accessibility",
             label: I18n.t("settings.accessibility"),
             icon: Icons.accessibility,
-            group: 1
+            group: 2
         },
         {
             id: "notifications",
             label: I18n.t("settings.notifications"),
             icon: Icons.bell,
-            group: 1
+            group: 2
         },
         {
             id: "automations",
             label: I18n.t("settings.automations"),
             icon: Icons.automation,
-            group: 1
+            group: 2
         },
         {
             id: "defaultApps",
             label: I18n.t("settings.defaultApps"),
             icon: Icons.apps,
-            group: 1
+            group: 2
         },
         {
             id: "autostart",
             label: I18n.t("settings.autostart"),
             icon: Icons.startup,
-            group: 1
+            group: 2
         },
         {
             id: "appWorkspaces",
             label: I18n.t("settings.appWorkspaces"),
             icon: Icons.workspaces,
-            group: 1
+            group: 2
         },
         {
             id: "shortcuts",
             label: I18n.t("settings.shortcuts"),
             icon: Icons.keyboard,
-            group: 1
+            group: 2
         },
         {
             id: "dateTime",
             label: I18n.t("settings.dateTime"),
             icon: Icons.clock,
-            group: 2
+            group: 3
         },
         {
             id: "language",
             label: I18n.t("settings.language"),
             icon: Icons.language,
-            group: 2
+            group: 3
         },
         {
             id: "weather",
             label: I18n.t("settings.weather"),
             icon: Icons.place,
-            group: 2
+            group: 3
         },
         {
             id: "extras",
             label: I18n.t("settings.extras"),
             icon: Icons.packages,
-            group: 3
+            group: 4
         },
         {
             id: "accounts",
             label: I18n.t("settings.accounts"),
             icon: Icons.cloud,
-            group: 3
+            group: 4
         },
         {
             id: "updates",
             label: I18n.t("settings.updates"),
             icon: Icons.update,
-            group: 3
+            group: 4
         },
         {
             id: "restore",
             label: I18n.t("settings.restore"),
             icon: Icons.restore,
-            group: 3
+            group: 4
         },
         {
             id: "about",
             label: I18n.t("settings.about"),
             icon: Icons.info,
-            group: 3
+            group: 4
         }
     ]
     // The translation keys each category's settings are named under, beyond settings.<id> itself.
     readonly property var searchKeys: ({
+            user: ["user."],
             displays: ["displays."],
             pointer: ["pointer.", "touchpad."],
             keyboard: ["keyboard."],
@@ -523,6 +530,8 @@ Item {
                     }
                     sourceComponent: {
                         switch (Panels.settingsCategory) {
+                        case "user":
+                            return userSettings;
                         case "idle":
                             return idleSettings;
                         case "language":
@@ -641,6 +650,11 @@ Item {
                 }
             }
         }
+    }
+
+    Component {
+        id: userSettings
+        UserSettings {}
     }
 
     Component {

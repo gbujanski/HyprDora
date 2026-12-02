@@ -12,7 +12,6 @@ Items marked *the author's decision* need a new package or another choice, laid 
 
 ## Next, decided
 
-- [ ] The user in the settings: the full name (AccountsService) and the password (`passwd` on a pseudo-terminal, so the keyring follows); Accounts becomes Online accounts; the name in the action center's header opens it. No picture, automatic login or other users
 - [ ] A saved Wi-Fi network shared as a QR code, for a phone to join (`qrencode`)
 - [ ] System sounds through `pw-play` and the freedesktop sound theme, each event with its own switch: volume, screenshot, USB, power, low battery, notifications (off by default)
 - [ ] An external monitor's brightness over DDC/CI (`ddcutil`), after a test on the author's ultrawide
