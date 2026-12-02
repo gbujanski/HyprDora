@@ -327,8 +327,9 @@ Singleton {
      * @param {list} actionCommand  command run when the button is used, optional
      */
     function notify(summary, body, image, actionLabel, actionCommand) {
-        // A screenshot's or recording's notice belongs to this session; the history does not keep it later.
-        const command = ["notify-send", `--app-name=${I18n.t("capture.appName")}`, `--hint=boolean:${Notifications.sessionOnlyHint}:true`];
+        // A screenshot's or recording's notice belongs to this session; the history does not keep it later. It
+        // answers what the user just did, so it makes no notification sound; a screenshot has its own.
+        const command = ["notify-send", `--app-name=${I18n.t("capture.appName")}`, `--hint=boolean:${Notifications.sessionOnlyHint}:true`, "--hint=boolean:suppress-sound:true"];
         if (image)
             command.push(`--hint=string:image-path:${image}`);
         if (actionLabel)
@@ -429,6 +430,7 @@ Singleton {
                 root.notify(I18n.t("capture.failed"), I18n.t("capture.failedBody"));
                 return;
             }
+            Sounds.play("screenshot", "screen-capture");
             root.copyToClipboard(file);
             root.notify(I18n.t("capture.screenshotSaved"), I18n.t("capture.screenshotBody"), file, I18n.t("capture.edit"), ["swappy", "-f", file]);
         }

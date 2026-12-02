@@ -23,8 +23,9 @@ Singleton {
 
     readonly property var sinks: audioNodes(n => n.type === PwNodeType.AudioSink)
     readonly property var sources: audioNodes(n => n.type === PwNodeType.AudioSource)
-    // Playback streams also have isSink == true, so they are recognized by type.
-    readonly property var playbackStreams: audioNodes(n => n.type === PwNodeType.AudioOutStream)
+    // Playback streams also have isSink == true, so they are recognized by type. The shell's own sounds last a
+    // moment and are no application to set a volume for.
+    readonly property var playbackStreams: audioNodes(n => n.type === PwNodeType.AudioOutStream && n.name !== Sounds.streamName)
     readonly property var recordingStreams: audioNodes(n => n.type === PwNodeType.AudioInStream)
 
     // Active port of each device, by node name. PipeWire nodes do not carry it, so pactl provides it.
@@ -205,6 +206,7 @@ Singleton {
         function stepVolume(delta: real): void {
             root.changeVolume(delta);
             Indicator.show("volume");
+            Sounds.play("volume", "audio-volume-change");
         }
         function toggleMute(): void {
             root.toggleNodeMute(root.sink);

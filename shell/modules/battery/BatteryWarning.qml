@@ -53,13 +53,15 @@ Scope {
             time
         }) + " " + (critical ? I18n.t("battery.warning.criticalBody") : I18n.t("battery.warning.lowBody"));
         // Neither level expires on its own, so it cannot be missed, and both show during Do Not Disturb.
-        const command = ["notify-send", "--print-id", "--transient", `--hint=boolean:${Notifications.ignoreDndHint}:true`, `--app-name=${I18n.t("battery.appName")}`, ...Notifications.glyphArgs(Icons.battery(Power.level, false), critical ? "error" : "warning"), `--urgency=${critical ? "critical" : "normal"}`, "--expire-time=0"];
+        // Its own sound rather than the notification sound.
+        const command = ["notify-send", "--print-id", "--transient", `--hint=boolean:${Notifications.ignoreDndHint}:true`, "--hint=boolean:suppress-sound:true", `--app-name=${I18n.t("battery.appName")}`, ...Notifications.glyphArgs(Icons.battery(Power.level, false), critical ? "error" : "warning"), `--urgency=${critical ? "critical" : "normal"}`, "--expire-time=0"];
         // Critical replaces the low warning instead of adding a second one.
         if (notificationId > 0)
             command.push(`--replace-id=${notificationId}`);
         command.push(summary, body);
         sender.command = command;
         sender.running = true;
+        Sounds.play("battery", critical ? "dialog-error" : "dialog-warning");
     }
 
     function close() {

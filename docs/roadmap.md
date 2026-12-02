@@ -12,7 +12,6 @@ Items marked *the author's decision* need a new package or another choice, laid 
 
 ## Next, decided
 
-- [ ] System sounds through `pw-play` and the freedesktop sound theme, each event with its own switch: volume, screenshot, USB, power, low battery, notifications (off by default)
 - [ ] An external monitor's brightness over DDC/CI (`ddcutil`), after a test on the author's ultrawide
 - [ ] The screen reader (Orca): research first
 

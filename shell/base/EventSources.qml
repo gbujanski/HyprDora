@@ -46,6 +46,10 @@ Singleton {
             inputDevices: {
                 command: ["udevadm", "monitor", "--udev", "--subsystem-match=input"]
             },
+            // USB devices plugged in or out, once each rather than for every interface.
+            usbDevices: {
+                command: ["udevadm", "monitor", "--udev", "--subsystem-match=usb/usb_device"]
+            },
             // Video devices added or removed, such as a USB camera.
             videoDevices: {
                 command: ["udevadm", "monitor", "--udev", "--subsystem-match=video4linux"]

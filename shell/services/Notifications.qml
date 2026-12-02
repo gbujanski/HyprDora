@@ -112,6 +112,10 @@ Singleton {
         } else {
             popupIds = active.includes(notification.id) ? active : [...active, notification.id];
         }
+        // Heard with the panel open too, but not when silenced; as the specification has it, a sender may ask for
+        // silence, as for a notice with a sound of its own.
+        if (!silenced && notification.hints["suppress-sound"] !== true)
+            Sounds.play("notifications", "message-new-instant");
         trimHistory();
     }
 

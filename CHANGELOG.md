@@ -15,6 +15,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - The touchpad off while a mouse is plugged in, and the touchpad key
 - More mouse, touchpad and keyboard settings; notifications per application; date and time settings with a 12-hour clock; sound balance and volume above 100%
 - A saved Wi-Fi network shared with a phone as a QR code, with its password under it
+- System sounds, each with its own switch under Sound: the volume keys, a screenshot, USB devices, the charger, a low battery, and notifications, which start off
 - What closing the lid does, and the laptop's screen off while the lid is closed with a monitor
 
 ### Fixed

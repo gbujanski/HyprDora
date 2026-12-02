@@ -138,6 +138,16 @@ Singleton {
     readonly property string weekStart: ["monday", "sunday"].includes(overrides.weekStart) ? overrides.weekStart : ""
     // Output volume up to 150%, as GNOME's over-amplification; off, it stops at 100%.
     readonly property bool overAmplification: overrides.overAmplification === true
+    // System sounds, each event on or off: the volume keys, a screenshot, USB devices plugged in and out, the
+    // charger, a low battery, and notifications, off unless set, as their applications often have sounds of their own.
+    readonly property var soundEvents: ["volume", "screenshot", "devices", "power", "battery", "notifications"]
+    readonly property var soundsOffByDefault: ["notifications"]
+    readonly property var sounds: {
+        const on = {};
+        for (const event of soundEvents)
+            on[event] = typeof overrides.sounds?.[event] === "boolean" ? overrides.sounds[event] : !soundsOffByDefault.includes(event);
+        return on;
+    }
     // Text size: the shell's scale, read at its start, and GTK's text scaling; and the pointer's size.
     readonly property real textScale: [1.25, 1.5].includes(overrides.textScale) ? overrides.textScale : 1
     readonly property int cursorSize: [32, 48, 64].includes(overrides.cursorSize) ? overrides.cursorSize : 24
