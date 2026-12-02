@@ -52,6 +52,8 @@ Requires:       wpa_supplicant
 Requires:       iw
 Requires:       NetworkManager-tui
 Requires:       NetworkManager-openvpn
+# A saved Wi-Fi network as a QR code for a phone, drawn as SVG on standard output.
+Requires:       qrencode
 Requires:       zenity
 Requires:       xdg-terminal-exec
 Requires:       power-profiles-daemon

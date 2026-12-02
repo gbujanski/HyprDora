@@ -36,7 +36,7 @@ Run through the sections related to a change.
 
 **Sound:** the speaker opens the sound panel with both sections unfolded; in the action center they start folded; volume, mute, readable device names (speakers, headphones after plugging into the jack, Bluetooth name), the volume of each application.
 
-**Wi-Fi:** on/off, connect to saved and new networks, wrong password message, forget, hidden network, metered setting.
+**Wi-Fi:** on/off, connect to saved and new networks, wrong password message, forget, hidden network, metered setting, a saved network's QR code.
 
 **Bluetooth:** on/off, pair with a code, connect, audio output appears, forget.
 

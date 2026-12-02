@@ -15,6 +15,7 @@ What HyprDora protects, how, and where its limits are. Reviewed on 2026-11-20.
 | Lock screen | checked by PAM with the console login's rules (`/etc/pam.d/hyprdora-lock`); the field is cleared after each try and nothing typed is shown |
 | Administrator prompt | the shell is polkit's agent and only collects the password; polkit's own root helper checks it, so the shell cannot grant anything |
 | Wi-Fi | sent on standard input to `shell/scripts/nm-connect.py`, which hands it to NetworkManager over D-Bus; a failed profile is deleted |
+| A Wi-Fi network shared as a QR code | read from NetworkManager by `nmcli` on its standard output and given to `qrencode` on standard input; the code and the password are shown only while their box is open, and kept nowhere else |
 | BitLocker and other encrypted drives | sent on standard input to `udisksctl` (`--key-file /dev/stdin`) |
 | Nextcloud | Login Flow v2: the account password is typed only in the browser; the app password Nextcloud issues goes to the keyring on standard input, and the calendar reads it from there for each request |
 | Own password, in the settings | both passwords go on standard input to `shell/scripts/change-password.py`, which answers `passwd` on a pseudo-terminal: PAM checks the current one and judges the new one, and the keyring takes the new one too; AccountsService's `SetPassword` is not used, as it would skip all three |

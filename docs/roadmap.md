@@ -12,7 +12,6 @@ Items marked *the author's decision* need a new package or another choice, laid 
 
 ## Next, decided
 
-- [ ] A saved Wi-Fi network shared as a QR code, for a phone to join (`qrencode`)
 - [ ] System sounds through `pw-play` and the freedesktop sound theme, each event with its own switch: volume, screenshot, USB, power, low battery, notifications (off by default)
 - [ ] An external monitor's brightness over DDC/CI (`ddcutil`), after a test on the author's ultrawide
 - [ ] The screen reader (Orca): research first
@@ -21,7 +20,7 @@ Items marked *the author's decision* need a new package or another choice, laid 
 
 - [ ] The shell's sizes from one scale, changed live: fonts and the fixed sizes derived from a scale in the theme, so a new text size applies without a restart, as GTK does; it would also allow a quick larger shell, a compact density and larger touch targets
 - [ ] Flatpak applications' permissions in the settings: camera, microphone, location and files, as GNOME has them
-- [ ] Wi-Fi hotspot with a QR code to join (with the QR code above)
+- [ ] Wi-Fi hotspot with a QR code to join, as a saved network shares one
 - [ ] Accessibility beyond the magnifier: high contrast, sticky keys, an on-screen keyboard (*the author's decision*)
 - [ ] A proxy server for the system: manual or from a configuration address
 - [ ] An automatic time zone by location, as GNOME has (Geoclue, with consent, then the nearest place in `zone1970.tab`); how GNOME does it first
