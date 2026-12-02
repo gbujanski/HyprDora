@@ -47,6 +47,7 @@ Singleton {
     readonly property string automation: glyph(0xF00F0)
     readonly property string palette: glyph(0xF03D8)
     readonly property string cloud: glyph(0xF015F)
+    readonly property string account: glyph(0xF0009)
     readonly property string openExternal: glyph(0xF03CC)
     readonly property string repeat: glyph(0xF0456)
     readonly property string edit: glyph(0xF03EB)

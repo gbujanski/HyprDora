@@ -58,6 +58,8 @@ Run through the sections related to a change.
 
 **Updates:** the bar icon appears with updates; the panel lists them with sizes; installing at restart shows the update screen with counts and progress, then restarts.
 
+**User:** the full name changes with Enter, without a password, and shows beside the lock button in the action center, whose click opens it; a wrong current password says so; a weak new one shows PAM's reason in the shell's language; after a change, the keyring opens by itself at the next login.
+
 **System restore:** the settings category lists snapshots after the password; taking a snapshot; restoring one restarts into it.
 
 **Capture:** `Print`, the `SUPER` shortcut and the action center button open it; area, full screen and window; the overlay is not in the result; the screenshot reaches the clipboard; Edit opens `swappy`; recording shows the bar indicator, stops cleanly and the file plays; hardware encoding is used where available.

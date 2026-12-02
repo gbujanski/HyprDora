@@ -57,6 +57,8 @@ Requires:       xdg-terminal-exec
 Requires:       power-profiles-daemon
 Requires:       gnome-keyring
 Requires:       gnome-keyring-pam
+# The user's full name, which the settings change without the administrator password.
+Requires:       accountsservice
 Requires:       gvfs
 # Removable drives on the bar: UDisks to unmount and power them off, fuser to name what holds a busy one.
 Requires:       udisks2
