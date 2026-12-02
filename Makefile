@@ -74,11 +74,15 @@ ifneq ($(LUA_FILES),)
 	stylua --check $(LUA_FILES)
 endif
 
+# A nested Hyprland leaves the session's systemd alone: by itself Hyprland imports its environment at start
+# and stops graphical-session.target at exit, which would end the real session's shell and portals.
+NESTED_ENV = HYPRLAND_NO_SD_VARS=1 HYPRLAND_NO_SD_TARGET=1 HYPRLAND_NO_SD_NOTIFY=1
+
 dev:
 	@mkdir -p $(DEV_DIR)/hypr $(DEV_DIR)/hyprdora
 	@cp -n $(HOME)/.config/hyprdora/settings.json $(DEV_DIR)/hyprdora/ 2>/dev/null || true
 	@cp -n $(HOME)/.config/hypr/settings.lua $(DEV_DIR)/hypr/ 2>/dev/null || true
-	XDG_CONFIG_HOME=$(DEV_DIR) HYPRDORA_SHELL=$(CURDIR)/shell Hyprland --config $(CURDIR)/hypr/init.lua
+	XDG_CONFIG_HOME=$(DEV_DIR) HYPRDORA_SHELL=$(CURDIR)/shell $(NESTED_ENV) Hyprland --config $(CURDIR)/hypr/init.lua
 
 # The emoji picker's data, which the package writes when it builds, in build/ for make dev and the nested
 # tests. UNICODE points to an unpacked copy of the two packages, if they are not installed.

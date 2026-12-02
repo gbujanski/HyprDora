@@ -44,14 +44,21 @@ printf 'hl.monitor({ output = "WAYLAND-1", disabled = true })\nhl.monitor({ outp
 
 # The nested window opens on workspace 10 of the running session without taking the view or the focus, so a
 # test does not get in the way of work there; the rule is turned off when the test ends.
-outer=${HYPRLAND_INSTANCE_SIGNATURE:-}
+instances() { hyprctl instances -j | python3 -I -c 'import json, sys; [print(i["instance"], i["wl_socket"]) for i in json.load(sys.stdin)]'; }
+# The running session by its Wayland socket: HYPRLAND_INSTANCE_SIGNATURE may be left from an earlier login,
+# as in a terminal that outlived it, and the rule would then go nowhere and the window show on screen.
+outer=$(instances | awk -v socket="${WAYLAND_DISPLAY:-}" '$2 == socket { print $1; exit }')
+[ -n "$outer" ] || { echo "no running Hyprland on WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-}"; exit 1; }
+export HYPRLAND_INSTANCE_SIGNATURE=$outer
 hyprctl eval 'HyprDoraNestedTest = hl.window_rule({ name = "hyprdora-nested-test", match = { class = "^(aquamarine)$" }, workspace = "10 silent" })' >/dev/null
 trap 'HYPRLAND_INSTANCE_SIGNATURE=$outer hyprctl eval "HyprDoraNestedTest:set_enabled(false)" >/dev/null 2>&1' EXIT
 
-instances() { hyprctl instances -j | python3 -I -c 'import json, sys; [print(i["instance"], i["wl_socket"]) for i in json.load(sys.stdin)]'; }
 before=$(instances)
 cd "$R" || exit 1
-XDG_CONFIG_HOME=$T/config XDG_STATE_HOME=$T/state XDG_DATA_HOME=$T/data HYPRDORA_SHELL=$SH timeout 120 Hyprland --config "$R/hypr/init.lua" >"$T/hyprland.out" 2>&1 &
+# Hyprland by itself imports its environment into systemd at start and stops graphical-session.target at
+# exit, which ended the real session's shell and portals; the variables turn both off.
+HYPRLAND_NO_SD_VARS=1 HYPRLAND_NO_SD_TARGET=1 HYPRLAND_NO_SD_NOTIFY=1 \
+    XDG_CONFIG_HOME=$T/config XDG_STATE_HOME=$T/state XDG_DATA_HOME=$T/data HYPRDORA_SHELL=$SH timeout 120 Hyprland --config "$R/hypr/init.lua" >"$T/hyprland.out" 2>&1 &
 # shellcheck disable=SC2034 # used by test bodies
 TPID=$!
 nested=""
