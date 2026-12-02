@@ -1,0 +1,6 @@
+# Ruff's defaults, and the security rules taken from Bandit, which make lint and an editor report alike.
+[lint]
+extend-select = ["S"]
+# A process started from a list of arguments, without a shell, is how every script here runs programs; a
+# shell (S602, S604, S605) is still reported. Programs are found through PATH, as Fedora installs them.
+ignore = ["S603", "S607"]

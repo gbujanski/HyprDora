@@ -34,6 +34,33 @@ XML = "application/xml; charset=utf-8"
 ICS = "text/calendar; charset=utf-8"
 
 
+DEFAULT_PORTS = {"http": 80, "https": 443}
+
+
+def origin(address: str) -> tuple[str, str, int | None]:
+    """The scheme, host and port of an address, which a request may not leave; a port left out is the
+    scheme's own, so https://host/ and https://host:443/ are the same server."""
+    parts = urllib.parse.urlsplit(address)
+    scheme = parts.scheme.lower()
+    return scheme, parts.hostname or "", parts.port or DEFAULT_PORTS.get(scheme)
+
+
+def parsed(reply: bytes) -> ET.Element:
+    """A server's XML reply as a tree. Expat refuses the entity expansion attacks (billion laughs) and
+    ElementTree never loads an external entity, so no defusedxml is needed for a server's reply."""
+    return ET.fromstring(reply)  # noqa: S314
+
+
+class SameServerRedirects(urllib.request.HTTPRedirectHandler):
+    """Follows a redirect only on the same server over the same scheme: the Authorization header goes with
+    it, so a redirect elsewhere, or to plain http, is an error rather than a leaked password."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if origin(newurl) != origin(req.full_url):
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 class CalDAV:
     """Requests to one CalDAV server for one account."""
 
@@ -50,10 +77,15 @@ class CalDAV:
         self.authorization = authorization
         self.account = account
         self.rejected = rejected
+        self.opener = urllib.request.build_opener(SameServerRedirects)
 
     def url(self, href: str) -> str:
-        """Returns the absolute address of a path on the server."""
-        return urllib.parse.urljoin(self.base, href)
+        """Returns the absolute address of a path on the server. A reply names paths, and an address it names
+        elsewhere is refused: the Authorization header goes with every request."""
+        address = urllib.parse.urljoin(self.base, href)
+        if origin(address) != origin(self.base):
+            raise CalendarError(5, f"{href}: not on {self.base}")
+        return address
 
     def request(
         self,
@@ -63,7 +95,8 @@ class CalDAV:
         headers: dict[str, str] | None = None,
     ) -> tuple[int, bytes, dict[str, str]]:
         """Sends a request and returns the status, body and headers."""
-        request = urllib.request.Request(
+        # url() keeps every request on the server's own scheme and host.
+        request = urllib.request.Request(  # noqa: S310
             self.url(href),
             data=body,
             method=method,
@@ -74,7 +107,7 @@ class CalDAV:
             },
         )
         try:
-            with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+            with self.opener.open(request, timeout=TIMEOUT) as response:
                 return response.status, response.read(), dict(response.headers)
         except urllib.error.HTTPError as error:
             if error.code == 401:
@@ -94,7 +127,7 @@ class CalDAV:
             "PROPFIND", home, body, {"Depth": "1", "Content-Type": XML}
         )
         result = []
-        for response in ET.fromstring(reply).findall("d:response", NS):
+        for response in parsed(reply).findall("d:response", NS):
             prop = response.find("d:propstat/d:prop", NS)
             if prop is None or prop.find("d:resourcetype/c:calendar", NS) is None:
                 continue
@@ -142,7 +175,7 @@ class CalDAV:
             "REPORT", calendar["href"], body, {"Depth": "1", "Content-Type": XML}
         )
         result = []
-        for response in ET.fromstring(reply).findall("d:response", NS):
+        for response in parsed(reply).findall("d:response", NS):
             data = response.findtext("d:propstat/d:prop/c:calendar-data", "", NS)
             if not data:
                 continue
@@ -170,7 +203,7 @@ class CalDAV:
             "REPORT", task_list["href"], body, {"Depth": "1", "Content-Type": XML}
         )
         result = []
-        for response in ET.fromstring(reply).findall("d:response", NS):
+        for response in parsed(reply).findall("d:response", NS):
             data = response.findtext("d:propstat/d:prop/c:calendar-data", "", NS)
             if not data:
                 continue
@@ -255,7 +288,7 @@ class CalDAV:
         )
         return [
             href.text or ""
-            for href in ET.fromstring(reply).iterfind(
+            for href in parsed(reply).iterfind(
                 ".//c:calendar-user-address-set/d:href", NS
             )
         ]
