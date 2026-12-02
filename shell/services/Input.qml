@@ -326,7 +326,9 @@ Singleton {
         id: deviceReader
 
         running: true
-        command: ["sh", "-c", 'for d in /sys/class/input/event*; do p=$(udevadm info -q property -p "$d" 2>/dev/null); t=0; m=0; case $p in *ID_INPUT_TOUCHPAD=1*) t=1 ;; esac; case $p in *ID_INPUT_MOUSE=1*) m=1 ;; esac; [ $t$m != 00 ] && printf "%s\\t%s\\t%s\\n" $t $m "$(cat "$d/device/name" 2>/dev/null)"; done']
+        // A mouse is one plugged in over USB or Bluetooth: a laptop's TrackPoint and the extra "Mouse" node
+        // many I2C touchpads have are mice to udev too, and must not turn the touchpad off.
+        command: ["sh", "-c", 'for d in /sys/class/input/event*; do p=$(udevadm info -q property -p "$d" 2>/dev/null); t=0; m=0; case $p in *ID_INPUT_TOUCHPAD=1*) t=1 ;; esac; case $p in *ID_INPUT_MOUSE=1*) case $p in *ID_INPUT_POINTINGSTICK=1*) ;; *ID_BUS=usb*|*ID_BUS=bluetooth*) m=1 ;; esac ;; esac; [ $t$m != 00 ] && printf "%s\\t%s\\t%s\\n" $t $m "$(cat "$d/device/name" 2>/dev/null)"; done']
 
         stdout: StdioCollector {
             onStreamFinished: {
@@ -343,6 +345,11 @@ Singleton {
         stream: "inputDevices"
         enabled: root.touchpadPresent && Settings.touchpadOffWithMouse
         onEvent: deviceSettle.restart()
+        // A mouse may have come or gone while nobody listened.
+        onEnabledChanged: {
+            if (enabled)
+                deviceSettle.restart();
+        }
     }
 
     Timer {
@@ -374,7 +381,10 @@ Singleton {
                 names: root.layouts.map(l => root.nameOf(l)),
                 pointerSpeed: root.pointerSpeed,
                 tapToClick: root.tapToClick,
-                naturalScroll: root.naturalScroll
+                naturalScroll: root.naturalScroll,
+                touchpads: root.touchpads,
+                mouseConnected: root.mouseConnected,
+                touchpadOn: root.touchpadOn
             });
         }
     }
