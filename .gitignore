@@ -4,3 +4,5 @@ __pycache__/
 /build/
 *.rpm
 *.iso
+.claude/settings.local.json
+CLAUDE.local.md

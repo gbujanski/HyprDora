@@ -1,0 +1,24 @@
+# Notes for AI coding agents
+
+HyprDora is a Fedora desktop on Hyprland: the shell is Quickshell (QML) in `shell/`, the Hyprland config is Lua in `hypr/`, the package and the ISO in `packaging/` and `kickstart/`. `docs/architecture.md` maps it; `docs/decisions/` says why the larger choices were made.
+
+Read `docs/development.md` before changing anything; its code conventions apply to every change. In short:
+
+- English in the repository; the code explains itself, comments say why.
+- Logic in QML; Python only where QML cannot do the job.
+- No dead code: what a change stops using (translation keys, icons, Theme tokens, settings, functions, files) is removed in the same commit.
+- Watching the local system goes through `EventSources` (`shell/base/`); scheduled downloads through `ScheduledTask` (`shell/services/`). Never a watch, poll or download timer of one's own.
+- A new package the system needs is the author's decision.
+- Commits follow Conventional Commits, the first line at most 72 characters. They go to `dev`, never to `main`, and only when the author asks.
+
+## Commands
+
+- `make lint`: `qmllint`, `qmlformat`, `shellcheck`, `ruff`, `stylua` and the translations, about 17 s. It passes before every commit; CI runs the same.
+- `Hyprland --verify-config --config hypr/init.lua`: errors in the Lua config.
+- `tools/nested-test.sh NAME BODY`: runs a test file against the repository's shell in a nested Hyprland, out of the author's sight; its header lists the variables, `docs/testing.md` shows an example. Settle what a change does there before handing it over.
+- `make emoji`: the emoji picker's data in `build/data/`, which a nested shell reads.
+- `make dev` and `make install` are the author's: a visible nested session, and an install on the running system with `sudo`.
+
+## Documentation
+
+`docs/` is for people: what a thing does and why, briefly. How it was tested and how it is built inside go into the commit message, not into `docs/`. Documentation changes land in the same commit as the code they describe.
