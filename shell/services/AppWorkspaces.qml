@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import qs.base
 import qs.config
 
 // Applications that open on a workspace of their own, chosen in the settings: Files on 4, say, and with an
@@ -57,15 +58,6 @@ Singleton {
     property bool loggingIn: Date.now() - sessionStart < loginSeconds * 1000
 
     /**
-     * A string as a Lua literal.
-     * @param {string} text  any text
-     * @returns {string}
-     */
-    function lua(text) {
-        return `"${text.replace(/\\/g, "\\\\").replace(/"/g, "\\\"")}"`;
-    }
-
-    /**
      * The Lua that sets the rules, turning off any set before.
      * @param {bool} silent  whether windows leave the view where it is
      * @returns {string}
@@ -74,7 +66,7 @@ Singleton {
         const lines = ["for _, rule in pairs(HyprDoraWorkspaceRules or {}) do rule:set_enabled(false) end", "HyprDoraWorkspaceRules = {}"];
         for (const a of assignments) {
             const pattern = `^(${a.windowClass.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})$`;
-            lines.push(`HyprDoraWorkspaceRules[${lua(a.id)}] = hl.window_rule({ name = ${lua(`hyprdora-workspace-${a.id}`)}, match = { initial_class = ${lua(pattern)} }, workspace = ${lua(`${a.workspace}${silent ? " silent" : ""}`)} })`);
+            lines.push(`HyprDoraWorkspaceRules[${Strings.luaString(a.id)}] = hl.window_rule({ name = ${Strings.luaString(`hyprdora-workspace-${a.id}`)}, match = { initial_class = ${Strings.luaString(pattern)} }, workspace = ${Strings.luaString(`${a.workspace}${silent ? " silent" : ""}`)} })`);
         }
         return lines.join("\n") + "\n";
     }
@@ -84,7 +76,7 @@ Singleton {
      * @returns {string}
      */
     function switches() {
-        return assignments.map(a => `HyprDoraWorkspaceRules[${lua(a.id)}]:set_enabled(${enabled[a.id] ? "true" : "false"})`).join("\n");
+        return assignments.map(a => `HyprDoraWorkspaceRules[${Strings.luaString(a.id)}]:set_enabled(${enabled[a.id] ? "true" : "false"})`).join("\n");
     }
 
     readonly property string fileText: `-- Written by the shell from the settings, under Application workspaces: each application's first window\n-- opens on its workspace. Rules of your own belong in settings.lua rather than here.\n${rules(true)}`

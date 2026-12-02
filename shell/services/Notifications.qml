@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
+import qs.base
 import qs.config
 
 // Notifications: toasts and the history in the notification panel. The history is also saved, so it comes back
@@ -353,7 +354,7 @@ Singleton {
         const id = (notification.desktopEntry || DesktopEntries.heuristicLookup(notification.appName)?.id || "").replace(/\.desktop$/, "");
         if (id === "" || !DesktopEntries.byId(id))
             return false;
-        Launcher.exec(`gtk-launch ${Launcher.quoted(id)}`);
+        Launcher.exec(`gtk-launch ${Strings.quoted(id)}`);
         return true;
     }
 

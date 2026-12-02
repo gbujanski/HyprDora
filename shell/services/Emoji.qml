@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.base
 import qs.config
 
 // The emoji picker's emoji: Unicode's list in its groups, with names and keywords in the shell's languages,
@@ -40,7 +41,7 @@ Singleton {
      * @returns {var}
      */
     function search(query) {
-        const q = Launcher.normalized(query.trim());
+        const q = Strings.normalized(query.trim());
         if (q === "")
             return [];
         const starts = [], wordStarts = [], contains = [];
@@ -96,8 +97,8 @@ Singleton {
                 tones: tones ?? null,
                 group: group,
                 label: name,
-                name: Launcher.normalized(name),
-                words: Launcher.normalized(` ${name} | ${(words[language] ?? "").replace(/ \| /g, " ")} ${names.en ?? ""} ${(words.en ?? "").replace(/ \| /g, " ")}`)
+                name: Strings.normalized(name),
+                words: Strings.normalized(` ${name} | ${(words[language] ?? "").replace(/ \| /g, " ")} ${names.en ?? ""} ${(words.en ?? "").replace(/ \| /g, " ")}`)
             };
         });
         loaded = true;
