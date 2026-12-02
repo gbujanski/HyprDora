@@ -16,7 +16,6 @@ Ordered on 2026-12-03. Each step starts when the one before it is committed.
 
 ### 1. Small faults, for the next release
 
-- [ ] The boot splash shows `hyprdora 0`: `boot-theme` takes the version from `rpm -q`, and a local build's (`0.3.0^20261202…`) fails its digits-and-dots check. Whether an upgrade from COPR does the same, with two versions in the database during `%post`, to check
 - [ ] A change of volume turns muting off, as in GNOME and KDE: the keys, the slider and the scroll wheel on the icon
 - [ ] Notes: a long text does not scroll to the cursor, so typing past the bottom looks as if nothing is written
 - [ ] Applications in the background: once allowed or forbidden, one cannot go back to being asked. Three choices instead of a switch: allow, ask, forbid

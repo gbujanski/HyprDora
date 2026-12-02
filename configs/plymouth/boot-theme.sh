@@ -1,6 +1,6 @@
 #!/bin/bash
-# Sets up a quiet, themed boot: HyprDora's splash with the installed version in its first line, the splash
-# only on the real graphics driver, and the GRUB menu hidden unless Esc is pressed while it loads.
+# Sets up a quiet, themed boot: HyprDora's splash, only on the real graphics driver, and the GRUB menu
+# hidden unless Esc is pressed while it loads.
 #
 # Usage: boot-theme [package|installer]
 #   package    after the package installs or updates, on the running system: rebuilds the running kernel's
@@ -21,12 +21,6 @@ conf=/etc/plymouth/plymouthd.conf
 state=/var/lib/hyprdora
 running=0
 [ -d /run/systemd/system ] && running=1
-
-version=$(rpm -q --qf '%{VERSION}' hyprdora 2>/dev/null) || version=""
-case "$version" in
-    *[!0-9.]* | "") version=0 ;;
-esac
-sed -i "s/^version = .*/version = \"$version\";/" "$dir/hyprdora.script"
 
 plymouth-set-default-theme hyprdora || exit 1
 # Last in the file: plymouth-set-default-theme, which dracut asks for the theme, reads only the first key of

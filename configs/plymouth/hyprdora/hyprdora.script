@@ -5,8 +5,8 @@
 # password shows as stars after the prompt. A driver being built after a kernel update shows under the
 # prompt. Plymouth scripts read only decimal numbers.
 
-# Written when the package installs.
-version = "0";
+# The released version, written when the package is built.
+version = "@VERSION@";
 
 Window.SetBackgroundTopColor(0, 0, 0);
 Window.SetBackgroundBottomColor(0, 0, 0);

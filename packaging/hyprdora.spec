@@ -250,7 +250,9 @@ install -Dpm 644 configs/power/org.hyprdora.lid-settings.policy %{buildroot}%{_d
 install -Dpm 755 configs/plymouth/boot-theme.sh %{buildroot}%{_libexecdir}/%{name}/boot-theme
 install -Dpm 644 configs/dracut/90-hyprdora.conf %{buildroot}%{_prefix}/lib/dracut/dracut.conf.d/90-hyprdora.conf
 install -Dpm 644 configs/plymouth/hyprdora/hyprdora.plymouth %{buildroot}%{_datadir}/plymouth/themes/hyprdora/hyprdora.plymouth
-install -Dpm 644 configs/plymouth/hyprdora/hyprdora.script %{buildroot}%{_datadir}/plymouth/themes/hyprdora/hyprdora.script
+# The released version; a local build's snapshot suffix would not fit the splash's line, so a + stands for it.
+install -d %{buildroot}%{_datadir}/plymouth/themes/hyprdora
+sed 's/@VERSION@/%{base_version}%{?snapshot:+}/' configs/plymouth/hyprdora/hyprdora.script >%{buildroot}%{_datadir}/plymouth/themes/hyprdora/hyprdora.script
 install -Dpm 644 configs/pam/hyprdora-lock %{buildroot}%{_sysconfdir}/pam.d/hyprdora-lock
 install -Dpm 644 configs/update/org.hyprdora.offline-update.policy %{buildroot}%{_datadir}/polkit-1/actions/org.hyprdora.offline-update.policy
 install -Dpm 644 configs/update/org.hyprdora.update-settings.policy %{buildroot}%{_datadir}/polkit-1/actions/org.hyprdora.update-settings.policy
@@ -365,8 +367,7 @@ fi
 %files
 %dir %{_datadir}/plymouth/themes/hyprdora
 %{_datadir}/plymouth/themes/hyprdora/hyprdora.plymouth
-# The version is written into it when the package installs.
-%verify(not md5 size mtime) %{_datadir}/plymouth/themes/hyprdora/hyprdora.script
+%{_datadir}/plymouth/themes/hyprdora/hyprdora.script
 %license LICENSE THIRD-PARTY.md assets/fonts/OFL.txt LICENSE.unicode-emoji LICENSE.cldr
 %doc README.md
 %{_datadir}/%{name}
