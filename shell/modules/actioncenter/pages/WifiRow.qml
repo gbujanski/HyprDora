@@ -4,15 +4,33 @@ import qs.components
 import qs.services
 
 // One Wi-Fi network: a click connects to it. A saved one can be marked metered and forgotten, the connected
-// one disconnected, and the gear unfolds its IP settings under it.
+// one disconnected; under it unfold either its QR code, for a phone to join, or its IP settings.
 Expandable {
     id: root
+
+    // What is unfolded: "share", "ip" or nothing.
+    property string box: ""
 
     required property var network
     readonly property bool busy: Network.busySsid === network.name
     readonly property bool hasError: Network.errorSsid === network.name
     readonly property bool metered: Network.isMetered(network)
     readonly property string uuid: Network.savedMetered[network.name]?.uuid ?? ""
+
+    expanded: box !== ""
+    // A forgotten network has neither box, nor the buttons that would fold one.
+    onUuidChanged: {
+        if (uuid === "")
+            box = "";
+    }
+
+    /**
+     * Unfolds a box, or folds it when it is already open.
+     * @param {string} name  "share" or "ip"
+     */
+    function toggle(name) {
+        box = box === name ? "" : name;
+    }
 
     header: ItemRow {
         width: root.width
@@ -49,11 +67,19 @@ Expandable {
             },
             IconButton {
                 anchors.verticalCenter: parent.verticalCenter
+                visible: root.uuid !== "" && Network.isSupported(root.network)
+                icon: Icons.qrCode
+                iconColor: root.box === "share" ? Theme.accent : Theme.muted
+                tooltip: I18n.t("wifi.shareNetwork")
+                onClicked: root.toggle("share")
+            },
+            IconButton {
+                anchors.verticalCenter: parent.verticalCenter
                 visible: root.uuid !== ""
                 icon: Icons.settings
-                iconColor: root.expanded ? Theme.accent : Theme.muted
+                iconColor: root.box === "ip" ? Theme.accent : Theme.muted
                 tooltip: I18n.t("wifi.ipSettings")
-                onClicked: root.expanded = !root.expanded
+                onClicked: root.toggle("ip")
             },
             IconButton {
                 anchors.verticalCenter: parent.verticalCenter
@@ -80,9 +106,19 @@ Expandable {
         ]
     }
 
-    // Made only while unfolded, so closed rows read nothing.
+    // Made only while unfolded, so closed rows read nothing and a shared password goes with its box.
     Loader {
-        active: root.expanded
+        active: root.box === "share"
+        width: root.contentWidth
+
+        sourceComponent: WifiShare {
+            network: root.network
+            uuid: root.uuid
+        }
+    }
+
+    Loader {
+        active: root.box === "ip"
         width: root.contentWidth
 
         sourceComponent: IpSettings {
