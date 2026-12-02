@@ -54,7 +54,8 @@ def read_annotations(cldr, language):
         path = cldr / folder / f"{language}.xml"
         if not path.exists():
             continue
-        for node in ET.parse(path).getroot().iter("annotation"):
+        # CLDR's files from Fedora's package, read when the package builds.
+        for node in ET.parse(path).getroot().iter("annotation"):  # noqa: S314
             text = (node.text or "").strip()
             if not text or text == "↑↑↑":
                 continue

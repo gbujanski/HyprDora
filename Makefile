@@ -19,17 +19,26 @@ PYTHON_FILES := $(shell find shell/scripts configs/nautilus configs/portal confi
 LUA_FILES := $(shell find hypr configs/nvim -name '*.lua' 2>/dev/null)
 
 .DEFAULT_GOAL := help
-.PHONY: help dev emoji lint lint-qml lint-shell lint-python lint-lua lint-i18n archive rpm install iso
+.PHONY: help dev emoji lint lint-changed lint-qml lint-quoting lint-shell lint-python lint-lua lint-i18n archive rpm install iso
 
 help:
 	@echo "make dev    run the shell in a nested Hyprland"
 	@echo "make emoji  write the emoji picker's data (needs unicode-emoji and cldr-emoji-annotation)"
 	@echo "make lint   run all linters on existing files"
+	@echo "make lint-changed  the same, on the files changed since the last commit"
 	@echo "make rpm    build RPM packages"
 	@echo "make install  build and install the hyprdora package on this system"
 	@echo "make iso    build the install ISO"
 
-lint: lint-qml lint-shell lint-python lint-lua lint-i18n
+lint: lint-qml lint-quoting lint-shell lint-python lint-lua lint-i18n
+
+# The files changed since the last commit, new ones included, for a quick check while working; make lint
+# before a commit checks them all.
+CHANGED = $(shell git diff --name-only HEAD 2>/dev/null; git ls-files -o --exclude-standard)
+lint-changed:
+	@$(MAKE) --no-print-directory lint QML_FILES="$(filter $(CHANGED),$(QML_FILES))" \
+		SHELL_FILES="$(filter $(CHANGED),$(SHELL_FILES))" PYTHON_FILES="$(filter $(CHANGED),$(PYTHON_FILES))" \
+		LUA_FILES="$(filter $(CHANGED),$(LUA_FILES))"
 
 lint-qml:
 ifneq ($(QML_FILES),)
@@ -37,6 +46,13 @@ ifneq ($(QML_FILES),)
 	@for file in $(QML_FILES); do \
 		$(QT_BIN)/qmlformat "$$file" | diff -u "$$file" - || exit 1; \
 	done
+endif
+
+# A value written straight into a sh -c script or a Lua string, rather than passed as an argument or
+# through Strings.luaString.
+lint-quoting:
+ifneq ($(QML_FILES),)
+	python3 -I tools/check-quoting.py $(QML_FILES)
 endif
 
 lint-shell:

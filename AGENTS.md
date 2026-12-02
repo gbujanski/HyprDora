@@ -9,11 +9,11 @@ Read `docs/development.md` before changing anything; its code conventions apply 
 - No dead code: what a change stops using (translation keys, icons, Theme tokens, settings, functions, files) is removed in the same commit.
 - Watching the local system goes through `EventSources` (`shell/base/`); scheduled downloads through `ScheduledTask` (`shell/services/`). Never a watch, poll or download timer of one's own.
 - A new package the system needs is the author's decision.
-- Commits follow Conventional Commits, the first line at most 72 characters. They go to `dev`, never to `main`, and only when the author asks.
+- Commits follow Conventional Commits, the first line at most 72 characters (`tools/check-commits.py`, in CI). They go to `dev`, never to `main`, and only when the author asks.
 
 ## Commands
 
-- `make lint`: `qmllint`, `qmlformat`, `shellcheck`, `ruff`, `stylua` and the translations, about 17 s. It passes before every commit; CI runs the same.
+- `make lint`: `qmllint`, `qmlformat`, `shellcheck`, `ruff`, `stylua`, quoting and the translations, about 17 s. It passes before every commit; CI runs the same. `make lint-changed` checks only the changed files, for while working.
 - `Hyprland --verify-config --config hypr/init.lua`: errors in the Lua config.
 - `tools/nested-test.sh NAME BODY`: runs a test file against the repository's shell in a nested Hyprland, out of the author's sight; its header lists the variables, `docs/testing.md` shows an example. Settle what a change does there before handing it over.
 - `make emoji`: the emoji picker's data in `build/data/`, which a nested shell reads.
