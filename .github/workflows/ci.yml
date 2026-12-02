@@ -76,5 +76,9 @@ jobs:
       - name: Trust the checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
+      # The spec's BuildRequires, read from the spec, so the list here cannot fall behind it.
+      - name: Install the build dependencies
+        run: dnf -y builddep --setopt=install_weak_deps=False packaging/hyprdora.spec
+
       - name: Build the packages
         run: make rpm
