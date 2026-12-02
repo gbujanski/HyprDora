@@ -28,13 +28,16 @@ Rectangle {
 
     TextInput {
         id: input
+        // The whole height of the frame, so a click anywhere on it, not only on the line of text, focuses it.
         anchors {
             left: parent.left
             right: eye.visible ? eye.left : parent.right
+            top: parent.top
+            bottom: parent.bottom
             leftMargin: 10
             rightMargin: 8
-            verticalCenter: parent.verticalCenter
         }
+        verticalAlignment: TextInput.AlignVCenter
         color: Theme.foreground
         selectionColor: Theme.accent
         selectedTextColor: Theme.accentText
