@@ -1,0 +1,56 @@
+---
+name: nested-test
+description: Test a change to HyprDora's shell or Hyprland config in a nested Hyprland, out of the author's sight, with tools/nested-test.sh. Use before handing over any change to shell/ or hypr/, and to find out how the shell behaves.
+---
+
+# Testing in a nested Hyprland
+
+`tools/nested-test.sh NAME BODY [SHELL_DIR]` starts a nested Hyprland with the repository's shell and config, sources BODY once the shell answers, and closes it. Its header lists every variable. Results go to `build/test/NAME` (`config/`, `state/`, `data/`, `shots/`, `hyprland.out`); errors from the shell's log are printed at the end.
+
+## Writing the body
+
+Keep the body in the scratchpad, not in `/tmp` or the repository. Inside it:
+
+- `q ARGS`: the nested shell's IPC, as in `q panel open sound`, `q panel settings displays`, `q panel launcher clipboard`, `q panel current`.
+- `W ARGS`: `wtype`, as in `W -k Escape`, `W "text"`.
+- `$T` the result folder, `$R` the repository, `$SH` the shell folder, `$TPID` the nested Hyprland.
+- `hyprctl` talks to the nested Hyprland: `hyprctl -j clients`, `hyprctl binds -j`.
+
+Check state as text first: most services answer `q <target> describe` (`q network describe`, `q audio describe`), and `q eventsources describe` lists the running sources. Take a screenshot (`grim "$T/shots/name.png"`) only where the look changes, and one rather than several. A service the test needs but lacks a `describe` gets one in its `IpcHandler`.
+
+## Variables
+
+- `SETTINGS=~/.config/hyprdora/settings.json`: start with real settings, such as a weather location.
+- `EMPTY_CONFIG=1`: no config folders, as on a new account.
+- `STATE=build/test/OTHER/state`, `DATA=build/test/OTHER/data`: start with an earlier run's, to try what a restart keeps.
+- `OWN_BUS=1`: a session bus of its own, so the nested shell is the notification server and `notify-send` reaches it. Never wrap a test in a plain `dbus-run-session` instead: it starts the session's portals on that bus, and the document portal unmounts the real `/run/user/UID/doc` when it ends, after which no Flatpak starts. Should that happen: `systemctl --user restart xdg-document-portal.service`.
+
+## Pitfalls
+
+- NAME is wiped first: never give a test the name of another folder in `build/test` (`wtype`, an unpacked package).
+- The window goes to workspace 10 silently and the nested Hyprland draws on a headless output, `HYPRDORA-TEST` 1440x900. Never show a test window on the author's screen; `make dev` is the author's visible session.
+- Every `SUPER` bind is `ALT` there (`CTRL` where `ALT` is taken), so `W -M logo` does nothing: open panels through `q panel …` and check a bind with `hyprctl binds -j`.
+- `wtype`'s first key comes as keycode 9, Escape: in a submap such as `record` it leaves the submap. Send bare keys there through IPC, not `wtype`.
+- A singleton exists only once something uses it: open the panel that uses a service before calling its IPC, or `q` says "Target not found".
+- No click tool: to click an item, copy `shell/` to the scratchpad, add a one-shot `Timer` that calls the item's `clicked()`, and pass the copy as SHELL_DIR.
+- Wi-Fi, Bluetooth, sound, drives, brightness and NetworkManager act on the real hardware: say so before such a test, and never one that could cut the connection or darken the screen without a way back by itself.
+- A screenshot through the real shell's capture lands in `~/Pictures/Screenshots`: delete what the test made.
+- A package the system lacks: `dnf download` it and unpack it with `rpm2cpio | cpio` into `build/test/<name>-pkg`, then run it with `LD_LIBRARY_PATH`; installing is the author's decision.
+- The emoji picker needs `make emoji` first (`UNICODE=build/emoji-src/usr/share/unicode` for an unpacked copy).
+- The Neovim config is tried headless, with the `XDG_*` folders in the scratchpad and `HYPRDORA_NVIM=$PWD/configs/nvim`; load a file with `+"lua dofile(...)"`, not `+luafile`.
+- The Bash tool's shell is zsh: unquoted variables do not split, a glob that matches nothing aborts the command, `echo` reads backslashes (use `printf`), and a heredoc ends at the first line equal to its marker, even inside Lua.
+
+## Example
+
+With `SCRATCH` set to the session's scratchpad:
+
+```bash
+cat > "$SCRATCH/sound.sh" <<'BODY'
+q panel open sound; sleep 1.5
+q audio describe | head -5
+grim "$T/shots/sound.png"
+W -k Escape; sleep 1
+printf 'open after Esc: %s\n' "$(q panel current)"
+BODY
+tools/nested-test.sh sound "$SCRATCH/sound.sh"
+```
