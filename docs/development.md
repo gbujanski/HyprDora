@@ -14,8 +14,8 @@ Its config files live in `build/dev/config`, so saving monitors or a wallpaper d
 
 Nothing is committed to `main` itself. Work goes on one branch at a time, `dev`, started from `main`, a commit for each change; it reaches `main` through a pull request merged with "Rebase and merge", so `main` keeps a straight history without merge commits. Then `dev` is deleted and started again from the updated `main`: GitHub's rebase gives the commits new hashes, so a `dev` that lived on would differ from `main`. One branch at a time also keeps changes to the same files, such as the settings or the translations, from conflicting. CI checks every push to `main` and every pull request. What is released is marked by tags and GitHub releases, not by a branch: Packit builds the packages in the COPR project `gbujanski/hyprdora` only when a release is published (`.packit.yaml`). A release:
 
-1. On `dev`, raise `base_version` in `packaging/hyprdora.spec` and add a `%changelog` entry, then merge it to `main` through a pull request as above.
-2. Once CI passes on `main`, publish a GitHub release with a new tag `vX.Y.Z` on `main`, the same version. Packit builds it for the Fedora releases in `.packit.yaml`; a new Fedora release is added there and in the COPR project's chroots.
+1. On `dev`, raise `base_version` in `packaging/hyprdora.spec`. In `CHANGELOG.md`, which each change fills in as it is made, Unreleased becomes the version's section, with a sentence on the release and a link comparing it with the last one; a short `%changelog` entry in the spec names its main changes. Merge it to `main` through a pull request as above.
+2. Once CI passes on `main`, publish a GitHub release with a new tag `vX.Y.Z` on `main`, the same version, its notes the version's section of `CHANGELOG.md`.
 
 Releases come when a set of changes is ready and tried, at most about once a month, and not on a Friday, a weekend or late at night; a fix that cannot wait gets a patch release.
 

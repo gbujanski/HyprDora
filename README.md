@@ -46,6 +46,7 @@ Then choose the HyprDora session on the login screen. An install ISO is built wi
 - [Known issues](docs/known-issues.md)
 - [Decision records](docs/decisions/)
 - [Roadmap](docs/roadmap.md)
+- [Changelog](CHANGELOG.md)
 
 ## License
 

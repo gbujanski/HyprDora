@@ -22,3 +22,5 @@ Read `docs/development.md` before changing anything; its code conventions apply 
 ## Documentation
 
 `docs/` is for people: what a thing does and why, briefly. How it was tested and how it is built inside go into the commit message, not into `docs/`. Documentation changes land in the same commit as the code they describe.
+
+`CHANGELOG.md` is kept by whoever makes the change, in the same commit: a change someone using HyprDora would notice gets a line under Unreleased, in Added, Changed, Fixed, Removed or Security, written for them rather than for a developer; a fix to something not yet released amends its line instead. Refactoring, tests, tooling, CI and documentation for developers get none.

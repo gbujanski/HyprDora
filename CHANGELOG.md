@@ -1,0 +1,88 @@
+# Changelog
+
+What changed for someone using HyprDora, release by release. A change goes under Unreleased in the commit that makes it; at a release, Unreleased becomes the version's section, which is also its GitHub release's notes. Every commit is in the comparison linked under each version.
+
+## Unreleased
+
+### Added
+
+- Own keyboard shortcuts in the settings: a default's keys changed or turned off, and shortcuts that start an application or a command
+- An emoji picker on SUPER + period, with skin tones
+- A search in the settings
+- Recently used files in the launcher
+- Accessibility: a magnifier, the text size and the pointer size
+- The touchpad off while a mouse is plugged in, and the touchpad key
+- More mouse, touchpad and keyboard settings; notifications per application; date and time settings with a 12-hour clock; sound balance and volume above 100%
+- What closing the lid does, and the laptop's screen off while the lid is closed with a monitor
+
+### Fixed
+
+- The shell starts again when NetworkManager comes back after a restart
+- A keyboard or touchpad name with a quote in it no longer breaks the input settings Hyprland reads
+
+### Security
+
+- The calendar sends the account's app password only to its own server over https: a path or a redirect that leads elsewhere is refused
+
+[All changes since 0.3.0](https://github.com/gbujanski/HyprDora/compare/v0.3.0...main)
+
+## 0.3.0 (2026-11-30)
+
+The calendar with tasks and notes, the phone, startup applications and application workspaces.
+
+### Added
+
+- Notes beside the calendar, on SUPER + N, with secret notes kept in the keyring; text selectable and copied without editing
+- The calendar's Day, Tasks and Notes tabs; tasks from Nextcloud, with subtasks, dates and notes
+- Date and time fields to type or pick, with a month and time wheels
+- The phone through KDE Connect, with its own window and tray icon
+- Startup apps: applications start at login, and the list can be changed in the settings; Flatpak applications may start at login and run in the background, each allowed or not in the settings
+- Application workspaces: an application's first window opens on its own workspace
+- Window keybindings: fullscreen, maximize, floating, center, pin, move and resize
+- Settings for animations and for idle on battery and on mains power; wired connection and IP settings
+
+### Changed
+
+- A full-screen welcome screen; HyprDora's updates first in the list, with what is new
+- GNOME applications take the shell's accent
+
+### Fixed
+
+- The boot splash stays while drivers build after a kernel update
+- Snapshots without btrfs quota, which kept the computer from suspending while snapshots were deleted
+- The lid no longer wakes the laptop after idle sleep
+
+[All changes](https://github.com/gbujanski/HyprDora/compare/v0.2.0...v0.3.0)
+
+## 0.2.0 (2026-11-24)
+
+Updates download in the background, so updating at power off or restart only installs them.
+
+### Added
+
+- Updates download in the background after each refresh of the package cache, on AC power and off metered networks
+- Updates settings: how often to look, a pause until restart, for hours or days, or for good, and a check now
+
+### Fixed
+
+- Scheduled tasks (updates, weather, calendars) run over a wired connection too
+- Flatpak updates show where Fedora's own Flatpak remote is set up
+
+[All changes](https://github.com/gbujanski/HyprDora/compare/v0.1.1...v0.2.0)
+
+## 0.1.1 (2026-11-24)
+
+Fixes to the update screen, the boot splash and the ISO.
+
+### Fixed
+
+- Update screen: a spinner while updates prepare and download
+- Boot splash: the cursor blinks while updates install; akmods' driver builds show in the splash's style and are hidden once done
+- ISO: the install starts by default, rather than the medium check
+- Quieter first start; the install from COPR is recorded
+
+[All changes](https://github.com/gbujanski/HyprDora/compare/v0.1.0...v0.1.1)
+
+## 0.1.0 (2026-11-24)
+
+The first release: the shell, the Hyprland config in Lua, the packages in COPR and an ISO to build oneself.
