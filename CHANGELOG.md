@@ -18,6 +18,10 @@ What changed for someone using HyprDora, release by release. A change goes under
 - System sounds, each with its own switch under Sound: the volume keys, a screenshot, USB devices, the charger, a low battery, and notifications, which start off
 - What closing the lid does, and the laptop's screen off while the lid is closed with a monitor
 
+### Changed
+
+- Changing the volume turns muting off, with the keys, a slider or the scroll wheel on the speaker icon; the microphone's slider does the same for the microphone
+
 ### Fixed
 
 - A text field takes a click anywhere in its frame, not only on its line of text

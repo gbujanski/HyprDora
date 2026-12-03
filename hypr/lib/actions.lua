@@ -86,8 +86,14 @@ return {
     special = hl.dsp.workspace.toggle_special("magic"),
 
     -- Through the shell, which shows the indicator for them; wpctl is a fallback for when it is not running.
-    volume_up = exec(shell_call("audio stepVolume 0.05") .. " || wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"),
-    volume_down = exec(shell_call("audio stepVolume -0.05") .. " || wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),
+    volume_up = exec(
+        shell_call("audio stepVolume 0.05")
+            .. " || { wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+; wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; }"
+    ),
+    volume_down = exec(
+        shell_call("audio stepVolume -0.05")
+            .. " || { wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-; wpctl get-volume @DEFAULT_AUDIO_SINK@ | grep -qv 'Volume: 0.00' && wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; }"
+    ),
     mute = exec(shell_call("audio toggleMute") .. " || wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),
     mic_mute = exec(shell_call("audio toggleMicrophone") .. " || wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),
 
