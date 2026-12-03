@@ -243,16 +243,36 @@ Item {
      * @param {var} current  current value
      * @param {function} select  called with the chosen value
      * @param {string} note  what the setting does, above the choices; none when empty
+     * @param {bool} hoverable  whether hovering another row closes them, as for a choice row
      */
-    function openSubmenu(owner, options, current, select, note) {
+    function openSubmenu(owner, options, current, select, note, hoverable) {
         submenu = {
             owner: owner,
             y: owner.mapToItem(root, 0, 0).y,
             options: options,
             current: current,
             select: select,
-            note: note ?? ""
+            note: note ?? "",
+            hoverable: hoverable ?? false
         };
+    }
+
+    // The pointer is over the settings, but not over the choice row whose choices are open. Choices a button
+    // opened stay until a click: the way from a button at a row's end to them crosses its own row.
+    readonly property bool awayFromSubmenu: {
+        if (!submenu?.hoverable || !flyoutHover.hovered)
+            return false;
+        const owner = submenu.owner;
+        return !owner.contains(owner.mapFromItem(flyout, flyoutHover.point.position));
+    }
+    onAwayFromSubmenuChanged: awayFromSubmenu ? submenuDelay.restart() : submenuDelay.stop()
+
+    // A row with no choices closes the open ones only after a moment: the way from a row to its choices may
+    // cross the rows next to it. Another choice row opens its own at once.
+    Timer {
+        id: submenuDelay
+        interval: 300
+        onTriggered: root.submenu = null
     }
 
     /** Places the menu under the settings button. */
@@ -502,6 +522,10 @@ Item {
             acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         }
 
+        HoverHandler {
+            id: flyoutHover
+        }
+
         // Scrolls when the settings are taller than the screen.
         ScrollArea {
             id: settingsScroll
@@ -511,6 +535,8 @@ Item {
                 margins: Theme.panelPadding
             }
             contentHeight: content.implicitHeight
+            // The choices stand level with their row, which a scroll moves away.
+            onContentYChanged: root.submenu = null
 
             Column {
                 id: content

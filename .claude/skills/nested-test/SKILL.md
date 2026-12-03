@@ -32,6 +32,7 @@ Check state as text first: most services answer `q <target> describe` (`q networ
 - Every `SUPER` bind is `ALT` there (`CTRL` where `ALT` is taken), so `W -M logo` does nothing: open panels through `q panel …` and check a bind with `hyprctl binds -j`.
 - `wtype`'s first key comes as keycode 9, Escape: in a submap such as `record` it leaves the submap. Send bare keys there through IPC, not `wtype`.
 - A singleton exists only once something uses it: open the panel that uses a service before calling its IPC, or `q` says "Target not found".
+- No hover: `hyprctl dispatch 'hl.dsp.cursor.move({x=700,y=724})'` moves the pointer, but the shell gets no motion from it, so whatever hovering opens or closes is left to `make dev`.
 - No click tool: to click an item, copy `shell/` to the scratchpad, add a one-shot `Timer` that calls the item's `clicked()`, and pass the copy as SHELL_DIR.
 - Wi-Fi, Bluetooth, sound, drives, brightness and NetworkManager act on the real hardware: say so before such a test, and never one that could cut the connection or darken the screen without a way back by itself.
 - A screenshot through the real shell's capture lands in `~/Pictures/Screenshots`: delete what the test made.

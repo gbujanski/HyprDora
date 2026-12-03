@@ -27,7 +27,7 @@ Rectangle {
     /** Shows the choices beside the row. */
     function showOptions() {
         if (choosable)
-            menu?.openSubmenu(row, options, current, value => row.selected(value), note);
+            menu?.openSubmenu(row, options, current, value => row.selected(value), note, true);
     }
 
     height: compact ? 30 : 34

@@ -14,30 +14,26 @@ Items marked *the author's decision* need a new package or another choice, laid 
 
 Ordered on 2026-12-03. Each step starts when the one before it is committed.
 
-### 1. Small faults, for the next release
-
-- [ ] Settings: a row's choices open beside it on hover but stay open when the pointer moves to another row; they close on hovering another row, after a short delay so that the way to them does not close them
-
-### 2. Memory
+### 1. Memory
 
 - [ ] The shell's process named `hyprdora-shell` rather than `qs` in `btop` and `top`, through a link to `quickshell` under that name
 - [ ] What uses memory and what can give it back: the shell (139 MB proportional on 2026-12-03), `hyprpaper` (44 MB, the wallpaper alone; could the shell draw it), Xwayland running when no X application is, Nautilus staying as a service, GNOME Online Accounts and `wsdd` when unused, and the system's own services. Measured first; each change is *the author's decision*
 
-### 3. Reliability and security
+### 2. Reliability and security
 
 - [ ] KDE Connect's ports only on trusted networks, rather than open in the default zone everywhere: a network marked trusted in the shell gets the `home` zone, where alone `kdeconnect` is open
 - [ ] Services the shell reads once and could show stale after they restart, as NetworkManager did: UPower, BlueZ, PipeWire and WirePlumber, UDisks, the notification and tray buses, logind, power-profiles-daemon, CUPS. Check each, and recover where Quickshell does not
 - [ ] Drivers built before the restart, as DKMS does on Ubuntu: the update screen builds the akmods drivers for the new kernel. First why Fedora's hook leaves offline updates out (bug 1518401)
 
-### 4. Notes
+### 3. Notes
 
 - [ ] Save and Cancel instead of the back arrow saving silently, and editing without the pencil first; how GNOME and KDE note applications do it first
 
-### 5. Hardware
+### 4. Hardware
 
 - [ ] An external monitor's brightness over DDC/CI (`ddcutil`), after a test on the author's ultrawide
 
-### 6. Features
+### 5. Features
 
 - [ ] Security keys (FIDO2) for logging in, `sudo` and unlocking the screen, with the password always left as a way in: `pam-u2f` (*the author's decision*), a key registered in the settings. PAM changes tried in the VM first
 - [ ] Wi-Fi hotspot with a QR code to join, as a saved network shares one
@@ -52,7 +48,7 @@ Ordered on 2026-12-03. Each step starts when the one before it is committed.
 - [ ] Recording shortcuts in a nested session: there `SUPER` binds are `ALT`, or `CTRL` where `ALT` is taken, and recording does not map them back, so `CTRL + ALT + 8` is saved as `SUPER + CTRL + 8`; a combination with both `CTRL` and `ALT` gets `CTRL` twice in `hypr/lib/binds.lua`
 - [ ] The laptop as the phone's hands-free set (Bluetooth HFP): PipeWire's `hfp_hf` role and telephony service, off by default. Doubtful on the MacBook, where SCO audio on Broadcom chips is troublesome
 
-### 7. Low priority, while HyprDora has one user
+### 6. Low priority, while HyprDora has one user
 
 - [ ] Fedora 45 as a second chroot in the same COPR project, no second branch: `.packit.yaml`, files copied from Fedora in one folder per release, `%if 0%{?fedora}` for differences, CI for both, an upgrade tried in the VM, and the manual upgrade in `installation.md`. Until then a system upgraded to 45 gets no HyprDora updates. Fedora 44's support ends on 2027-06-02, so this is done by April 2027 whatever else waits
 - [ ] Upgrading to a new Fedora release from the shell, as GNOME Software does, installed at restart with the update screen; after Fedora 45
