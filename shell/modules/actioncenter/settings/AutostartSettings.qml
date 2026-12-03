@@ -6,9 +6,26 @@ import qs.services
 // Applications started at login. A system entry has a switch, as it cannot be removed, only switched off for
 // this user; the user's own, added here or by an application's "start at login", has a bin. An application
 // with a workspace of its own says which, and a click on it opens Application workspaces. Below, whether each
-// Flatpak application may run in the background, with no window.
+// Flatpak application may run in the background, with no window: allowed, forbidden, or asked each time.
 Column {
     id: root
+
+    // The settings menu, which shows a row's choices.
+    property Item menu: null
+    readonly property var permissions: [
+        {
+            value: "yes",
+            label: I18n.t("background.allow")
+        },
+        {
+            value: "ask",
+            label: I18n.t("background.ask")
+        },
+        {
+            value: "no",
+            label: I18n.t("background.forbid")
+        }
+    ]
 
     spacing: 4
 
@@ -110,13 +127,18 @@ Column {
             width: root.width
             image: modelData.icon
             title: modelData.name
-            subtitle: modelData.permission === "yes" || modelData.permission === "no" ? "" : I18n.t("background.asks")
             interactive: false
 
-            trailing: Switch {
+            trailing: TextButton {
+                id: choice
                 anchors.verticalCenter: parent.verticalCenter
-                checked: app.modelData.permission !== "no"
-                onToggled: BackgroundPermissions.set(app.modelData.id, app.modelData.permission === "no")
+                text: root.permissions.find(o => o.value === app.modelData.permission)?.label ?? I18n.t("background.undecided")
+                onClicked: root.menu?.openSubmenu(choice, root.permissions, app.modelData.permission, value => BackgroundPermissions.set(app.modelData.id, value))
+                // Every change in the permission store gives a new list, so the open choices would tick the old one.
+                Component.onDestruction: {
+                    if (root.menu?.submenu?.owner === choice)
+                        root.menu.submenu = null;
+                }
             }
         }
     }
