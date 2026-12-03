@@ -109,7 +109,7 @@ The welcome screen, at a user's first HyprDora session and later under Applicati
 ## Code conventions
 
 - English everywhere in the repository: code, comments, Markdown, commit messages.
-- One-line comments only where truly needed. They explain why, not what.
+- One-line comments only where truly needed. They explain why, not what, in plain facts about the code and the system: never which other desktop or project something follows, nor that it was chosen because others do it. The same goes for the documentation and the changelog.
 - Doc comments on functions: purpose, parameters, return value. JSDoc style in QML/JS, LuaLS `---@param` in Lua, docstrings in Python, a header comment in shell scripts. Required in services, libraries and scripts; trivial signal handlers are exempt.
 - Logic that can run in QML is written in QML. Python is used only where QML cannot do the job, and shell only where the desktop is not running.
 - Conventional Commits (`feat(shell): ...`), committed to `dev`, the first line no longer than 72 characters, as GitHub cuts a pull request's title there (see [Releases](#releases)).

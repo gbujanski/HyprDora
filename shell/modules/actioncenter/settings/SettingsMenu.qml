@@ -266,7 +266,7 @@ Item {
 
     // Hidden until placed, so it never flashes in a corner.
     visible: Panels.settingsMenuOpen && anchor.x > 0
-    // Opened, it takes typing in the search at once, as GNOME's settings do.
+    // Opened, it takes typing in the search at once.
     onVisibleChanged: {
         submenu = null;
         searchField.clear();

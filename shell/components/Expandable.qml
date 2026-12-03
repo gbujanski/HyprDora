@@ -1,10 +1,10 @@
 import QtQuick
 import qs.config
 
-// A row that unfolds more rows, such as a list of choices, as GNOME's quick settings do: the row stays as it
-// is, and what it unfolds opens in a box of its own under it, a little lighter than the panel, with an
-// optional title. Nothing in the row moves or narrows, and the box makes clear where the unfolded rows end.
-// The row goes in header; what unfolds is the content, laid out contentWidth wide.
+// A row that unfolds more rows, such as a list of choices: the row stays as it is, and what it unfolds opens in
+// a box of its own under it, a little lighter than the panel, with an optional title. Nothing in the row moves
+// or narrows, and the box makes clear where the unfolded rows end. The row goes in header; what unfolds is the
+// content, laid out contentWidth wide.
 Column {
     id: root
 
