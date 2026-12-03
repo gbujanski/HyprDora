@@ -16,7 +16,7 @@ Ordered on 2026-12-03. Each step starts when the one before it is committed.
 
 ### 1. Memory
 
-- [ ] The shell's process named `hyprdora-shell` rather than `qs` in `btop` and `top`, through a link to `quickshell` under that name
+- [x] The shell's process named `hyprdora-shell` rather than `qs` in `btop` and `top`, through a link to `quickshell` under that name
 - [ ] What uses memory and what can give it back: the shell (139 MB proportional on 2026-12-03), `hyprpaper` (44 MB, the wallpaper alone; could the shell draw it), Xwayland running when no X application is, Nautilus staying as a service, GNOME Online Accounts and `wsdd` when unused, and the system's own services. Measured first; each change is *the author's decision*
 
 ### 2. Reliability and security

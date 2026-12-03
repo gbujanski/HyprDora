@@ -64,6 +64,7 @@ Upgrading to a new Fedora release needs `hyprdora-release` built for it, since i
 |---|---|
 | `/usr/share/hyprdora` | shell, Hyprland config, default configs, wallpapers |
 | `/etc/xdg/quickshell/hyprdora` | link that lets `qs -c hyprdora` find the shell |
+| `/usr/libexec/hyprdora/hyprdora-shell` | link to `quickshell`, so the shell's process is named `hyprdora-shell` in `top` and `btop` |
 | `/usr/share/wayland-sessions/hyprdora.desktop` | login session, which starts Hyprland with the packaged config |
 | `/usr/lib/systemd/user/hyprdora-session.target` | activates `graphical-session.target`, which portals depend on |
 | `/usr/lib/systemd/user/hyprdora-shell.service` | runs the shell and restarts it after a crash |
