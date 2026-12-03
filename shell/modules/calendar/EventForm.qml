@@ -404,8 +404,9 @@ Column {
                 border.width: 1
                 border.color: descriptionEdit.activeFocus ? Theme.accent : Theme.surfaceHover
 
-                Flickable {
+                ScrollArea {
                     id: descriptionFlick
+                    roomForBar: true
                     anchors {
                         fill: parent
                         leftMargin: 10
@@ -413,14 +414,11 @@ Column {
                         topMargin: 8
                         bottomMargin: 8
                     }
-                    contentWidth: width
                     contentHeight: descriptionEdit.contentHeight
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
 
                     TextEdit {
                         id: descriptionEdit
-                        width: descriptionFlick.width
+                        width: descriptionFlick.usableWidth
                         text: root.description
                         wrapMode: TextEdit.Wrap
                         color: Theme.foreground
@@ -430,10 +428,8 @@ Column {
                         font.pixelSize: Theme.fontSize
                         onTextChanged: root.description = text
                         onCursorRectangleChanged: {
-                            if (cursorRectangle.y + cursorRectangle.height > descriptionFlick.contentY + descriptionFlick.height)
-                                descriptionFlick.contentY = cursorRectangle.y + cursorRectangle.height - descriptionFlick.height;
-                            else if (cursorRectangle.y < descriptionFlick.contentY)
-                                descriptionFlick.contentY = cursorRectangle.y;
+                            if (activeFocus)
+                                descriptionFlick.ensureVisible(cursorRectangle);
                         }
                     }
 

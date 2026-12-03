@@ -16,7 +16,6 @@ Ordered on 2026-12-03. Each step starts when the one before it is committed.
 
 ### 1. Small faults, for the next release
 
-- [ ] Notes: a long text does not scroll to the cursor, so typing past the bottom looks as if nothing is written
 - [ ] Applications in the background: once allowed or forbidden, one cannot go back to being asked. Three choices instead of a switch: allow, ask, forbid
 - [ ] Settings: a row's choices open beside it on hover but stay open when the pointer moves to another row; they close on hovering another row, after a short delay so that the way to them does not close them
 
