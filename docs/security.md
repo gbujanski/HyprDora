@@ -38,7 +38,7 @@ Text the shell did not write never becomes code. Shell commands get it as separa
 
 - **Hyprland's socket** lets any program of the user run commands and add keybindings, which can also record keys; GNOME has no such interface. Hyprland's permission system (`ecosystem:enforce_permissions`) is not used: it trusts programs by path, so a malicious one would run an allowed program such as `grim`.
 - **Fake password windows:** any Wayland program may draw a full-screen layer that looks like the polkit prompt or the lock screen. A password prompt that appears without an action of one's own is a warning sign.
-- **Saved Wi-Fi passwords** can be read by any program of the user, as in GNOME's settings.
+- **Saved Wi-Fi passwords** can be read by any program of the user.
 - **KDE Connect's ports** (1714-1764 TCP and UDP) are open in the firewall's default zone on every network, as on other distributions, so the phone finds the computer. On public Wi-Fi others see the computer's name and may ask to pair; pairing needs consent on both devices and the traffic is encrypted. `sudo firewall-cmd --permanent --remove-service=kdeconnect && sudo firewall-cmd --reload` closes them, and HyprDora's updates leave them closed. The shared clipboard sends to the paired phone whatever is copied, a password too unless the program copying it marks it as secret.
 - **Disk encryption** is chosen in the installer for each computer. Without it, a stolen laptop gives away the browser's sessions, the Wi-Fi passwords and every file; the keyring alone stays encrypted with the user's password.
 

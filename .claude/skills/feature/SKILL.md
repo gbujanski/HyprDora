@@ -6,7 +6,7 @@ description: The procedure for a new HyprDora feature or a larger change, from r
 # A new feature
 
 1. **Earlier choices.** Search `docs/decisions/` and `git log --grep=<word>` for what was decided on the subject.
-2. **How others do it**, only when the feature has a design choice to make (what to show, which tool, what is the default): how GNOME, KDE and the upstream project of the tool do it. A plain fix skips this.
+2. **How others do it**, only when the feature has a design choice to make (what to show, which tool, what is the default): how other desktops and the tool's upstream project do it. What is learned there shapes the choice; it is not cited in the code, the documentation or the changelog. A plain fix skips this.
 3. **Read the API at its source**, not from memory: Hyprland's stubs (`/usr/share/hypr/stubs/hl.meta.lua`), Quickshell's documentation, the freedesktop specification, the program's `--help` or man page, its D-Bus introspection (`busctl --user introspect …`).
 4. **Prefer a standard** to parsing output meant for people: a D-Bus service, a portal, a freedesktop specification, JSON output, a file in a known format. A watch goes through `EventSources`, a scheduled download through `ScheduledTask`.
 5. **Choices with a trade-off go to the author first**, with the options, their pros and cons, and a recommendation: a new package, a different default, dropping something that exists. Several at once go in a decision file in the author's format (see memory). Do not build before the answer.

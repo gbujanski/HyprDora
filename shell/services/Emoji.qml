@@ -7,11 +7,10 @@ import qs.base
 import qs.config
 
 // The emoji picker's emoji: Unicode's list in its groups, with names and keywords in the shell's languages,
-// written when the package builds; a development shell reads the one make emoji writes in build/. Read
-// when the picker first opens. A chosen emoji goes to the clipboard, as in KDE's picker, and to the recently
-// used ones, kept in the state folder. One skin tone, chosen in the picker and kept in the settings, applies
-// to every emoji that has them, as in GNOME's and Windows' pickers; the recent ones are kept without it, so
-// they follow a new choice.
+// written when the package builds; a development shell reads the one make emoji writes in build/. Read when the
+// picker first opens. A chosen emoji goes to the clipboard and to the recently used ones, kept in the state
+// folder. One skin tone, chosen in the picker and kept in the settings, applies to every emoji that has them;
+// the recent ones are kept without it, so they follow a new choice.
 Singleton {
     id: root
 

@@ -348,9 +348,9 @@ Singleton {
     }
 
     /**
-     * Opens the application that sent a notification, as GNOME does when a notification has no default
-     * action: such as the Nextcloud client, whose summary of new notifications carries no text or action,
-     * with the details in its own window. An application that already runs shows its window.
+     * Opens the application that sent a notification that has no default action: such as the Nextcloud client,
+     * whose summary of new notifications carries no text or action, with the details in its own window. An
+     * application that already runs shows its window.
      * @param {Notification} notification  target notification
      * @returns {bool} whether the application was found
      */

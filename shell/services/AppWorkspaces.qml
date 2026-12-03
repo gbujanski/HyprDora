@@ -9,9 +9,8 @@ import qs.base
 import qs.config
 
 // Applications that open on a workspace of their own, chosen in the settings: Files on 4, say, and with an
-// application started at login, everything in its place after logging in. As KDE's "apply initially" and
-// GNOME's Auto Move Windows do, it places a window when it opens, and one moved by hand stays where it was
-// moved.
+// application started at login, everything in its place after logging in. A window is placed when it opens,
+// and one moved by hand stays where it was moved.
 //
 // Each application gets a named Hyprland window rule on its initial class, which is the Wayland application
 // id or the StartupWMClass of its desktop entry (a Flatpak's is its application id). Only an application's

@@ -6,10 +6,10 @@ import qs.config
 import qs.components
 import qs.services
 
-// Overview of windows and workspaces, as Mission Control on a Mac: F3 or three fingers up. The windows of the
-// current workspace spread over the screen with live previews; a click or Enter switches to one. Workspaces
-// are a strip at the top: a click switches to one, and a window dragged onto one moves there without
-// following it. Arrows choose a window, Esc closes.
+// Overview of windows and workspaces: F3 or three fingers up. The windows of the current workspace spread over
+// the screen with live previews; a click or Enter switches to one. Workspaces are a strip at the top: a click
+// switches to one, and a window dragged onto one moves there without following it. Arrows choose a window, Esc
+// closes.
 Scope {
     id: root
 
