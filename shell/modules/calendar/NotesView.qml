@@ -41,6 +41,7 @@ Item {
         openId = id;
         editing = edit;
         copied = false;
+        noteFlick.contentY = 0;
         // Typing breaks a binding, so the fields are filled here.
         editor.text = note && !note.secret ? note.body : "";
         titleField.text = note?.title ?? "";
@@ -78,6 +79,7 @@ Item {
         revealed = false;
         secretText = "";
         secretEditor.text = "";
+        secretFlick.contentY = 0;
         asking = false;
     }
 
@@ -275,9 +277,13 @@ Item {
                 iconColor: content.editing ? Theme.accent : Theme.muted
                 tooltip: content.editing ? I18n.t("notes.preview") : I18n.t("notes.edit")
                 onClicked: {
+                    // The preview lays the text out otherwise, so neither keeps the other's place.
                     content.editing = !content.editing;
-                    if (content.editing)
+                    noteFlick.contentY = 0;
+                    if (content.editing) {
                         editor.forceActiveFocus();
+                        noteFlick.ensureVisible(editor.cursorRectangle);
+                    }
                 }
             }
 
@@ -333,19 +339,18 @@ Item {
             border.width: 1
             border.color: editor.activeFocus ? Theme.accent : Theme.surfaceHover
 
-            Flickable {
+            ScrollArea {
                 id: noteFlick
+                roomForBar: true
                 anchors {
                     fill: parent
                     margins: 10
                 }
-                clip: true
                 contentHeight: content.editing ? editor.implicitHeight : preview.implicitHeight
-                boundsBehavior: Flickable.StopAtBounds
 
                 TextEdit {
                     id: editor
-                    width: noteFlick.width
+                    width: noteFlick.usableWidth
                     visible: content.editing
                     wrapMode: TextEdit.Wrap
                     color: Theme.foreground
@@ -357,13 +362,17 @@ Item {
                         if (activeFocus)
                             saveTimer.restart();
                     }
+                    onCursorRectangleChanged: {
+                        if (activeFocus)
+                            noteFlick.ensureVisible(cursorRectangle);
+                    }
                 }
 
                 // Read-only rather than a label, so a part can be selected and copied with Ctrl+C. Its links stay
                 // Qt's blue: a text edit has no link color, and Markdown links take the application's palette.
                 TextEdit {
                     id: preview
-                    width: noteFlick.width
+                    width: noteFlick.usableWidth
                     visible: !content.editing
                     readOnly: true
                     selectByMouse: true
@@ -451,19 +460,18 @@ Item {
                 border.width: 1
                 border.color: secretEditor.activeFocus ? Theme.accent : Theme.surfaceHover
 
-                Flickable {
+                ScrollArea {
                     id: secretFlick
+                    roomForBar: true
                     anchors {
                         fill: parent
                         margins: 10
                     }
-                    clip: true
                     contentHeight: secretEditor.implicitHeight
-                    boundsBehavior: Flickable.StopAtBounds
 
                     TextEdit {
                         id: secretEditor
-                        width: secretFlick.width
+                        width: secretFlick.usableWidth
                         wrapMode: TextEdit.Wrap
                         color: Theme.foreground
                         selectionColor: Theme.accent
@@ -485,6 +493,10 @@ Item {
                             content.copySelection(selectedText);
                             if (cut)
                                 remove(selectionStart, selectionEnd);
+                        }
+                        onCursorRectangleChanged: {
+                            if (activeFocus)
+                                secretFlick.ensureVisible(cursorRectangle);
                         }
                         onTextChanged: {
                             if (!activeFocus || text === content.secretText)
