@@ -233,6 +233,7 @@ install -Dpm 755 kickstart/first-login.sh %{buildroot}%{_libexecdir}/%{name}/fir
 install -Dpm 755 configs/update/offline-update.sh %{buildroot}%{_libexecdir}/%{name}/offline-update
 install -Dpm 755 configs/systemd/shell-stopped.sh %{buildroot}%{_libexecdir}/%{name}/shell-stopped
 install -Dpm 755 configs/systemd/shell-start.sh %{buildroot}%{_libexecdir}/%{name}/shell-start
+ln -s %{_bindir}/quickshell %{buildroot}%{_libexecdir}/%{name}/hyprdora-shell
 install -Dpm 755 configs/mime/editor-types.sh %{buildroot}%{_libexecdir}/%{name}/editor-types
 install -Dpm 755 configs/phone/kdeconnect-firewall.sh %{buildroot}%{_libexecdir}/%{name}/kdeconnect-firewall
 touch %{buildroot}%{_sysconfdir}/xdg/hyprland-mimeapps.list
