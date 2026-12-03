@@ -94,13 +94,25 @@ Singleton {
     }
 
     /**
-     * Sets a node's volume within its limit, every channel scaled alike so the balance stays.
+     * Sets a node's volume for the user: a change to above zero turns muting off.
      * @param {PwNode} node  target node
      * @param {real} value  new volume
      */
     function setNodeVolume(node, value) {
         if (!node?.audio)
             return;
+        // Half a percent: a step down to zero can leave a float remainder above it.
+        if (scaleVolume(node, value) >= 0.005 && node.audio.muted)
+            node.audio.muted = false;
+    }
+
+    /**
+     * Sets a node's volume within its limit, every channel scaled alike so the balance stays; muting stays as it is.
+     * @param {PwNode} node  target node
+     * @param {real} value  new volume
+     * @returns {real} the volume set
+     */
+    function scaleVolume(node, value) {
         const target = Math.max(0, Math.min(limitOf(node), value));
         const volumes = node.audio.volumes;
         const top = levelOf(node);
@@ -108,6 +120,7 @@ Singleton {
             node.audio.volumes = volumes.map(v => v * target / top);
         else
             node.audio.volume = target;
+        return target;
     }
 
     /**
@@ -195,7 +208,7 @@ Singleton {
                 return;
             for (const node of [...root.sinks, ...root.playbackStreams])
                 if (root.levelOf(node) > 1)
-                    root.setNodeVolume(node, 1);
+                    root.scaleVolume(node, 1);
         }
     }
 
