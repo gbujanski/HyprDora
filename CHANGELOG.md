@@ -27,6 +27,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 
 ### Fixed
 
+- The low-battery warning comes once below each level rather than again every minute or two, and plugging in closes every warning on screen
 - A setting's choices close when the pointer moves on to a setting without choices, after a moment, so that the way to them does not close them
 - A long note or event description follows the cursor while typing, and shows a scroll bar
 - A text field takes a click anywhere in its frame, not only on its line of text
