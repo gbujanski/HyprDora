@@ -13,3 +13,8 @@ allow-updates=false
 download-updates=false
 download-updates-notify=false
 first-run=false
+
+# Discovering Windows computers would start wsdd with the first file manager window, listening on UDP 3702 on
+# every interface until logout. Shares stay reachable at smb://address.
+[org.gnome.system.wsdd]
+display-mode='disabled'

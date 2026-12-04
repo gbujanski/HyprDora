@@ -30,6 +30,7 @@ What HyprDora protects, how, and where its limits are. Reviewed on 2026-11-20.
 - **The clipboard history lives in memory** (`$XDG_RUNTIME_DIR/cliphist`), so a password copied by hand never reaches the disk; it ends with the session. Password managers that mark what they copy as secret, such as KeePassXC, are left out of it altogether.
 - **Online accounts use https only**, both when signing in and in the calendar helper.
 - **No login over the network**: the SSH server is installed but off (`80-hyprdora.preset`), where Fedora's general preset starts it. `sudo systemctl enable --now sshd` turns it on.
+- **No discovery of Windows computers**: the file manager does not start `wsdd`, which would listen on UDP 3702 on every interface until logout. Shares stay reachable at `smb://address`.
 
 ## Text from outside
 

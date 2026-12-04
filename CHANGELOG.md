@@ -37,6 +37,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 ### Security
 
 - The SSH server is off on a new installation; `sudo systemctl enable --now sshd` turns it on
+- The file manager no longer looks for Windows computers on the network, which left a service listening until logout; a share opens at `smb://address`
 - The calendar sends the account's app password only to its own server over https: a path or a redirect that leads elsewhere is refused
 
 [All changes since 0.3.0](https://github.com/gbujanski/HyprDora/compare/v0.3.0...main)
