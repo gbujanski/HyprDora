@@ -20,7 +20,7 @@ Ordered on 2026-12-03. Each step starts when the one before it is committed.
 - [x] What uses memory, measured on 2026-12-03: Xwayland, the portal backend and the system's services stay as they are; Nautilus ends by itself after its last window
 - [x] The wallpaper drawn by the portal backend rather than `hyprpaper`: about 15 MB instead of 70, and it stays while the shell restarts
 - [x] What the shell's memory at start grew by since November: 51 to 57 MB private over sixty commits, a little with each feature and none standing out; the 73 MB measured before had the welcome screen open, as a nested test starts as a new account
-- [ ] `wsdd`, which Nautilus leaves running and listening until logout, and whether the file manager stays as it is: *to talk over*
+- [x] `wsdd`, which Nautilus left running and listening until logout, is off; Nautilus stays as the file manager ([decision 13](decisions/0013-nautilus.md))
 
 ### 2. Reliability and security
 
