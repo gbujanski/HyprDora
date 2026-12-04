@@ -26,7 +26,6 @@ local session_only = {
     "wl-paste --type text --watch cliphist store",
     "wl-paste --type image --watch cliphist store",
     "hypridle" .. packaged_unless_user("hypridle.conf"),
-    "hyprpaper" .. packaged_unless_user("hyprpaper.conf"),
     -- KDE Connect's icon in the tray, which opens its window; its service starts from its XDG autostart entry.
     "kdeconnect-indicator",
 }

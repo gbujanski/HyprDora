@@ -23,6 +23,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - Changing the volume turns muting off, with the keys, a slider or the scroll wheel on the speaker icon; the microphone's slider does the same for the microphone
 - A Flatpak application's permission to run in the background is now Allow, Ask or Forbid, so one allowed or forbidden can go back to being asked each time
 - The shell shows as `hyprdora-shell` rather than `qs` in a process list such as `top` or `btop`
+- The wallpaper takes about 55 MB less memory, is sharp on every monitor, and stays while the shell restarts
 
 ### Fixed
 

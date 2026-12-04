@@ -7,7 +7,7 @@ Name:           hyprdora
 Version:        %{base_version}%{?snapshot:^%{snapshot}}
 Release:        1%{?dist}
 Summary:        Hyprland desktop with a custom Quickshell shell
-License:        MIT AND OFL-1.1 AND Unicode-DFS-2016 AND Unicode-3.0
+License:        MIT AND OFL-1.1 AND Unicode-DFS-2016 AND Unicode-3.0 AND HPND-sell-variant
 URL:            https://github.com/gbujanski/HyprDora
 Source0:        %{name}-%{base_version}.tar.gz
 BuildArch:      noarch
@@ -15,10 +15,14 @@ BuildArch:      noarch
 BuildRequires:  python3
 BuildRequires:  unicode-emoji
 BuildRequires:  cldr-emoji-annotation
+# The portal's bindings for the layer protocol, which draws the wallpaper, written by pywayland's scanner from
+# the protocol's XML and the core and xdg-shell protocols it refers to.
+BuildRequires:  python3-pywayland
+BuildRequires:  wayland-devel
+BuildRequires:  wayland-protocols-devel
 
 # Hyprland
 Requires:       hyprland
-Requires:       hyprpaper
 Requires:       hypridle
 Requires:       polkit
 # Calendar events of online accounts, over CalDAV.
@@ -39,6 +43,8 @@ Requires:       adwaita-sans-fonts
 # Emoji in colour, in the emoji picker and in every application.
 Requires:       google-noto-color-emoji-fonts
 Requires:       python3-gobject
+# The wallpaper, drawn by the portal backend.
+Requires:       python3-pywayland
 Requires:       libnotify
 Requires:       glib2
 
@@ -222,6 +228,10 @@ install -Dpm 644 configs/session/hyprdora.desktop %{buildroot}%{_datadir}/waylan
 install -Dpm 644 configs/gtk/90_hyprdora.gschema.override %{buildroot}%{_datadir}/glib-2.0/schemas/90_hyprdora.gschema.override
 install -Dpm 644 configs/dnf/hyprdora-snapper.actions %{buildroot}%{_sysconfdir}/dnf/libdnf5-plugins/actions.d/hyprdora-snapper.actions
 install -Dpm 755 configs/portal/hyprdora-portal.py %{buildroot}%{_libexecdir}/%{name}/hyprdora-portal
+install -d %{buildroot}%{_libexecdir}/%{name}/hyprdora_portal/protocol
+install -pm 644 configs/portal/hyprdora_portal/*.py %{buildroot}%{_libexecdir}/%{name}/hyprdora_portal/
+install -pm 644 configs/portal/hyprdora_portal/protocol/*.py %{buildroot}%{_libexecdir}/%{name}/hyprdora_portal/protocol/
+tools/portal-protocols.sh %{buildroot}%{_libexecdir}/%{name}/hyprdora_portal/protocol
 install -Dpm 644 configs/portal/hyprdora.portal %{buildroot}%{_datadir}/xdg-desktop-portal/portals/hyprdora.portal
 install -Dpm 644 configs/portal/org.freedesktop.impl.portal.desktop.hyprdora.service %{buildroot}%{_datadir}/dbus-1/services/org.freedesktop.impl.portal.desktop.hyprdora.service
 install -Dpm 644 configs/portal/hyprland-portals.conf %{buildroot}%{_sysconfdir}/xdg/xdg-desktop-portal/hyprland-portals.conf
@@ -281,6 +291,7 @@ install -Dpm 644 configs/systemd/akmods.service.d/hyprdora-splash.conf %{buildro
 install -Dpm 644 configs/logind/50-hyprdora.conf %{buildroot}%{_prefix}/lib/systemd/logind.conf.d/50-hyprdora.conf
 install -Dpm 644 configs/sysctl/60-hyprdora-ptrace.conf %{buildroot}%{_prefix}/lib/sysctl.d/60-hyprdora-ptrace.conf
 install -Dpm 644 configs/systemd/hyprdora-shell.service %{buildroot}%{_prefix}/lib/systemd/user/hyprdora-shell.service
+install -Dpm 644 configs/systemd/hyprdora-portal.service %{buildroot}%{_prefix}/lib/systemd/user/hyprdora-portal.service
 install -Dpm 644 configs/systemd/hyprdora-session.target %{buildroot}%{_prefix}/lib/systemd/user/hyprdora-session.target
 install -d %{buildroot}%{_datadir}/sddm/themes
 cp -a configs/sddm/theme/Hyprdora %{buildroot}%{_datadir}/sddm/themes/
@@ -388,6 +399,7 @@ fi
 %{_datadir}/wayland-sessions/hyprdora.desktop
 %{_prefix}/lib/systemd/user/hyprdora-session.target
 %{_prefix}/lib/systemd/user/hyprdora-shell.service
+%{_prefix}/lib/systemd/user/hyprdora-portal.service
 %{_prefix}/lib/systemd/logind.conf.d/50-hyprdora.conf
 %{_prefix}/lib/sysctl.d/60-hyprdora-ptrace.conf
 %{_bindir}/hyprdora

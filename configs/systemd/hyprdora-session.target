@@ -5,6 +5,8 @@ BindsTo=graphical-session.target
 Wants=graphical-session-pre.target
 After=graphical-session-pre.target
 Wants=hyprdora-shell.service
+# The wallpaper, drawn by the portal backend.
+Wants=hyprdora-portal.service
 # Applications started at login, from the XDG autostart folders, through systemd-xdg-autostart-generator,
 # as Plasma's session does.
 Wants=xdg-desktop-autostart.target
