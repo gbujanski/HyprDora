@@ -4,7 +4,7 @@
 
 **Decision.** Two packages of HyprDora's own, built from the same spec:
 
-- `hyprdora-release`, at Fedora's release number, which dnf reads as `$releasever`. Its os-release names the system "HyprDora 44" with `ID=hyprdora` and `ID_LIKE=fedora`. Everything else comes from Fedora unchanged: the systemd presets, dnf5's defaults (signature checks on), the console greeting and the RPM macros, `%fedora` and `%dist` among them, which akmods use to build drivers on the computer. `packaging/release/refresh.sh` takes these files from a new Fedora release. `/etc/fedora-release` and `/etc/redhat-release` stay, pointing at HyprDora's release file, because scripts written for Fedora look for them.
+- `hyprdora-release`, at Fedora's release number, which dnf reads as `$releasever`. Its os-release names the system "HyprDora 44" with `ID=hyprdora` and `ID_LIKE=fedora`. Everything else comes from Fedora unchanged: the systemd presets (with one of HyprDora's own ahead of them, see [decision 11](0011-stricter-security-defaults.md)), dnf5's defaults (signature checks on), the console greeting and the RPM macros, `%fedora` and `%dist` among them, which akmods use to build drivers on the computer. `packaging/release/refresh.sh` takes these files from a new Fedora release. `/etc/fedora-release` and `/etc/redhat-release` stay, pointing at HyprDora's release file, because scripts written for Fedora look for them.
 - `hyprdora-logos`, which gives programs that ask for the distribution's logo HyprDora's.
 
 The installer stays Fedora's, with a `product.img` that names it HyprDora and puts HyprDora's logo and colours in place of Fedora's, an Anaconda profile based on Fedora's, and boot entries that name HyprDora.

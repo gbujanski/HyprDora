@@ -179,8 +179,9 @@ Names the system HyprDora in os-release, in place of fedora-release, as
 Fedora asks of remixes that add software from outside Fedora. Its ID is
 hyprdora, with ID_LIKE=fedora. Everything else comes from Fedora and is
 kept as it is there: the systemd presets that enable the services a Fedora
-system expects, dnf's defaults, the console greeting and the RPM macros,
-%fedora and %dist among them, which drivers built on this computer use.
+system expects (only the SSH server stays off), dnf's defaults, the console
+greeting and the RPM macros, %fedora and %dist among them, which drivers
+built on this computer use.
 dnf copr is told to pick Fedora's builds.
 
 %package logos

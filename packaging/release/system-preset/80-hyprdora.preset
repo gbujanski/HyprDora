@@ -1,0 +1,4 @@
+# HyprDora's own choices, ahead of Fedora's presets, which refresh.sh replaces.
+
+# Nobody logs in over the network unless they turn it on: systemctl enable --now sshd
+disable sshd.service

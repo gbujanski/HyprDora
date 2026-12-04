@@ -9,8 +9,9 @@
 - Ten wrong passwords in a row lock the account for five minutes, set by the installer.
 - The clipboard history is kept in memory only.
 - Online accounts use https only.
+- The SSH server is off until the user turns it on.
 
-**Consequences.** Attaching a debugger to a running program needs root. A user who mistypes the password ten times waits five minutes. The clipboard history does not survive a logout.
+**Consequences.** Attaching a debugger to a running program needs root. A user who mistypes the password ten times waits five minutes. The clipboard history does not survive a logout. Logging in over SSH needs `sshd` enabled first.
 
 **Rejected.**
 
