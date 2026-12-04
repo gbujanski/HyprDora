@@ -27,6 +27,7 @@ Check state as text first: most services answer `q <target> describe` (`q networ
 
 ## Pitfalls
 
+- A test starts as a new account, so the welcome screen opens by itself and stays open. To measure memory or take a screenshot without it, give `STATE` a folder with `hyprdora/welcome-done` in it.
 - NAME is wiped first: never give a test the name of another folder in `build/test` (`wtype`, an unpacked package).
 - The window goes to workspace 10 silently and the nested Hyprland draws on a headless output, `HYPRDORA-TEST` 1440x900. Never show a test window on the author's screen; `make dev` is the author's visible session.
 - Every `SUPER` bind is `ALT` there (`CTRL` where `ALT` is taken), so `W -M logo` does nothing: open panels through `q panel …` and check a bind with `hyprctl binds -j`.
