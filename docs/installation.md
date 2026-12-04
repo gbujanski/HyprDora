@@ -68,6 +68,7 @@ Upgrading to a new Fedora release needs `hyprdora-release` built for it, since i
 | `/usr/share/wayland-sessions/hyprdora.desktop` | login session, which starts Hyprland with the packaged config |
 | `/usr/lib/systemd/user/hyprdora-session.target` | activates `graphical-session.target`, which portals depend on |
 | `/usr/lib/systemd/user/hyprdora-shell.service` | runs the shell and restarts it after a crash |
+| `/usr/lib/systemd/user/hyprdora-portal.service` | runs the portal backend for the session, which draws the wallpaper, and restarts it after a crash |
 | `/usr/libexec/hyprdora/shell-start`, `shell-stopped` | start the shell with the chosen icon theme; end the session if the shell stops while the screen is locked |
 | `/etc/pam.d/hyprdora-lock` | the lock screen's password check, the same as the console login |
 | `/usr/bin/hyprdora` | recovery tool: `hyprdora rollback`, `hyprdora --help` (see [recovery](recovery.md)) |
@@ -76,7 +77,7 @@ Upgrading to a new Fedora release needs `hyprdora-release` built for it, since i
 | `/usr/share/polkit-1/rules.d/10-hyprdora-software.rules` | installing and removing software asks for the password (see [security](security.md)) |
 | `/usr/lib/sysctl.d/60-hyprdora-ptrace.conf` | a program may read only the memory of programs it started (see [security](security.md)) |
 | `/usr/libexec/hyprdora/calendar` | calendar helper: the offline calendar and Nextcloud accounts |
-| `/usr/libexec/hyprdora/hyprdora-portal`, `/etc/xdg/xdg-desktop-portal/hyprland-portals.conf` | HyprDora's portal backend: the wallpaper, and the accent color for libadwaita applications, Flatpaks among them, which xdg-desktop-portal-gtk does not give; the portal choice that enables it |
+| `/usr/libexec/hyprdora/hyprdora-portal`, `/etc/xdg/xdg-desktop-portal/hyprland-portals.conf` | HyprDora's portal backend: draws the wallpaper, so it stays while the shell restarts; takes a wallpaper set from an application, and the accent color for libadwaita applications, Flatpaks among them, which xdg-desktop-portal-gtk does not give; the portal choice that enables it |
 | `/usr/libexec/hyprdora/not-metered`, `/usr/lib/systemd/system/dnf5-makecache.service.d/hyprdora-metered.conf` | the package cache is not refreshed on a metered network |
 | `/usr/libexec/hyprdora/update-download`, `/usr/lib/systemd/system/hyprdora-update-download.service`, `dnf5-makecache.service.d/hyprdora-download.conf` | updates download in the background after each refresh of the package cache, on AC power and off metered networks, so updating at power off or restart only installs them; packages already installed are removed from the cache on the next run |
 | `/usr/libexec/hyprdora/update-settings`, `update-check`, `updates-allowed`, `/usr/share/polkit-1/actions/org.hyprdora.update-settings.policy`, `dnf5-makecache.service.d/hyprdora-pause.conf` | the Updates settings: how often to look for updates, a pause, and whether updates download in the background, kept in `/etc/hyprdora/updates.conf` (with a timer drop-in in `/etc/systemd/system/dnf5-makecache.timer.d`, and `/run/hyprdora/updates-paused` for a pause until restart), changed with the administrator password; while paused, nothing refreshes or downloads. Check now refreshes the package cache without a password |

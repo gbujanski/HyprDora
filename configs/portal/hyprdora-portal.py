@@ -1,8 +1,13 @@
 #!/usr/bin/python3
 """HyprDora's portal backend: the wallpaper, the accent color, and applications in the background.
 
+It draws the wallpaper on every monitor from the start of the session (hyprdora_portal.wallpaper), so the
+wallpaper stays while the shell restarts. The shell keeps the choice in its settings, read here at the start,
+and calls org.hyprdora.Wallpaper.Show when it changes, with its Hyprland instance, as only the shell of
+this portal's Hyprland may change it.
+
 xdg-desktop-portal forwards org.freedesktop.portal.Wallpaper calls here, for example from
-"Set as Background" in Nautilus or Loupe. The image goes to the shell, which shows and keeps it.
+"Set as Background" in Nautilus or Loupe. The image goes to the shell, which keeps it and has it shown.
 
 It also answers the accent color for org.freedesktop.portal.Settings, which libadwaita applications read
 their accent from, Flatpaks among them. xdg-desktop-portal-gtk gives the dark style but no accent, so without
@@ -20,7 +25,8 @@ belongs to a Flatpak application by its cgroup, app-flatpak-<app id>-<n>.scope, 
 The portal asks every few seconds while applications change, so the service stays for the session rather
 than leaving when idle.
 
-QML cannot export a D-Bus object, so this small service does it.
+QML cannot export a D-Bus object, so this small service does it. It runs as hyprdora-portal.service for the
+session, which brings it back after a crash.
 """
 
 import json
@@ -84,6 +90,13 @@ INTERFACE = """
       <arg type="s" name="uri" direction="in"/>
       <arg type="a{sv}" name="options" direction="in"/>
       <arg type="u" name="response" direction="out"/>
+    </method>
+  </interface>
+  <interface name="org.hyprdora.Wallpaper">
+    <method name="Show">
+      <arg type="s" name="path" direction="in"/>
+      <arg type="s" name="instance" direction="in"/>
+      <arg type="b" name="shown" direction="out"/>
     </method>
   </interface>
 </node>
@@ -401,9 +414,29 @@ def wanted(namespace, patterns):
 
 
 def main():
-    """Registers the portal backend on the session bus and serves calls for the session."""
+    """Draws the wallpaper, registers the portal backend on the session bus and serves calls for the session.
+
+    Returns:
+        The exit status: 1 when the connection to Hyprland failed, so the service starts again; 0 when Hyprland
+        closed it, as at the end of the session.
+    """
     loop = GLib.MainLoop()
-    kept = {}
+    kept = {"status": 0}
+
+    def on_lost(failed):
+        kept["status"] = 1 if failed else 0
+        loop.quit()
+
+    wallpaper = None
+    if os.environ.get("WAYLAND_DISPLAY"):
+        # Imported here, so the accent color and the applications in the background are still served when the
+        # wallpaper cannot be drawn, as without pywayland.
+        try:
+            from hyprdora_portal.wallpaper import Wallpaper, configured
+
+            wallpaper = Wallpaper(configured(), on_lost)
+        except (ImportError, ValueError) as error:
+            print(f"hyprdora-portal: wallpaper: {error}", file=sys.stderr)
 
     def on_call(connection, _sender, _path, _interface, method, parameters, invocation):
         if method == "GetAppState":
@@ -414,6 +447,11 @@ def main():
         elif method == "EnableAutostart":
             # Deprecated, and no longer called: xdg-desktop-portal writes the autostart entry itself.
             invocation.return_value(GLib.Variant("(b)", (False,)))
+        elif method == "Show":
+            # A nested Hyprland's shell, in a test or make dev, shares the session bus but not the monitors.
+            path, instance = parameters.unpack()
+            shown = wallpaper is not None and instance == os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and wallpaper.show(path)
+            invocation.return_value(GLib.Variant("(b)", (shown,)))
         elif method == "SetWallpaperURI":
             _handle, _app_id, _window, uri, options = parameters.unpack()
             invocation.return_value(GLib.Variant("(u)", (set_wallpaper(uri, options),)))
@@ -441,7 +479,8 @@ def main():
 
     Gio.bus_own_name(Gio.BusType.SESSION, BUS_NAME, Gio.BusNameOwnerFlags.NONE, on_bus, None, lambda *_: loop.quit())
     loop.run()
+    return kept["status"]
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

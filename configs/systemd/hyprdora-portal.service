@@ -1,0 +1,17 @@
+[Unit]
+Description=HyprDora portal backend and wallpaper
+Documentation=https://github.com/gbujanski/HyprDora
+PartOf=graphical-session.target
+After=graphical-session.target
+# Only in the session, once Hyprland's variables are in the environment it draws on.
+Requisite=graphical-session.target
+
+[Service]
+# Started by the session target, to draw the wallpaper at sign-in, or through D-Bus by xdg-desktop-portal
+# or the shell; either way the one service.
+Type=dbus
+BusName=org.freedesktop.impl.portal.desktop.hyprdora
+ExecStart=/usr/libexec/hyprdora/hyprdora-portal
+# A crash brings the wallpaper back within a second.
+Restart=on-failure
+RestartSec=1

@@ -45,7 +45,7 @@ hl.config({
         new_status = "master",
     },
 
-    -- Until hyprpaper draws the wallpaper, Hyprland shows plain black, the color of the login screen,
+    -- Until the portal backend draws the wallpaper, Hyprland shows plain black, the color of the login screen,
     -- rather than its own wallpaper, logo and splash text, which flashed by at sign-in.
     misc = {
         force_default_wallpaper = 0,

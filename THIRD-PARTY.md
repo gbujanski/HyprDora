@@ -55,6 +55,12 @@ installs both notices, as the two packages carry them, beside this file, as `LIC
 `LICENSE.cldr`. The emoji themselves are drawn by the Noto Color Emoji font,
 which Fedora packages under the SIL Open Font License 1.1.
 
+## The layer protocol for the wallpaper
+
+`configs/portal/protocols/wlr-layer-shell-unstable-v1.xml`, from wlroots' wlr-protocols, and the Python bindings
+written from it when the package builds, in `/usr/libexec/hyprdora/hyprdora_portal/protocol`: Copyright © 2017 Drew
+DeVault, under the permission notice in the file, which the bindings carry too (HPND-sell-variant).
+
 ## Wallpapers
 
 `assets/hyprdora-wallpaper.jpg` and `assets/hyprdora-wallpaper-2.jpg` were generated with AI tools

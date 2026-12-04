@@ -17,7 +17,10 @@ Ordered on 2026-12-03. Each step starts when the one before it is committed.
 ### 1. Memory
 
 - [x] The shell's process named `hyprdora-shell` rather than `qs` in `btop` and `top`, through a link to `quickshell` under that name
-- [ ] What uses memory and what can give it back: the shell (139 MB proportional on 2026-12-03), `hyprpaper` (44 MB, the wallpaper alone; could the shell draw it), Xwayland running when no X application is, Nautilus staying as a service, GNOME Online Accounts and `wsdd` when unused, and the system's own services. Measured first; each change is *the author's decision*
+- [x] What uses memory, measured on 2026-12-03: Xwayland, the portal backend and the system's services stay as they are; Nautilus ends by itself after its last window
+- [x] The wallpaper drawn by the portal backend rather than `hyprpaper`: about 15 MB instead of 70, and it stays while the shell restarts
+- [ ] What the shell's memory at start grew by since November (56 to 73 MB private in a nested session), module by module
+- [ ] `wsdd`, which Nautilus leaves running and listening until logout, and whether the file manager stays as it is: *to talk over*
 
 ### 2. Reliability and security
 

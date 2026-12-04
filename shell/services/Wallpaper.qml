@@ -5,8 +5,9 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 
-// The wallpaper, drawn by hyprpaper on every monitor. The settings keep its path, and hyprpaper.conf gets it for
-// the next session; a picture is set from the settings, from the file manager or through IPC.
+// The wallpaper, drawn on every monitor by HyprDora's portal backend, so it stays while the shell restarts. The
+// settings keep its path, which the portal reads when the session starts and is told about when it changes,
+// by hand in settings.json too; a picture is set from the settings, from the file manager or through IPC.
 Singleton {
     id: root
 
@@ -27,22 +28,17 @@ Singleton {
      * @returns {bool} whether the path was accepted
      */
     function set(path) {
-        // A comma or newline would change the meaning of the hyprpaper command or config.
-        if (!path.startsWith("/") || /[,\n]/.test(path)) {
-            console.warn(log, "unsupported path:", path);
+        if (!path.startsWith("/")) {
+            console.warn(log, "not an absolute path:", path);
             return false;
         }
-        applier.command = ["hyprctl", "hyprpaper", "wallpaper", `,${path},cover`];
-        applier.running = true;
         Settings.set("wallpaper", path === defaultPath ? undefined : path);
-        config.setText(`splash = false\nipc = true\n\nwallpaper {\n    monitor =\n    path = ${path}\n    fit_mode = cover\n}\n`);
         return true;
     }
 
-    Process {
-        id: applier
-        onExited: Quickshell.execDetached(["hyprctl", "hyprpaper", "unload", "unused"])
-    }
+    // The portal ignores a path it already shows, such as the one it read at the start of the session, and a
+    // call from another Hyprland's shell, such as a nested one's on the same session bus.
+    onCurrentChanged: Quickshell.execDetached(["busctl", "--user", "call", "org.freedesktop.impl.portal.desktop.hyprdora", "/org/freedesktop/portal/desktop", "org.hyprdora.Wallpaper", "Show", "ss", current, Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ?? ""])
 
     // zenity rather than QtQuick.Dialogs, whose dialog does not open from a shell without a window.
     Process {
@@ -56,14 +52,6 @@ Singleton {
                 Panels.openSettings("appearance");
             }
         }
-    }
-
-    FileView {
-        id: config
-        path: `${Settings.configDir}/hypr/hyprpaper.conf`
-        blockLoading: true
-        printErrors: false
-        onSaveFailed: error => console.warn(log, "could not save hyprpaper.conf:", FileViewError.toString(error))
     }
 
     IpcHandler {

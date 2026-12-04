@@ -6,9 +6,9 @@
 
 The emoji picker's data is not in the repository: the package writes it when it builds, from `unicode-emoji` and `cldr-emoji-annotation`, to `/usr/share/hyprdora/data/emoji.json`. A development shell reads it from `build/data/emoji.json`, which `make emoji` writes; with the two packages unpacked rather than installed, `make emoji UNICODE=<folder>/usr/share/unicode`.
 
-Its config files live in `build/dev/config`, so saving monitors or a wallpaper does not change the real ones. `settings.json` and `settings.lua` are copied there on the first run. Services such as `hypridle` are not started in a nested session.
+Its config files live in `build/dev/config`, so saving monitors or a wallpaper does not change the real ones. `settings.json` and `settings.lua` are copied there on the first run. Services such as `hypridle` and the portal backend, which draws the wallpaper, are not started in a nested session, so it has none.
 
-`make install` builds the packages and installs `hyprdora` on the running system, numbered as a snapshot after the last release, so it always installs over what is there and the next release replaces it; then it reloads Hyprland and restarts the shell service, so a change can be tried in the real session. It asks for `sudo`.
+`make install` builds the packages and installs `hyprdora` on the running system, numbered as a snapshot after the last release, so it always installs over what is there and the next release replaces it; then it reloads Hyprland and restarts the shell and the portal backend, so a change can be tried in the real session. It asks for `sudo`.
 
 ## Releases
 
