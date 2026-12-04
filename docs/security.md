@@ -29,6 +29,7 @@ What HyprDora protects, how, and where its limits are. Reviewed on 2026-11-20.
 - **Ten wrong passwords in a row lock the account for five minutes**, at the lock screen, `sudo` and polkit alike; the lock screen shows why. Systems installed from the ISO only; see below.
 - **The clipboard history lives in memory** (`$XDG_RUNTIME_DIR/cliphist`), so a password copied by hand never reaches the disk; it ends with the session. Password managers that mark what they copy as secret, such as KeePassXC, are left out of it altogether.
 - **Online accounts use https only**, both when signing in and in the calendar helper.
+- **No login over the network**: the SSH server is installed but off (`80-hyprdora.preset`), where Fedora's general preset starts it. `sudo systemctl enable --now sshd` turns it on.
 
 ## Text from outside
 
@@ -50,5 +51,7 @@ The password limit is set by the installer. To turn it on elsewhere:
 sudo sed -i -e 's/^#\? *deny *=.*/deny = 10/' -e 's/^#\? *unlock_time *=.*/unlock_time = 300/' /etc/security/faillock.conf
 sudo authselect enable-feature with-faillock && sudo authselect apply-changes
 ```
+
+A system installed from packages keeps the SSH server as Fedora left it; `sudo systemctl disable --now sshd` turns it off.
 
 A clipboard history kept on the disk by earlier versions can be removed after logging in again: `rm -rf ~/.cache/cliphist`.
