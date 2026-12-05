@@ -35,6 +35,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - A long note or event description follows the cursor while typing, and shows a scroll bar
 - A text field takes a click anywhere in its frame, not only on its line of text
 - The shell starts again when NetworkManager comes back after a restart
+- Pairing a Bluetooth device that asks for a code works again after the Bluetooth service restarts, without closing the Bluetooth page
 - A keyboard or touchpad name with a quote in it no longer breaks the input settings Hyprland reads
 
 ### Security
