@@ -283,6 +283,9 @@ ConnectionService {
                 case "ready":
                     root.agentReady = true;
                     break;
+                case "unregistered":
+                    root.agentReady = false;
+                    break;
                 case "request":
                     root.request = message;
                     break;

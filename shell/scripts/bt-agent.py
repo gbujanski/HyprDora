@@ -3,10 +3,13 @@
 
 Quickshell.Bluetooth does not register an agent, so devices that need a PIN or
 code confirmation could not pair without this process. It runs only while the
-Bluetooth page is in use.
+Bluetooth page is in use. It registers whenever BlueZ appears on the bus, so
+also again after a restart of BlueZ, which forgets its agents.
 
 Stdout (JSON lines):
-    {"event": "ready"}
+    {"event": "ready"}            registered
+    {"event": "unregistered"}     BlueZ stopped or released the agent
+    {"event": "error", "detail": "..."}   a registration failed
     {"event": "request", "id": 1, "kind": "confirm", "device": "...", "value": "123456"}
     {"event": "display", "device": "...", "value": "123456"}
     {"event": "cancel"}
@@ -107,6 +110,18 @@ class Agent:
         except GLib.Error:
             return path.rsplit("/", 1)[-1].removeprefix("dev_").replace("_", ":")
 
+    def cancel_all(self):
+        """Cancel the pending calls and whatever the shell shows."""
+        for pending, _kind in self.pending.values():
+            pending.return_dbus_error("org.bluez.Error.Canceled", "Canceled")
+        self.pending.clear()
+        emit(event="cancel")
+
+    def lose(self):
+        """Tell the shell the agent is no longer registered, and drop what was asked."""
+        self.cancel_all()
+        emit(event="unregistered")
+
     def request(self, invocation, kind, device, value=""):
         """Store a pending call and ask the shell to answer it."""
         request_id = self.next_id
@@ -117,14 +132,12 @@ class Agent:
     def on_method(self, _conn, _sender, _path, _iface, method, params, invocation):
         args = params.unpack()
         if method == "Release":
+            # BlueZ releases its agents when it stops; the agent registers again once it is back.
             invocation.return_value(None)
-            self.loop.quit()
+            self.lose()
         elif method == "Cancel":
-            for pending, _kind in self.pending.values():
-                pending.return_dbus_error("org.bluez.Error.Canceled", "Canceled")
-            self.pending.clear()
+            self.cancel_all()
             invocation.return_value(None)
-            emit(event="cancel")
         elif method == "RequestPinCode":
             self.request(invocation, "pin", args[0])
         elif method == "RequestPasskey":
@@ -171,7 +184,7 @@ class Agent:
 
 
 def main():
-    """Register the agent, run until stopped and return an exit code."""
+    """Register the agent with BlueZ while it runs, until stopped."""
     loop = GLib.MainLoop()
     bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
     agent = Agent(bus, loop)
@@ -184,20 +197,31 @@ def main():
             None, Gio.DBusCallFlags.NONE, 5000, None,
         )
 
-    try:
+    def register():
         manager("RegisterAgent", GLib.Variant("(os)", (AGENT_PATH, CAPABILITY)))
         manager("RequestDefaultAgent", GLib.Variant("(o)", (AGENT_PATH,)))
-    except GLib.Error as error:
-        emit(event="error", detail=error.message)
-        return 1
+
+    # Registered with each owner of BlueZ's name, the first and any after a restart, which has no agents.
+    def on_appeared(_bus, _name, _owner):
+        try:
+            register()
+        except GLib.Error as error:
+            emit(event="error", detail=error.message)
+            return
+        emit(event="ready")
+
+    def on_vanished(_bus, _name):
+        agent.lose()
+
+    watch = Gio.bus_watch_name_on_connection(bus, BLUEZ, Gio.BusNameWatcherFlags.NONE, on_appeared, on_vanished)
 
     GLib.io_add_watch(sys.stdin.fileno(), GLib.PRIORITY_DEFAULT, GLib.IOCondition.IN | GLib.IOCondition.HUP, agent.on_stdin)
     for signum in (signal.SIGTERM, signal.SIGINT):
         add_unix_signal(GLib.PRIORITY_DEFAULT, signum, lambda: (loop.quit(), GLib.SOURCE_REMOVE)[1])
 
-    emit(event="ready")
     loop.run()
 
+    Gio.bus_unwatch_name(watch)
     try:
         manager("UnregisterAgent", GLib.Variant("(o)", (AGENT_PATH,)))
     except GLib.Error:
