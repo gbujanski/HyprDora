@@ -3,10 +3,11 @@ import qs.config
 import qs.components
 import qs.services
 
-// The installed Flatpak applications; a click shows what one may do. First what it asks through the portal,
-// which applies at once: the camera, the location, its notifications and running in the background. Then
-// what its manifest grants for good, which can only be taken away or given back, from its next start: sound
-// with the microphone, all devices and its folders.
+// The location, on or off for every application; then the installed Flatpak applications, where a click
+// shows what one may do. First what it asks through the portal, which applies at once: the camera, the
+// location, its notifications and running in the background. Then what its manifest grants for good, which
+// can only be taken away or given back, from its next start: sound with the microphone, all devices and its
+// folders.
 Column {
     id: root
 
@@ -69,6 +70,18 @@ Column {
     Component.onDestruction: {
         AppPermissions.viewers--;
         AppPermissions.selected = "";
+    }
+
+    // The location for every application, Flatpak or not, and for the automatic time zone.
+    SwitchRow {
+        width: root.width
+        visible: !root.app
+        icon: Icons.location
+        iconColor: Theme.muted
+        title: I18n.t("appPermissions.locationService")
+        subtitle: I18n.t(Location.enabled ? "appPermissions.locationService.on" : "appPermissions.locationService.off")
+        checked: Location.enabled
+        onToggled: Location.setEnabled(!Location.enabled)
     }
 
     // The list of applications.

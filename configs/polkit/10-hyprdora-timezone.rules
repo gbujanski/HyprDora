@@ -1,0 +1,9 @@
+// The time zone changes without a password for an administrator at the computer, so the automatic time zone
+// can follow the location. Only the zone: setting the clock, the time from the network and the hardware
+// clock still ask, as Fedora has them. A program running as the user could set a wrong zone too; the journal,
+// file times and one-time codes keep UTC, so the harm is a wrong clock until the zone is set again.
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.timedate1.set-timezone" && subject.local && subject.active && subject.isInGroup("wheel"))
+        return polkit.Result.YES;
+    return polkit.Result.NOT_HANDLED;
+});

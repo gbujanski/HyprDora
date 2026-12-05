@@ -25,6 +25,10 @@ belongs to a Flatpak application by its cgroup, app-flatpak-<app id>-<n>.scope, 
 The portal asks every few seconds while applications change, so the service stays for the session rather
 than leaving when idle.
 
+It is also the user's Geoclue agent, which lets applications have the location only while the shell's setting
+allows it, and it follows the location for the automatic time zone (hyprdora_portal.location). The shell
+calls org.hyprdora.Location.Configure when either setting changes.
+
 QML cannot export a D-Bus object, so this small service does it. It runs as hyprdora-portal.service for the
 session, which brings it back after a crash.
 """
@@ -40,6 +44,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 from gi.repository import Gio, GLib
+from hyprdora_portal import location as geoclue
 
 BUS_NAME = "org.freedesktop.impl.portal.desktop.hyprdora"
 OBJECT_PATH = "/org/freedesktop/portal/desktop"
@@ -90,6 +95,13 @@ INTERFACE = """
       <arg type="s" name="uri" direction="in"/>
       <arg type="a{sv}" name="options" direction="in"/>
       <arg type="u" name="response" direction="out"/>
+    </method>
+  </interface>
+  <interface name="org.hyprdora.Location">
+    <method name="Configure">
+      <arg type="b" name="enabled" direction="in"/>
+      <arg type="b" name="follow" direction="in"/>
+      <arg type="s" name="instance" direction="in"/>
     </method>
   </interface>
   <interface name="org.hyprdora.Wallpaper">
@@ -438,6 +450,8 @@ def main():
         except (ImportError, ValueError) as error:
             print(f"hyprdora-portal: wallpaper: {error}", file=sys.stderr)
 
+    location = geoclue.Location(*geoclue.configured())
+
     def on_call(connection, _sender, _path, _interface, method, parameters, invocation):
         if method == "GetAppState":
             invocation.return_value(app_states())
@@ -452,6 +466,12 @@ def main():
             path, instance = parameters.unpack()
             shown = wallpaper is not None and instance == os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and wallpaper.show(path)
             invocation.return_value(GLib.Variant("(b)", (shown,)))
+        elif method == "Configure":
+            # As for Show: a nested shell's settings are not the session's.
+            enabled, follow, instance = parameters.unpack()
+            if instance == os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+                location.configure(enabled, follow)
+            invocation.return_value(None)
         elif method == "SetWallpaperURI":
             _handle, _app_id, _window, uri, options = parameters.unpack()
             invocation.return_value(GLib.Variant("(u)", (set_wallpaper(uri, options),)))

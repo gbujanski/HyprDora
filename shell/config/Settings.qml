@@ -65,6 +65,10 @@ Singleton {
     readonly property string theme: overrides.theme ?? "dark"
     // The wallpaper's path; left out, HyprDora's default. Wallpaper shows it and keeps it.
     readonly property string wallpaper: typeof overrides.wallpaper === "string" ? overrides.wallpaper : ""
+    // Whether applications may have the location, through HyprDora's Geoclue agent; off until turned on.
+    readonly property bool location: overrides.location === true
+    // Whether the time zone follows the location, which it needs on as well.
+    readonly property bool automaticTimezone: overrides.automaticTimezone === true
     // Icon theme for applications, the launcher and GTK: one of iconThemes. The shell reads it at start.
     readonly property var iconThemes: ["Papirus", "Adwaita"]
     readonly property string iconTheme: iconThemes.includes(overrides.iconTheme) ? overrides.iconTheme : "Papirus"
