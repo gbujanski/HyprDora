@@ -40,6 +40,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 
 ### Fixed
 
+- A USB microphone or sound card shows its own name in the sound panel rather than "Microphone" or "Speakers"; the built-in card's devices are called built-in speakers and microphone, and what is plugged into its jack wired headphones and microphone
 - A panel such as the action center closes when its screen's scale or resolution changes, rather than staying laid out for the old size; the prompt to keep the new settings stays
 - The low-battery warning comes once below each level rather than again every minute or two, and plugging in closes every warning on screen
 - A long note or event description follows the cursor while typing, and shows a scroll bar
