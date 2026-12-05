@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.base
+import "Levels.js" as Levels
 
 // One backlight device driven by brightnessctl.
 // Level 0..1 is on a perceptual scale (power = p^exponent, p^3 for screens as in CIE L*),
@@ -70,13 +71,7 @@ Scope {
     function step(delta) {
         if (!available || delta === 0)
             return;
-        const size = Math.abs(delta);
-        // A level read from hardware can land just off a step (59.996% instead of 60%),
-        // so nearby values snap to the closest step.
-        const steps = level / size;
-        const near = Math.abs(steps - Math.round(steps)) < 0.1;
-        const base = delta > 0 ? (near ? Math.round(steps) : Math.floor(steps)) : (near ? Math.round(steps) : Math.ceil(steps));
-        setLevel((base + (delta > 0 ? 1 : -1)) * size);
+        setLevel(Levels.stepped(level, delta));
     }
 
     /** Writes the latest pending value. Slider drags outrun brightnessctl, so only one write runs at a time and the last value always wins. */

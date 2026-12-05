@@ -34,7 +34,7 @@ Ordered on 2026-12-03. Each step starts when the one before it is committed.
 
 ### 4. Hardware
 
-- [ ] An external monitor's brightness over DDC/CI (`ddcutil`), after a test on the author's ultrawide
+- [x] An external monitor's brightness over DDC/CI (`ddcutil`), tried on the author's ultrawide through an adapter: a slider for each monitor, the keys on the focused screen, dimming when idle. A write takes about 80 ms, so the monitor follows a dragged slider with a short delay
 
 ### 5. Features
 
