@@ -30,7 +30,7 @@ Ordered on 2026-12-03. Each step starts when the one before it is committed.
 
 ### 3. Notes
 
-- [ ] Save and Cancel instead of the back arrow saving silently, and editing without the pencil first; how GNOME and KDE note applications do it first
+- [x] Save and Cancel instead of the back arrow saving silently, and a note open for editing at once, its Markdown preview a toggle; text not saved stays as the note's draft rather than being lost. A secret note's draft text is a second item in the keyring, so hiding on its own neither drops its changes nor saves them over the secret
 
 ### 4. Hardware
 

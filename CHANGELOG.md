@@ -28,6 +28,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - The VPN automation names its networks as those that disconnect the VPN, without assuming they are at home
 - A saved Wi-Fi network shows only disconnect and more options beside its name; metered, trusted, sharing, IP settings and forgetting unfold under it with their names
 - After an update that brings a new kernel, drivers such as the FaceTime camera's or Broadcom Wi-Fi's are built while the update installs, before the restart, rather than holding up the first start of the new kernel
+- A note opens ready to type in, with its Markdown behind the eye button; Save (or Ctrl + S) keeps a change and Cancel (or Esc) drops it, asking first. What was typed and not saved stays as the note's draft, marked in the list, when the calendar closes or the session ends; a secret note's draft stays in the keyring
 
 ### Fixed
 

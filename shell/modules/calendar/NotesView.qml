@@ -4,64 +4,173 @@ import qs.components
 import qs.services
 
 // Quick notes, the calendar's notes tab: a search, the notes the last changed first, and a note opened in
-// its place. An ordinary note shows its Markdown and is edited as plain text, saved a moment after each
-// change. A secret note keeps its text hidden: showing it asks for the account's password, it hides again
-// 30 seconds after the last change and when the calendar closes, and copying it keeps it out of the
-// clipboard history.
+// its place. An ordinary note opens for editing as plain text, with its Markdown a click away; Save keeps the
+// change and Cancel drops it. What was typed and not saved stays as the note's draft when the calendar
+// closes, so nothing typed is lost, and the note itself stays as it was saved until Save. A secret note
+// keeps its text hidden: showing it asks for the account's password, it hides again 30 seconds after the
+// last change and when the calendar closes, its changes then kept as its draft in the keyring, and copying
+// it keeps it out of the clipboard history.
 Item {
     id: content
 
     // The height the tab may take; a long list or note scrolls within it.
     property real maxHeight: 400
 
-    // The note open, 0 for a new one not saved yet, or -1 for the list. A new note is saved only once it
-    // has some text, and an ordinary note left empty is deleted, so no empty note stays in the list.
+    // The note open, 0 for a new one not saved yet, or -1 for the list. A new note gets its place in the
+    // database with its first draft; until it is saved its body is empty, which a saved ordinary note never
+    // is, since saving it empty deletes it.
     property int openId: -1
     readonly property var note: Notes.notes.find(n => n.id === openId) ?? null
-    property bool editing: false
-    // A secret note's text while shown; never kept once hidden.
+    readonly property bool secret: note?.secret ?? false
+    property bool previewing: false
+    // A secret note's text while shown, as it was shown, and as last kept in its draft; never kept once
+    // hidden. Showing waits for the keyring.
     property bool revealed: false
+    property bool reading: false
     property string secretText: ""
+    property string secretShown: ""
+    // null once the keyring did not take it, so the next moment tries again.
+    property var secretKept: ""
+    // A secret note being saved, which leaves for the list once the keyring has it, and whether the keyring
+    // did not take a change.
+    property bool saving: false
+    property bool failed: false
     property bool asking: false
     property bool copied: false
+    // Whether to drop the changes is being asked.
+    property bool confirming: false
+    // An ordinary note's text on its way to the keyring, not to be changed until it is there.
+    readonly property bool converting: openId > 0 && Notes.converting.includes(openId)
+
+    // Whether the open note differs from what is saved.
+    readonly property bool dirty: {
+        if (openId < 0)
+            return false;
+        if (secret)
+            return note.draft !== null || titleField.text.trim() !== note.title || (revealed && secretText !== secretShown);
+        return editor.text !== (note?.body ?? "");
+    }
 
     readonly property var shown: {
         const q = search.text.trim().toLowerCase();
-        return Notes.notes.filter(n => q === "" || n.title.toLowerCase().includes(q) || (!n.secret && n.body.toLowerCase().includes(q)));
+        return Notes.notes.filter(n => q === "" || n.title.toLowerCase().includes(q) || (n.body + "\n" + (n.draft ?? "")).toLowerCase().includes(q));
     }
 
     /**
-     * Opens a note, or the list with -1.
+     * Opens a note, its draft if it has one, or the list with -1. Whatever was open is left as it is.
      * @param {int} id  note
-     * @param {bool} edit  whether it opens for editing
      */
-    function open(id, edit) {
-        leave();
-        hide();
-        openId = id;
-        editing = edit;
+    function open(id) {
+        draftTimer.stop();
+        hideTimer.stop();
+        forget();
+        confirming = false;
+        previewing = false;
         copied = false;
+        saving = false;
+        failed = false;
+        openId = id;
         noteFlick.contentY = 0;
         // Typing breaks a binding, so the fields are filled here.
-        editor.text = note && !note.secret ? note.body : "";
-        titleField.text = note?.title ?? "";
-        if (edit)
-            Qt.callLater(() => editor.forceActiveFocus());
-    }
-
-    /** Saves a change still waiting for its moment. */
-    function flush() {
-        if (saveTimer.running) {
-            saveTimer.stop();
-            saveTimer.triggered();
+        editor.text = note && !note.secret ? (note.draft ?? note.body) : "";
+        titleField.text = note?.secret ? (note.draft ?? note.title) : "";
+        if (id >= 0 && !secret) {
+            Qt.callLater(() => {
+                editor.forceActiveFocus();
+                editor.cursorPosition = editor.length;
+            });
+        } else if (secret) {
+            // Esc and Ctrl+S work before anything is clicked.
+            content.forceActiveFocus();
         }
     }
 
-    /** Saves the open note, and deletes it if it is an ordinary note left empty. */
-    function leave() {
-        flush();
-        if (note && !note.secret && note.body.trim() === "")
+    /**
+     * Keeps what was typed as the open note's draft: an ordinary note's text, or drops its draft once the
+     * text is as saved; a secret note's title and shown text, the text in the keyring.
+     */
+    function keepDraft() {
+        draftTimer.stop();
+        if (secret) {
+            const textChanged = revealed && secretText !== secretKept;
+            const title = titleField.text.trim();
+            if (!saving && (textChanged || title !== (note.draft ?? note.title))) {
+                Notes.saveSecretDraft(openId, title, textChanged ? secretText : null);
+                secretKept = secretText;
+            }
+            return;
+        }
+        if (openId === 0) {
+            if (editor.text.trim() === "")
+                return;
+            openId = Notes.create();
+        }
+        if (!note)
+            return;
+        // A new note emptied again goes, rather than staying as an empty note.
+        if (note.body === "" && editor.text.trim() === "") {
             Notes.remove(openId);
+            openId = 0;
+        } else if (dirty) {
+            Notes.saveDraft(openId, editor.text);
+        } else if (note.draft !== null) {
+            Notes.discardDraft(openId);
+        }
+    }
+
+    /**
+     * Saves the open note and goes back to the list; an ordinary note saved empty is deleted. A secret note
+     * goes back once the keyring has it, and stays open with its text if the keyring does not take it.
+     */
+    function save() {
+        if (!dirty || saving)
+            return;
+        if (secret) {
+            draftTimer.stop();
+            saving = true;
+            failed = false;
+            Notes.saveSecret(openId, titleField.text, revealed ? secretText : null);
+            return;
+        } else if (editor.text.trim() === "") {
+            if (openId > 0)
+                Notes.remove(openId);
+        } else {
+            Notes.save(openId > 0 ? openId : Notes.create(), editor.text);
+        }
+        open(-1);
+    }
+
+    /** Drops the open note's changes and its draft, and goes back to the list; a new note is not made. */
+    function discard() {
+        if (saving)
+            return;
+        draftTimer.stop();
+        if (note && !note.secret && note.body === "")
+            Notes.remove(openId);
+        else
+        // A secret's draft may be on its way to the keyring still, so its dropping is always asked for.
+        if (secret || note?.draft != null)
+            Notes.discardDraft(openId);
+        open(-1);
+    }
+
+    /** Goes back to the list, asking first whether to drop changes not saved. */
+    function cancel() {
+        // A save under way is not to be undone halfway.
+        if (saving)
+            return;
+        if (dirty)
+            confirming = true;
+        else
+            discard();
+    }
+
+    /** Esc in an open note: closes the question if it shows, otherwise cancels. */
+    function stepBack() {
+        if (confirming)
+            confirming = false;
+        else
+            cancel();
     }
 
     /**
@@ -73,14 +182,26 @@ Item {
         copied = true;
     }
 
-    /** Hides a shown secret and forgets it. */
-    function hide() {
-        flush();
+    /** Forgets a shown secret. */
+    function forget() {
         revealed = false;
+        reading = false;
         secretText = "";
+        secretShown = "";
+        secretKept = "";
         secretEditor.text = "";
         secretFlick.contentY = 0;
         asking = false;
+    }
+
+    /**
+     * Hides a secret note on its own, after a while or with the calendar. Its changes are kept as its draft,
+     * the text in the keyring: never left in memory, and never dropped, nor saved over the secret, before
+     * Save or Cancel says which.
+     */
+    function hide() {
+        keepDraft();
+        forget();
     }
 
     /** Shows the open secret note, asking for the password first unless it still counts. */
@@ -91,12 +212,8 @@ Item {
             return;
         }
         asking = false;
-        Notes.readSecret(openId, text => {
-            secretText = text;
-            secretEditor.text = text;
-            revealed = true;
-            hideTimer.restart();
-        });
+        reading = true;
+        Notes.readSecret(openId);
     }
 
     /**
@@ -115,14 +232,25 @@ Item {
 
     Keys.onEscapePressed: event => {
         if (content.openId >= 0)
-            content.open(-1, false);
+            content.stepBack();
         else
             event.accepted = false;
     }
+    Keys.onPressed: event => {
+        if (content.openId >= 0 && event.matches(StandardKey.Save)) {
+            event.accepted = true;
+            content.save();
+        }
+    }
 
     Component.onCompleted: Qt.callLater(() => search.focusInput())
-    // Closing the panel saves what was typed last.
-    Component.onDestruction: leave()
+    // Closing the panel or the tab keeps what was typed as the note's draft.
+    Component.onDestruction: hide()
+    // A note made secret keeps its text in the keyring alone.
+    onSecretChanged: {
+        if (secret)
+            editor.text = "";
+    }
 
     // A shown secret hides 30 seconds after it was shown or last changed.
     Timer {
@@ -131,29 +259,12 @@ Item {
         onTriggered: content.hide()
     }
 
-    // A change is saved a moment after typing stops.
+    // A draft is kept a moment after typing stops, so a crash or a logout loses at most that moment; a
+    // secret note's too, in the keyring.
     Timer {
-        id: saveTimer
+        id: draftTimer
         interval: 600
-        onTriggered: {
-            // A new note is made with its first text.
-            if (content.openId === 0) {
-                if (editor.text.trim() === "")
-                    return;
-                content.openId = Notes.create();
-            }
-            if (!content.note)
-                return;
-            if (!content.note.secret) {
-                if (editor.text !== content.note.body)
-                    Notes.save(content.openId, editor.text);
-                return;
-            }
-            if (titleField.text.trim() !== content.note.title)
-                Notes.rename(content.openId, titleField.text);
-            if (content.revealed)
-                Notes.storeSecret(content.openId, content.secretText);
-        }
+        onTriggered: content.keepDraft()
     }
 
     Connections {
@@ -162,6 +273,32 @@ Item {
         function onUnlockedChanged() {
             if (Notes.unlocked && content.asking)
                 content.reveal();
+        }
+        // Only the note that asked shows the text, and only while it waits for it.
+        function onSecretRead(id, text) {
+            if (id !== content.openId || !content.reading)
+                return;
+            content.reading = false;
+            content.secretText = text;
+            content.secretShown = text;
+            content.secretKept = text;
+            secretEditor.text = text;
+            content.revealed = true;
+            hideTimer.restart();
+            secretEditor.forceActiveFocus();
+        }
+        function onSecretSaved(id) {
+            if (id === content.openId && content.saving)
+                content.open(-1);
+        }
+        function onKeyringFailed(id) {
+            if (id !== content.openId)
+                return;
+            content.saving = false;
+            content.reading = false;
+            content.failed = true;
+            if (content.revealed)
+                content.secretKept = null;
         }
     }
 
@@ -182,7 +319,7 @@ Item {
                 placeholder: I18n.t("notes.search")
                 onAccepted: {
                     if (content.shown.length > 0)
-                        content.open(content.shown[0].id, false);
+                        content.open(content.shown[0].id);
                 }
             }
 
@@ -193,7 +330,7 @@ Item {
                 tooltip: I18n.t("notes.new")
                 onClicked: {
                     search.clear();
-                    content.open(0, true);
+                    content.open(0);
                 }
             }
         }
@@ -224,9 +361,10 @@ Item {
                         width: listColumn.width
                         icon: modelData.secret ? Icons.lock : Icons.note
                         iconColor: modelData.secret ? Theme.accent : Theme.foreground
-                        title: modelData.title || I18n.t("notes.untitled")
-                        subtitle: content.when(modelData.modified)
-                        onClicked: content.open(modelData.id, false)
+                        // A new note not saved yet has only its draft to name it.
+                        title: modelData.title || Notes.titleOf(modelData.draft ?? "") || I18n.t("notes.untitled")
+                        subtitle: modelData.draft !== null ? I18n.t("notes.unsaved") : content.when(modelData.modified)
+                        onClicked: content.open(modelData.id)
                     }
                 }
             }
@@ -241,46 +379,35 @@ Item {
         spacing: 8
 
         Row {
+            id: toolbar
             width: parent.width
             spacing: 2
 
-            IconButton {
+            TextButton {
+                id: cancelButton
                 anchors.verticalCenter: parent.verticalCenter
-                icon: Icons.back
-                tooltip: I18n.t("notes.back")
-                onClicked: content.open(-1, false)
-            }
-
-            // A secret note's own title; an ordinary note's is its first line.
-            TextField {
-                id: titleField
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 4 * 34 - parent.spacing * 4
-                visible: content.note?.secret ?? false
-                placeholder: I18n.t("notes.titlePlaceholder")
-                onTextChanged: {
-                    if (content.note?.secret && text.trim() !== content.note.title)
-                        saveTimer.restart();
-                }
+                active: !content.saving
+                text: I18n.t("common.cancel")
+                onClicked: content.cancel()
             }
 
             Item {
-                visible: !titleField.visible
-                width: parent.width - 4 * 34 - parent.spacing * 4
+                width: toolbar.width - cancelButton.width - saveButton.width - 3 * 34 - toolbar.spacing * 5
                 height: 1
             }
 
+            // The Markdown to read, with its links; the text to edit again.
             IconButton {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: !(content.note?.secret ?? false)
-                icon: Icons.pencil
-                iconColor: content.editing ? Theme.accent : Theme.muted
-                tooltip: content.editing ? I18n.t("notes.preview") : I18n.t("notes.edit")
+                visible: !content.secret
+                icon: Icons.eye(true)
+                iconColor: content.previewing ? Theme.accent : Theme.muted
+                tooltip: content.previewing ? I18n.t("notes.edit") : I18n.t("notes.preview")
                 onClicked: {
                     // The preview lays the text out otherwise, so neither keeps the other's place.
-                    content.editing = !content.editing;
+                    content.previewing = !content.previewing;
                     noteFlick.contentY = 0;
-                    if (content.editing) {
+                    if (!content.previewing) {
                         editor.forceActiveFocus();
                         noteFlick.ensureVisible(editor.cursorRectangle);
                     }
@@ -289,7 +416,7 @@ Item {
 
             IconButton {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: content.note?.secret ?? false
+                visible: content.secret
                 active: content.revealed
                 icon: Icons.copy
                 iconColor: content.copied ? Theme.accent : Theme.muted
@@ -299,41 +426,78 @@ Item {
                 }
             }
 
-            // An ordinary note becomes secret at once; a secret one becomes ordinary once shown.
+            // Either way the note's changes are saved first: an ordinary note becomes secret at once, a secret
+            // one becomes ordinary once shown.
             IconButton {
                 anchors.verticalCenter: parent.verticalCenter
-                active: content.note !== null && (!content.note.secret || content.revealed)
-                icon: content.note?.secret ? Icons.lockOpen : Icons.lock
+                // Neither way for an empty note: an empty secret is no use, and an empty ordinary note is not kept.
+                active: !content.converting && !content.saving && (content.secret ? content.revealed && content.secretText.trim() !== "" : editor.text.trim() !== "")
+                icon: content.secret ? Icons.lockOpen : Icons.lock
                 iconColor: Theme.muted
-                tooltip: content.note?.secret ? I18n.t("notes.makeOrdinary") : I18n.t("notes.makeSecret")
+                tooltip: content.secret ? I18n.t("notes.makeOrdinary") : I18n.t("notes.makeSecret")
                 onClicked: {
-                    if (content.note.secret) {
-                        Notes.setSecret(content.openId, false, content.secretText);
-                        editor.text = content.secretText;
-                        content.hide();
+                    draftTimer.stop();
+                    if (content.secret) {
+                        // An ordinary note's title is its first line, so a title of its own becomes that line.
+                        const title = titleField.text.trim();
+                        const text = title !== "" && Notes.titleOf(content.secretText) !== title ? title + "\n" + content.secretText : content.secretText;
+                        Notes.setSecret(content.openId, false, text);
+                        editor.text = text;
+                        content.forget();
                     } else {
-                        Notes.setSecret(content.openId, true, editor.text);
+                        const id = content.openId > 0 ? content.openId : Notes.create();
+                        Notes.save(id, editor.text);
+                        content.openId = id;
+                        titleField.text = content.note.title;
+                        Notes.setSecret(id, true, editor.text);
                     }
                 }
             }
 
             DeleteButton {
                 anchors.verticalCenter: parent.verticalCenter
+                active: !content.saving
                 label: I18n.t("notes.delete")
                 onConfirmed: {
                     const id = content.openId;
-                    content.open(-1, false);
+                    content.open(-1);
                     if (id > 0)
                         Notes.remove(id);
                 }
             }
+
+            TextButton {
+                id: saveButton
+                anchors.verticalCenter: parent.verticalCenter
+                primary: true
+                active: content.dirty && !content.saving
+                text: I18n.t("notes.save")
+                onClicked: content.save()
+            }
         }
 
-        // An ordinary note: its Markdown to read, or its text to edit.
+        // A secret note's own title; an ordinary note's is its first line.
+        TextField {
+            id: titleField
+            width: parent.width
+            visible: content.secret
+            enabled: !content.saving
+            placeholder: I18n.t("notes.titlePlaceholder")
+            // A field keeps Esc to itself.
+            onCancelled: content.stepBack()
+            onTextChanged: {
+                if (!content.secret)
+                    return;
+                content.failed = false;
+                draftTimer.restart();
+            }
+        }
+
+        // An ordinary note: its text to edit, or its Markdown to read.
         Rectangle {
             width: parent.width
-            height: Math.max(160, Math.min(Math.max(editor.implicitHeight, preview.implicitHeight) + 20, content.maxHeight - 60))
-            visible: !(content.note?.secret ?? false)
+            height: Math.max(160, Math.min(Math.max(editor.implicitHeight, preview.implicitHeight) + 20, content.maxHeight - 60 - (confirmRow.visible ? confirmRow.height + noteView.spacing : 0)))
+            visible: !content.secret
             radius: Theme.radius
             color: Theme.surface
             border.width: 1
@@ -346,12 +510,13 @@ Item {
                     fill: parent
                     margins: 10
                 }
-                contentHeight: content.editing ? editor.implicitHeight : preview.implicitHeight
+                contentHeight: content.previewing ? preview.implicitHeight : editor.implicitHeight
 
                 TextEdit {
                     id: editor
                     width: noteFlick.usableWidth
-                    visible: content.editing
+                    visible: !content.previewing
+                    readOnly: content.converting
                     wrapMode: TextEdit.Wrap
                     color: Theme.foreground
                     selectionColor: Theme.accent
@@ -360,7 +525,7 @@ Item {
                     font.pixelSize: Theme.fontSize
                     onTextChanged: {
                         if (activeFocus)
-                            saveTimer.restart();
+                            draftTimer.restart();
                     }
                     onCursorRectangleChanged: {
                         if (activeFocus)
@@ -373,7 +538,7 @@ Item {
                 TextEdit {
                     id: preview
                     width: noteFlick.usableWidth
-                    visible: !content.editing
+                    visible: content.previewing
                     readOnly: true
                     selectByMouse: true
                     text: editor.text !== "" ? editor.text : I18n.t("notes.emptyNote")
@@ -396,7 +561,7 @@ Item {
         // A secret note: hidden until shown, then its text to edit.
         Column {
             width: parent.width
-            visible: content.note?.secret ?? false
+            visible: content.secret
             spacing: 8
 
             Rectangle {
@@ -453,7 +618,7 @@ Item {
 
             Rectangle {
                 width: parent.width
-                height: Math.max(120, Math.min(secretEditor.implicitHeight + 20, content.maxHeight - 80))
+                height: Math.max(120, Math.min(secretEditor.implicitHeight + 20, content.maxHeight - 120 - (confirmRow.visible ? confirmRow.height + noteView.spacing : 0)))
                 visible: content.revealed
                 radius: Theme.radius
                 color: Theme.surface
@@ -472,6 +637,7 @@ Item {
                     TextEdit {
                         id: secretEditor
                         width: secretFlick.usableWidth
+                        readOnly: content.saving
                         wrapMode: TextEdit.Wrap
                         color: Theme.foreground
                         selectionColor: Theme.accent
@@ -502,8 +668,9 @@ Item {
                             if (!activeFocus || text === content.secretText)
                                 return;
                             content.secretText = text;
+                            content.failed = false;
                             hideTimer.restart();
-                            saveTimer.restart();
+                            draftTimer.restart();
                         }
                     }
                 }
@@ -516,6 +683,52 @@ Item {
                 color: Theme.muted
                 font.pixelSize: Theme.fontSizeSmall
                 wrapMode: Text.WordWrap
+            }
+        }
+
+        // For a secret note, and for an ordinary one that was to become secret.
+        Label {
+            width: parent.width
+            visible: content.failed
+            text: I18n.t("notes.keyringFailed")
+            color: Theme.error
+            font.pixelSize: Theme.fontSizeSmall
+            wrapMode: Text.WordWrap
+        }
+
+        // Asked by Cancel and Esc when there is something not saved.
+        Column {
+            id: confirmRow
+            width: parent.width
+            visible: content.confirming
+            spacing: 6
+
+            Label {
+                width: parent.width
+                text: I18n.t("notes.discardQuestion")
+                wrapMode: Text.WordWrap
+            }
+
+            Row {
+                anchors.right: parent.right
+                spacing: 6
+
+                TextButton {
+                    text: I18n.t("notes.discard")
+                    onClicked: content.discard()
+                }
+
+                TextButton {
+                    primary: true
+                    text: I18n.t("notes.keepEditing")
+                    onClicked: {
+                        content.confirming = false;
+                        if (content.secret)
+                            secretEditor.forceActiveFocus();
+                        else
+                            editor.forceActiveFocus();
+                    }
+                }
             }
         }
     }
