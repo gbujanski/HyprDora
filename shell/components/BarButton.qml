@@ -10,6 +10,10 @@ Rectangle {
     property string label: ""
     // Longer text is cut with an ellipsis; 0 keeps it whole.
     property real labelMaxWidth: 0
+    // The room an icon-and-text button may take, which can be none at all. The text shrinks to fit it and is left out when
+    // fewer than labelMinChars characters would fit, as a few letters and an ellipsis say nothing.
+    property real maxWidth: Infinity
+    property int labelMinChars: 0
     property color contentColor: Theme.foreground
     property string tooltip: ""
     property bool interactive: true
@@ -30,12 +34,21 @@ Rectangle {
         }
     }
 
+    readonly property real labelRoom: Math.floor(Math.min(labelMaxWidth > 0 ? labelMaxWidth : Infinity, maxWidth - iconGlyph.implicitWidth - Theme.px(12) - content.spacing))
+
+    TextMetrics {
+        id: minLabel
+        font: labelText.font
+        text: "n".repeat(root.labelMinChars)
+    }
+
     Row {
         id: content
         anchors.centerIn: parent
         spacing: Theme.px(5)
 
         Icon {
+            id: iconGlyph
             anchors.verticalCenter: parent.verticalCenter
             text: root.icon
             color: root.contentColor
@@ -43,12 +56,13 @@ Rectangle {
         }
 
         Label {
+            id: labelText
             anchors.verticalCenter: parent.verticalCenter
-            width: root.labelMaxWidth > 0 ? Math.min(implicitWidth, root.labelMaxWidth) : implicitWidth
+            width: Math.min(implicitWidth, root.labelRoom)
             text: root.label
             color: root.contentColor
             elide: Text.ElideRight
-            visible: text !== ""
+            visible: text !== "" && root.labelRoom >= Math.min(implicitWidth, minLabel.advanceWidth)
         }
     }
 
