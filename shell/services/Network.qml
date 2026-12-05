@@ -18,6 +18,8 @@ ConnectionService {
     readonly property bool connected: activeNetwork !== null
     readonly property string ssid: activeNetwork?.name ?? ""
     readonly property real signal: activeNetwork?.signalStrength ?? 0
+    // The Wi-Fi card is the hotspot rather than on a network.
+    readonly property bool hotspotActive: wifiDevice?.mode === QsNet.WifiDeviceMode.AccessPoint
 
     // The state in one line, an icon and a tooltip, for the bar and the action center's tile.
     stateBusy: busySsid !== ""
@@ -25,10 +27,12 @@ ConnectionService {
     blockedText: I18n.t("wifi.tile.blocked")
     stateOn: wifiEnabled
     offText: I18n.t("wifi.tile.off")
-    connectedName: connected ? ssid : ""
+    connectedName: hotspotActive ? I18n.t("hotspot.title") : connected ? ssid : ""
     idleText: I18n.t("wifi.notConnected")
-    statusIcon: connected ? Icons.wifi(signal) : Icons.wifiOff
-    statusTooltip: busySsid !== "" ? I18n.t("wifi.connectingTo", {
+    statusIcon: hotspotActive ? Icons.hotspot : connected ? Icons.wifi(signal) : Icons.wifiOff
+    statusTooltip: hotspotActive ? I18n.t("hotspot.tooltip", {
+        ssid: hotspot.ssid ?? ""
+    }) : busySsid !== "" ? I18n.t("wifi.connectingTo", {
         ssid: busySsid
     }) : connected ? `${ssid} (${Math.round(signal * 100)}%)` : wifiEnabled ? I18n.t("wifi.notConnected") : I18n.t("wifi.off")
 
@@ -54,6 +58,8 @@ ConnectionService {
     // Each saved Wi-Fi network's own settings by SSID: { uuid, metered: "yes" | "no" | "unknown", zone }, the
     // zone being the firewall zone NetworkManager puts it in ("" for the default one).
     property var savedWifi: ({})
+    // The saved hotspot profile, { uuid, ssid }, empty until one is made; it is not among savedWifi.
+    property var hotspot: ({})
 
     /**
      * Whether a network counts as metered: its own setting, or NetworkManager's guess while connected.
@@ -436,6 +442,10 @@ ConnectionService {
                 ssid: root.ssid,
                 metered: root.metered,
                 savedWifi: root.savedWifi,
+                hotspot: {
+                    active: root.hotspotActive,
+                    ssid: root.hotspot.ssid ?? ""
+                },
                 scanning: root.wifiDevice?.scannerEnabled ?? false,
                 busy: root.busySsid,
                 prompt: root.promptSsid,
@@ -496,33 +506,47 @@ ConnectionService {
     }
 
     // NetworkManager's overall state (1 yes and 3 guessed yes are metered), then each saved Wi-Fi network as
-    // "uuid<TAB>metered<TAB>zone<TAB>ssid", in nmcli's escaping, where a backslash comes before a colon or a
-    // backslash in the name.
+    // "uuid<TAB>active<TAB>metered<TAB>zone<TAB>mode<TAB>ssid", in nmcli's escaping, where a backslash comes
+    // before a colon or a backslash in the name. Active is 1 or 0; the mode is "ap" for a hotspot, and of
+    // several the one on is the hotspot.
     Process {
         id: savedCheck
         running: true
         command: ["sh", "-c", `export LC_ALL=C
             busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager Metered 2>/dev/null
+            active=$(nmcli -t -f UUID connection show --active)
             nmcli -t -f UUID,TYPE connection show | while IFS=: read -r uuid type; do
                 [ "$type" = 802-11-wireless ] || continue
-                printf '%s\t%s\n' "$uuid" "$(nmcli -g connection.metered,connection.zone,802-11-wireless.ssid connection show "$uuid" | paste -sd '\t')"
+                case "$active" in *"$uuid"*) on=1 ;; *) on=0 ;; esac
+                printf '%s\t%s\t%s\n' "$uuid" "$on" "$(nmcli -g connection.metered,connection.zone,802-11-wireless.mode,802-11-wireless.ssid connection show "$uuid" | paste -sd '\t')"
             done`]
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = text.split("\n");
                 root.metered = /^u [13]$/.test((lines[0] ?? "").trim());
                 const saved = {};
+                let hotspot = {};
                 for (const line of lines.slice(1)) {
-                    const [uuid, metered, zone, ssid] = line.split("\t");
-                    if (uuid && ssid)
+                    const [uuid, on, metered, zone, mode, ssid] = line.split("\t");
+                    if (!uuid || !ssid)
+                        continue;
+                    if (mode === "ap") {
+                        if (hotspot.uuid === undefined || on === "1")
+                            hotspot = {
+                                uuid: uuid,
+                                ssid: ssid.replace(/\\(.)/g, "$1")
+                            };
+                    } else {
                         saved[ssid.replace(/\\(.)/g, "$1")] = {
                             uuid: uuid,
                             metered: metered || "unknown",
                             zone: zone
                         };
+                    }
                 }
                 // A read that raced a change still being written would undo it on screen; the write's end
                 // reads again.
+                root.hotspot = hotspot;
                 if (!savedWriter.running && root.pendingWrites.length === 0)
                     root.savedWifi = saved;
             }

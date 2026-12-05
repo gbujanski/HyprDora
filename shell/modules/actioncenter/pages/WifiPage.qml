@@ -16,6 +16,7 @@ Column {
         Network.scanRequested = false;
         Network.closePrompt();
         Network.clearError();
+        Hotspot.error = "";
     }
 
     readonly property bool formVisible: Network.promptSsid !== "" || Network.hiddenPrompt
@@ -148,10 +149,11 @@ Column {
         }
     }
 
+    // The card cannot look for networks while it is the hotspot.
     Column {
         width: parent.width
         spacing: 2
-        visible: Network.wifiEnabled
+        visible: Network.wifiEnabled && !Network.hotspotActive
 
         SectionTitle {
             text: I18n.t("section.networks")
@@ -186,6 +188,21 @@ Column {
                 Network.promptSsid = "";
                 Network.hiddenPrompt = true;
             }
+        }
+    }
+
+    Column {
+        width: parent.width
+        spacing: 2
+        visible: Network.wifiEnabled
+
+        ErrorBanner {
+            width: parent.width
+            text: Hotspot.error
+        }
+
+        HotspotRow {
+            width: parent.width
         }
     }
 }

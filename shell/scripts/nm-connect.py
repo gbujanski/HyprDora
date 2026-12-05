@@ -1,20 +1,29 @@
 #!/usr/bin/env python3
-"""Connect to a new Wi-Fi network through NetworkManager's D-Bus API.
+"""Connect to a new Wi-Fi network, or turn on the hotspot, through NetworkManager's D-Bus API.
 
 Quickshell.Networking does not accept a password, and passing one to nmcli as
 an argument would expose it in the process list. The request therefore arrives
 as one line of JSON on stdin:
     {"ssid": "...", "password": "...", "hidden": false}
+or, for the hotspot, where every field is optional:
+    {"hotspot": true, "uuid": "...", "ssid": "...", "password": "..."}
+Without a uuid a hotspot profile is made, named after the computer unless an
+ssid is given, with a random password unless one is given; with a uuid the
+saved profile is turned on, after its name or password is changed when either
+is given.
 
 The result is one line of JSON on stdout:
     {"ok": true} or {"ok": false, "reason": "...", ...}
+with the new profile's "uuid" too when a hotspot was made.
 
-After a failed attempt the profile is deleted, so no wrong password remains.
-The password never reaches output or logs.
+After a failed attempt a profile made for it is deleted, so no wrong password
+remains. The password never reaches output or logs.
 """
 
 import json
+import secrets
 import signal
+import socket
 import sys
 
 import gi
@@ -38,11 +47,64 @@ ACTIVE_DEACTIVATED = 4
 ACTIVE_REASON_WRONG_PASSWORD = {9, 10}  # NO_SECRETS, LOGIN_FAILED
 DEVICE_REASON_WRONG_PASSWORD = {7, 8}  # NO_SECRETS, SUPPLICANT_DISCONNECT
 TIMEOUT_SECONDS = 45
+WIFI_CAPABILITY_AP = 0x40
+HOTSPOT_ID = "Hotspot"
+SSID_MAX_BYTES = 32
+# No l, o, 0 or 1, which are easy to mistake for one another when typed from a screen. Ten of 32 characters
+# make 50 bits, beyond guessing from a captured handshake.
+HOTSPOT_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789"
+HOTSPOT_PASSWORD_LENGTH = 10
+
+
+class HotspotError(Exception):
+    """A hotspot request that cannot be carried out, with the reason the shell is given."""
+
+    def __init__(self, reason):
+        super().__init__(reason)
+        self.reason = reason
 
 
 def finish(**result):
     """Print the result as one line of JSON."""
     print(json.dumps(result), flush=True)
+
+
+def fitted_ssid(name):
+    """Cut a name to the 32 bytes an SSID holds, without splitting a character."""
+    return name.encode()[:SSID_MAX_BYTES].decode(errors="ignore")
+
+
+def valid_passphrase(password):
+    """Whether WPA accepts a passphrase: 8 to 63 printable ASCII characters."""
+    return 8 <= len(password) <= 63 and all(" " <= char <= "~" for char in password)
+
+
+def hotspot_settings(ssid, password, uuid=None):
+    """The settings of a WPA2 hotspot that shares this computer's connection, never started on its own."""
+    connection = {
+        "id": GLib.Variant("s", HOTSPOT_ID),
+        "type": GLib.Variant("s", "802-11-wireless"),
+        "autoconnect": GLib.Variant("b", False),
+    }
+    if uuid:
+        connection["uuid"] = GLib.Variant("s", uuid)
+    return {
+        "connection": connection,
+        "802-11-wireless": {
+            "ssid": GLib.Variant("ay", ssid.encode()),
+            "mode": GLib.Variant("s", "ap"),
+        },
+        # WPA2 with AES only: every phone joins it, and no older cipher is offered.
+        "802-11-wireless-security": {
+            "key-mgmt": GLib.Variant("s", "wpa-psk"),
+            "proto": GLib.Variant("as", ["rsn"]),
+            "pairwise": GLib.Variant("as", ["ccmp"]),
+            "group": GLib.Variant("as", ["ccmp"]),
+            "psk": GLib.Variant("s", password),
+        },
+        "ipv4": {"method": GLib.Variant("s", "shared")},
+        "ipv6": {"method": GLib.Variant("s", "ignore")},
+    }
 
 
 class Connector:
@@ -55,6 +117,7 @@ class Connector:
         self.settings_path = None
         self.active_path = None
         self.device_reason = 0
+        self.created_uuid = None
         self.result = None
 
     def call(self, path, interface, method, args, reply):
@@ -111,6 +174,82 @@ class Connector:
             settings["802-11-wireless-security"] = security
         return settings
 
+    def computer_name(self):
+        """The computer's name as people gave it, else its host name."""
+        try:
+            pretty = self.bus.call_sync(
+                "org.freedesktop.hostname1", "/org/freedesktop/hostname1", PROPS, "Get",
+                GLib.Variant("(ss)", ("org.freedesktop.hostname1", "PrettyHostname")),
+                GLib.VariantType("(v)"), Gio.DBusCallFlags.NONE, -1, None,
+            ).unpack()[0]
+        except GLib.Error:
+            pretty = ""
+        return pretty or socket.gethostname() or "HyprDora"
+
+    def stored_settings(self, path):
+        """A profile's settings with its Wi-Fi password, each value kept as a variant so it goes back as it came."""
+        settings = {}
+        replies = [self.bus.call_sync(
+            NM, path, NM + ".Settings.Connection", "GetSettings", None,
+            GLib.VariantType("(a{sa{sv}})"), Gio.DBusCallFlags.NONE, -1, None,
+        )]
+        try:
+            replies.append(self.bus.call_sync(
+                NM, path, NM + ".Settings.Connection", "GetSecrets",
+                GLib.Variant("(s)", ("802-11-wireless-security",)),
+                GLib.VariantType("(a{sa{sv}})"), Gio.DBusCallFlags.NONE, -1, None,
+            ))
+        except GLib.Error:
+            pass
+        for reply in replies:
+            groups = reply.get_child_value(0)
+            for i in range(groups.n_children()):
+                group = groups.get_child_value(i)
+                values = settings.setdefault(group.get_child_value(0).get_string(), {})
+                entries = group.get_child_value(1)
+                for j in range(entries.n_children()):
+                    entry = entries.get_child_value(j)
+                    values[entry.get_child_value(0).get_string()] = entry.get_child_value(1).get_variant()
+        return settings
+
+    def start_hotspot(self, device, ssid, password):
+        """Turn on the saved hotspot, changed first if asked, or make one named after the computer."""
+        uuid = self.request.get("uuid") or ""
+        if not uuid:
+            settings = hotspot_settings(
+                fitted_ssid(ssid or self.computer_name()),
+                password or "".join(secrets.choice(HOTSPOT_ALPHABET) for _ in range(HOTSPOT_PASSWORD_LENGTH)),
+            )
+            self.settings_path, self.active_path = self.call(
+                NM_PATH, NM, "AddAndActivateConnection",
+                GLib.Variant("(a{sa{sv}}oo)", (settings, device, "/")),
+                "(oo)",
+            )
+            # The shell learns the new profile from NetworkManager only later; until then it has this.
+            self.created_uuid = self.call(
+                self.settings_path, NM + ".Settings.Connection", "GetSettings", None, "(a{sa{sv}})",
+            )[0]["connection"]["uuid"]
+            return
+        path = self.call(
+            NM_PATH + "/Settings", NM + ".Settings", "GetConnectionByUuid", GLib.Variant("(s)", (uuid,)), "(o)",
+        )[0]
+        if ssid or password:
+            # Only the name and the password change; whatever else the profile has, such as a band set with
+            # nmcli, stays. The whole profile goes back, so its stored password is read too.
+            settings = self.stored_settings(path)
+            security = settings.get("802-11-wireless-security", {})
+            if not password and "psk" not in security:
+                raise HotspotError("no_password")
+            if ssid:
+                settings["802-11-wireless"]["ssid"] = GLib.Variant("ay", fitted_ssid(ssid).encode())
+            if password:
+                security["psk"] = GLib.Variant("s", password)
+                security["psk-flags"] = GLib.Variant("u", 0)
+            self.call(path, NM + ".Settings.Connection", "Update", GLib.Variant("(a{sa{sv}})", (settings,)), None)
+        self.active_path = self.call(
+            NM_PATH, NM, "ActivateConnection", GLib.Variant("(ooo)", (path, device, "/")), "(o)",
+        )[0]
+
     def conclude(self, **result):
         """Record the first result, delete a failed profile and stop the loop."""
         if self.result is not None:
@@ -135,9 +274,12 @@ class Connector:
     def handle_active_state(self, state, reason):
         """Conclude when the connection activates or fails."""
         if state == ACTIVE_ACTIVATED:
-            self.conclude(ok=True)
+            if self.created_uuid:
+                self.conclude(ok=True, uuid=self.created_uuid)
+            else:
+                self.conclude(ok=True)
         elif state == ACTIVE_DEACTIVATED:
-            wrong_password = (
+            wrong_password = not self.request.get("hotspot") and (
                 reason in ACTIVE_REASON_WRONG_PASSWORD
                 or self.device_reason in DEVICE_REASON_WRONG_PASSWORD
             )
@@ -158,32 +300,42 @@ class Connector:
 
     def run(self):
         """Start the connection and return the result as a dict."""
+        hotspot = bool(self.request.get("hotspot"))
         ssid = self.request.get("ssid") or ""
-        if not ssid:
+        password = self.request.get("password") or ""
+        if not hotspot and not ssid:
+            return {"ok": False, "reason": "invalid_request"}
+        if hotspot and password and not valid_passphrase(password):
             return {"ok": False, "reason": "invalid_request"}
         device = self.wifi_device()
         if device is None:
             return {"ok": False, "reason": "no_device"}
-
-        hidden = bool(self.request.get("hidden"))
-        access_point = "/"
-        if not hidden:
-            access_point = self.strongest_access_point(device, ssid)
-            if access_point is None:
-                return {"ok": False, "reason": "not_found"}
 
         self.bus.signal_subscribe(
             NM, NM + ".Device", "StateChanged", device, None,
             Gio.DBusSignalFlags.NONE, self.on_device_state,
         )
         try:
-            self.settings_path, self.active_path = self.call(
-                NM_PATH, NM, "AddAndActivateConnection",
-                GLib.Variant("(a{sa{sv}}oo)", (self.connection_settings(), device, access_point)),
-                "(oo)",
-            )
+            if hotspot:
+                if not self.prop(device, NM + ".Device.Wireless", "WirelessCapabilities") & WIFI_CAPABILITY_AP:
+                    return {"ok": False, "reason": "no_access_point"}
+                self.start_hotspot(device, ssid, password)
+            else:
+                hidden = bool(self.request.get("hidden"))
+                access_point = "/"
+                if not hidden:
+                    access_point = self.strongest_access_point(device, ssid)
+                    if access_point is None:
+                        return {"ok": False, "reason": "not_found"}
+                self.settings_path, self.active_path = self.call(
+                    NM_PATH, NM, "AddAndActivateConnection",
+                    GLib.Variant("(a{sa{sv}}oo)", (self.connection_settings(), device, access_point)),
+                    "(oo)",
+                )
         except GLib.Error as error:
             return {"ok": False, "reason": "rejected", "detail": error.message}
+        except HotspotError as error:
+            return {"ok": False, "reason": error.reason}
 
         self.bus.signal_subscribe(
             NM, NM + ".Connection.Active", "StateChanged", self.active_path, None,

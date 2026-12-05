@@ -36,6 +36,7 @@ Singleton {
     readonly property string folder: glyph(0xF024B)
     readonly property string settings: glyph(0xF0493)
     readonly property string qrCode: glyph(0xF0432)
+    readonly property string hotspot: glyph(0xF0003)
     readonly property string idle: glyph(0xF04B2)
     readonly property string coffee: glyph(0xF0176)
     readonly property string update: glyph(0xF06B0)
