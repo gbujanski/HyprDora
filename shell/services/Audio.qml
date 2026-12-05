@@ -30,14 +30,17 @@ Singleton {
 
     // Active port of each device, by node name. PipeWire nodes do not carry it, so pactl provides it.
     property var activePorts: ({})
+    // Built-in devices, the ones on the PCI bus, by node name: whether the active port has a jack, which reports
+    // what is plugged in. A USB device names its ports as a built-in card does, a USB microphone's
+    // "analog-input-mic" too, so only these are named by their port.
+    property var builtIn: ({})
     // Translation keys for ports of built-in sound cards; other devices keep their own names.
     readonly property var portNames: ({
             "analog-output-speaker": "audio.port.speakers",
             "analog-output-headphones": "audio.port.headphones",
             "analog-output-lineout": "audio.port.lineOut",
             "analog-input-internal-mic": "audio.port.internalMic",
-            "analog-input-mic": "audio.port.mic",
-            "analog-input-headset-mic": "audio.port.headsetMic",
+            "analog-input-headset-mic": "audio.port.wiredMic",
             "analog-input-linein": "audio.port.lineIn"
         })
 
@@ -60,7 +63,11 @@ Singleton {
             return "";
         if (node.isStream)
             return node.properties?.["application.name"] || node.nickname || node.name;
-        const port = activePorts[node.name] ?? "";
+        const port = node.name in builtIn ? activePorts[node.name] ?? "" : "";
+        // A plain microphone port is the jack's on most cards, but some, as on a MacBook, call the built-in one
+        // so; that one has no jack.
+        if (port === "analog-input-mic")
+            return I18n.t(builtIn[node.name] ? "audio.port.wiredMic" : "audio.port.internalMic");
         if (portNames[port])
             return I18n.t(portNames[port]);
         if (port.startsWith("hdmi-output") || port.startsWith("iec958"))
@@ -268,18 +275,23 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const ports = {};
+                const pci = {};
                 for (const line of text.split("\n")) {
                     if (line.trim() === "")
                         continue;
                     try {
-                        for (const device of JSON.parse(line))
+                        for (const device of JSON.parse(line)) {
                             if (device.active_port)
                                 ports[device.name] = device.active_port;
+                            if (device.properties?.["device.bus"] === "pci")
+                                pci[device.name] = (device.ports ?? []).some(p => p.name === device.active_port && p.availability !== "availability unknown");
+                        }
                     } catch (e) {
                         console.warn(log, "unreadable pactl output");
                     }
                 }
                 root.activePorts = ports;
+                root.builtIn = pci;
             }
         }
     }
