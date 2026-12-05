@@ -10,8 +10,6 @@ import qs.services
 Column {
     id: root
 
-    // The settings menu, which shows a row's choices.
-    property Item menu: null
     readonly property var app: AppPermissions.apps.find(a => a.id === AppPermissions.selected) ?? null
     readonly property var details: AppPermissions.details
     // The camera and the location: allowed, asked on the next try, or forbidden.
@@ -61,10 +59,10 @@ Column {
 
     spacing: Theme.px(2)
 
-    // Open choices belong to the application as it was: another one, or a change in the store, closes them.
+    // Unfolded choices belong to the application as it was: another one, or a change in the store, folds them.
     onAppChanged: {
-        if (root.menu?.submenu)
-            root.menu.submenu = null;
+        for (const choice of [cameraChoice, locationChoice, notificationsChoice, backgroundChoice])
+            choice.expanded = false;
     }
 
     Component.onCompleted: AppPermissions.viewers++
@@ -140,13 +138,13 @@ Column {
             text: I18n.t("appPermissions.asked")
         }
 
-        ChoiceRow {
+        Dropdown {
+            id: cameraChoice
             width: root.width
-            menu: root.menu
             title: I18n.t("appPermissions.camera")
             options: root.portalOptions
-            current: root.app?.camera === "ask" ? "" : root.app?.camera ?? ""
-            valueText: root.portalOptions.find(o => o.value === current)?.label ?? ""
+            currentValue: root.app?.camera === "ask" ? "" : root.app?.camera ?? ""
+            valueText: root.portalOptions.find(o => o.value === currentValue)?.label ?? ""
             note: I18n.t("appPermissions.portalNote")
             onSelected: value => AppPermissions.setPortal(AppPermissions.selected, "camera", value)
         }
@@ -162,24 +160,24 @@ Column {
             wrapMode: Text.WordWrap
         }
 
-        ChoiceRow {
+        Dropdown {
+            id: locationChoice
             width: root.width
-            menu: root.menu
             title: I18n.t("appPermissions.location")
             options: root.portalOptions
-            current: root.app?.location ?? ""
-            valueText: root.portalOptions.find(o => o.value === current)?.label ?? ""
+            currentValue: root.app?.location ?? ""
+            valueText: root.portalOptions.find(o => o.value === currentValue)?.label ?? ""
             note: I18n.t("appPermissions.portalNote")
             onSelected: value => AppPermissions.setPortal(AppPermissions.selected, "location", value)
         }
 
-        ChoiceRow {
+        Dropdown {
+            id: notificationsChoice
             width: root.width
-            menu: root.menu
             title: I18n.t("appPermissions.notifications")
             options: root.notificationOptions
-            current: Notifications.modeOf(root.app?.id ?? "")
-            valueText: I18n.t(`notificationSettings.mode.${current}`)
+            currentValue: Notifications.modeOf(root.app?.id ?? "")
+            valueText: I18n.t(`notificationSettings.mode.${currentValue}`)
             note: I18n.t("notificationSettings.modeNote")
             onSelected: value => {
                 if (root.app)
@@ -187,13 +185,13 @@ Column {
             }
         }
 
-        ChoiceRow {
+        Dropdown {
+            id: backgroundChoice
             width: root.width
-            menu: root.menu
             title: I18n.t("appPermissions.background")
             options: root.backgroundOptions
-            current: root.app?.background ?? ""
-            valueText: root.backgroundOptions.find(o => o.value === current)?.label ?? I18n.t("appPermissions.undecided")
+            currentValue: root.app?.background ?? ""
+            valueText: root.backgroundOptions.find(o => o.value === currentValue)?.label ?? I18n.t("appPermissions.undecided")
             note: I18n.t("appPermissions.backgroundNote")
             onSelected: value => AppPermissions.setPortal(AppPermissions.selected, "background", value)
         }

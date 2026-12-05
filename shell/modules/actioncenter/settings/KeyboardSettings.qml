@@ -9,9 +9,6 @@ import qs.services
 Column {
     id: root
 
-    // The settings menu, which shows the choices.
-    property Item menu: null
-
     property bool adding: false
     property string query: ""
     // Layouts and variants matching the search, not yet in use, the names starting with it first.
@@ -148,35 +145,32 @@ Column {
         text: I18n.t("keyboard.typing")
     }
 
-    ChoiceRow {
+    Dropdown {
         width: root.width
-        menu: root.menu
         title: I18n.t("keyboard.repeatDelay")
         valueText: I18n.t(`keyboard.repeatDelay.${Settings.keyRepeatDelay}`)
         options: Settings.keyRepeatDelays.map(value => ({
                     value: value,
                     label: I18n.t(`keyboard.repeatDelay.${value}`)
                 }))
-        current: Settings.keyRepeatDelay
+        currentValue: Settings.keyRepeatDelay
         onSelected: value => Input.setOption("keyRepeatDelay", value, 600)
     }
 
-    ChoiceRow {
+    Dropdown {
         width: root.width
-        menu: root.menu
         title: I18n.t("keyboard.repeatRate")
         valueText: I18n.t(`keyboard.repeatRate.${Settings.keyRepeatRate}`)
         options: Settings.keyRepeatRates.map(value => ({
                     value: value,
                     label: I18n.t(`keyboard.repeatRate.${value}`)
                 }))
-        current: Settings.keyRepeatRate
+        currentValue: Settings.keyRepeatRate
         onSelected: value => Input.setOption("keyRepeatRate", value, 25)
     }
 
-    ChoiceRow {
+    Dropdown {
         width: root.width
-        menu: root.menu
         title: I18n.t("keyboard.compose")
         note: I18n.t("keyboard.composeNote")
         valueText: I18n.t(`keyboard.compose.${Settings.composeKey || "off"}`)
@@ -184,22 +178,21 @@ Column {
                     value: value,
                     label: I18n.t(`keyboard.compose.${value || "off"}`)
                 }))
-        current: Settings.composeKey
+        currentValue: Settings.composeKey
         onSelected: value => Input.setOption("composeKey", value, "")
     }
 
     // Caps Lock as the Compose key leaves it nothing else to do.
-    ChoiceRow {
+    Dropdown {
         width: root.width
         visible: Settings.composeKey !== "caps"
-        menu: root.menu
         title: I18n.t("keyboard.capsLock")
         valueText: I18n.t(`keyboard.capsLock.${Settings.capsLock || "normal"}`)
         options: Settings.capsLockModes.map(value => ({
                     value: value,
                     label: I18n.t(`keyboard.capsLock.${value || "normal"}`)
                 }))
-        current: Settings.capsLock
+        currentValue: Settings.capsLock
         onSelected: value => Input.setOption("capsLock", value, "")
     }
 }

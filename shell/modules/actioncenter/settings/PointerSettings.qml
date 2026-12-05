@@ -9,9 +9,6 @@ import qs.services
 Column {
     id: root
 
-    // The settings menu, which shows the choices.
-    property Item menu: null
-
     readonly property var scrollOptions: Settings.scrollSpeeds.map(speed => ({
                 value: speed,
                 label: I18n.t(`pointer.scroll.${String(speed).replace(".", "_")}`)
@@ -46,9 +43,8 @@ Column {
         onToggled: Input.setOption("leftHanded", !Settings.leftHanded, false)
     }
 
-    ChoiceRow {
+    Dropdown {
         width: root.width
-        menu: root.menu
         title: I18n.t("pointer.acceleration")
         note: I18n.t("pointer.accelerationNote")
         valueText: I18n.t(`pointer.acceleration.${Settings.pointerAcceleration}`)
@@ -56,17 +52,16 @@ Column {
                     value: value,
                     label: I18n.t(`pointer.acceleration.${value}`)
                 }))
-        current: Settings.pointerAcceleration
+        currentValue: Settings.pointerAcceleration
         onSelected: value => Input.setOption("pointerAcceleration", value, "adaptive")
     }
 
-    ChoiceRow {
+    Dropdown {
         width: root.width
-        menu: root.menu
         title: I18n.t("pointer.mouseScroll")
         valueText: I18n.t(`pointer.scroll.${String(Settings.mouseScrollSpeed).replace(".", "_")}`)
         options: root.scrollOptions
-        current: Settings.mouseScrollSpeed
+        currentValue: Settings.mouseScrollSpeed
         onSelected: value => Input.setOption("mouseScrollSpeed", value, 1)
     }
 
@@ -87,9 +82,8 @@ Column {
             text: I18n.t("touchpad.title")
         }
 
-        ChoiceRow {
+        Dropdown {
             width: root.width
-            menu: root.menu
             title: I18n.t("touchpad.direction")
             note: I18n.t("touchpad.directionNote")
             valueText: I18n.t(Input.naturalScroll ? "touchpad.natural" : "touchpad.traditional")
@@ -97,17 +91,16 @@ Column {
                         value: value,
                         label: I18n.t(`touchpad.${value}`)
                     }))
-            current: Input.naturalScroll ? "natural" : "traditional"
+            currentValue: Input.naturalScroll ? "natural" : "traditional"
             onSelected: value => Input.setNaturalScroll(value === "natural")
         }
 
-        ChoiceRow {
+        Dropdown {
             width: root.width
-            menu: root.menu
             title: I18n.t("touchpad.scrollSpeed")
             valueText: I18n.t(`pointer.scroll.${String(Settings.touchpadScrollSpeed).replace(".", "_")}`)
             options: root.scrollOptions
-            current: Settings.touchpadScrollSpeed
+            currentValue: Settings.touchpadScrollSpeed
             onSelected: value => Input.setOption("touchpadScrollSpeed", value, 1)
         }
 

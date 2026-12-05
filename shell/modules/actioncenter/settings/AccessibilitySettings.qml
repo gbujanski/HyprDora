@@ -8,18 +8,14 @@ import qs.services
 Column {
     id: root
 
-    // The settings menu, which shows the choices.
-    property Item menu: null
-
     spacing: Theme.px(2)
 
     SectionTitle {
         text: I18n.t("accessibility.sizes")
     }
 
-    ChoiceRow {
+    Dropdown {
         width: root.width
-        menu: root.menu
         title: I18n.t("accessibility.text")
         note: I18n.t("accessibility.textNote")
         valueText: I18n.t(`accessibility.text.${String(Settings.textScale).replace(".", "_")}`)
@@ -27,20 +23,19 @@ Column {
                     value: scale,
                     label: I18n.t(`accessibility.text.${String(scale).replace(".", "_")}`)
                 }))
-        current: Settings.textScale
+        currentValue: Settings.textScale
         onSelected: value => Settings.set("textScale", value === 1 ? undefined : value)
     }
 
-    ChoiceRow {
+    Dropdown {
         width: root.width
-        menu: root.menu
         title: I18n.t("accessibility.pointer")
         valueText: I18n.t(`accessibility.pointer.${Settings.cursorSize}`)
         options: [24, 32, 48, 64].map(size => ({
                     value: size,
                     label: I18n.t(`accessibility.pointer.${size}`)
                 }))
-        current: Settings.cursorSize
+        currentValue: Settings.cursorSize
         onSelected: value => Settings.set("cursorSize", value === 24 ? undefined : value)
     }
 
@@ -63,16 +58,15 @@ Column {
         }
     }
 
-    ChoiceRow {
+    Dropdown {
         width: root.width
-        menu: root.menu
         title: I18n.t("accessibility.zoom")
         valueText: `${Settings.magnifierFactor.toLocaleString(I18n.locale, "f", Settings.magnifierFactor % 1 ? 1 : 0)}×`
         options: Accessibility.factors.map(factor => ({
                     value: factor,
                     label: `${factor.toLocaleString(I18n.locale, "f", factor % 1 ? 1 : 0)}×`
                 }))
-        current: Settings.magnifierFactor
+        currentValue: Settings.magnifierFactor
         onSelected: value => Settings.set("magnifierFactor", value === 2 ? undefined : value)
     }
 }

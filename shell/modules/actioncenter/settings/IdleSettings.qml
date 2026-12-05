@@ -10,9 +10,6 @@ import qs.services
 Column {
     id: root
 
-    // The settings menu, which shows the choices.
-    property Item menu: null
-
     readonly property var steps: [0, 60, 120, 180, 240, 300, 600, 900, 1800, 3600]
     readonly property var keyboardSteps: [5, 10, 30, 60, 300, 0]
     // Which sets of times show: one for both, or one for each, under titles that say which; a computer
@@ -126,15 +123,14 @@ Column {
                     }
                 ]
 
-                ChoiceRow {
+                Dropdown {
                     required property var modelData
 
                     width: root.width
-                    menu: root.menu
                     title: I18n.t(`idle.${modelData.key}`)
                     valueText: root.label(modelData.value)
                     options: root.options(root.steps, modelData.value)
-                    current: modelData.value
+                    currentValue: modelData.value
                     onSelected: value => root.setStep(section.modelData.ac, modelData.key, value)
                 }
             }
@@ -159,14 +155,13 @@ Column {
             onToggled: Settings.setIn("idle", "keyboardWithScreen", Settings.idleKeyboardWithScreen ? false : undefined)
         }
 
-        ChoiceRow {
+        Dropdown {
             width: root.width
             visible: !Settings.idleKeyboardWithScreen
-            menu: root.menu
             title: I18n.t("idle.keyboardOff")
             valueText: root.label(Settings.idleKeyboardOff)
             options: root.options(root.keyboardSteps, Settings.idleKeyboardOff)
-            current: Settings.idleKeyboardOff
+            currentValue: Settings.idleKeyboardOff
             onSelected: value => Settings.setIn("idle", "keyboardOff", value)
         }
     }
@@ -187,19 +182,18 @@ Column {
         Repeater {
             model: ["battery", "power", "docked"]
 
-            ChoiceRow {
+            Dropdown {
                 required property string modelData
                 readonly property string action: modelData === "battery" ? Lid.battery : modelData === "power" ? Lid.power || Lid.battery : Lid.docked
 
                 width: root.width
-                menu: root.menu
                 title: I18n.t(`lid.${modelData}`)
                 valueText: I18n.t(`lid.action.${action}`)
                 options: Lid.actions.map(value => ({
                             value: value,
                             label: I18n.t(`lid.action.${value}`)
                         }))
-                current: action
+                currentValue: action
                 onSelected: value => Lid.set(modelData, value)
             }
         }

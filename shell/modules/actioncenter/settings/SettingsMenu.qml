@@ -239,49 +239,6 @@ Item {
     property point anchor: Qt.point(0, 0)
     property real anchorTop: 0
 
-    // Choices for one setting, shown beside the category's settings: { owner, y, options, current, select,
-    // note }.
-    property var submenu: null
-
-    /**
-     * Opens the choices for a setting beside its row.
-     * @param {Item} owner  row of the setting
-     * @param {array} options  [{ value, label }]
-     * @param {var} current  current value
-     * @param {function} select  called with the chosen value
-     * @param {string} note  what the setting does, above the choices; none when empty
-     * @param {bool} hoverable  whether hovering another row closes them, as for a choice row
-     */
-    function openSubmenu(owner, options, current, select, note, hoverable) {
-        submenu = {
-            owner: owner,
-            y: owner.mapToItem(root, 0, 0).y,
-            options: options,
-            current: current,
-            select: select,
-            note: note ?? "",
-            hoverable: hoverable ?? false
-        };
-    }
-
-    // The pointer is over the settings, but not over the choice row whose choices are open. Choices a button
-    // opened stay until a click: the way from a button at a row's end to them crosses its own row.
-    readonly property bool awayFromSubmenu: {
-        if (!submenu?.hoverable || !flyoutHover.hovered)
-            return false;
-        const owner = submenu.owner;
-        return !owner.contains(owner.mapFromItem(flyout, flyoutHover.point.position));
-    }
-    onAwayFromSubmenuChanged: awayFromSubmenu ? submenuDelay.restart() : submenuDelay.stop()
-
-    // A row with no choices closes the open ones only after a moment: the way from a row to its choices may
-    // cross the rows next to it. Another choice row opens its own at once.
-    Timer {
-        id: submenuDelay
-        interval: 300
-        onTriggered: root.submenu = null
-    }
-
     /** Places the menu under the settings button. */
     function place() {
         const button = Panels.settingsButton;
@@ -295,7 +252,6 @@ Item {
     visible: Panels.settingsMenuOpen && anchor.x > 0
     // Opened, it takes typing in the search at once.
     onVisibleChanged: {
-        submenu = null;
         searchField.clear();
         if (visible)
             Qt.callLater(searchField.focusInput);
@@ -320,9 +276,6 @@ Item {
         function onSettingsButtonChanged() {
             if (Panels.settingsButton)
                 placeDelay.restart();
-        }
-        function onSettingsCategoryChanged() {
-            root.submenu = null;
         }
     }
 
@@ -529,10 +482,6 @@ Item {
             acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         }
 
-        HoverHandler {
-            id: flyoutHover
-        }
-
         // Scrolls when the settings are taller than the screen.
         ScrollArea {
             id: settingsScroll
@@ -542,8 +491,6 @@ Item {
                 margins: Theme.panelPadding
             }
             contentHeight: content.implicitHeight
-            // The choices stand level with their row, which a scroll moves away.
-            onContentYChanged: root.submenu = null
 
             Column {
                 id: content
@@ -557,10 +504,6 @@ Item {
 
                 Loader {
                     width: parent.width
-                    onLoaded: {
-                        if ("menu" in item)
-                            item.menu = root;
-                    }
                     sourceComponent: {
                         switch (Panels.settingsCategory) {
                         case "user":
@@ -614,73 +557,6 @@ Item {
                         default:
                             return null;
                         }
-                    }
-                }
-            }
-        }
-    }
-
-    Rectangle {
-        id: options
-
-        visible: root.submenu !== null
-        x: flyout.x - width - Theme.px(6)
-        y: Math.max(Theme.panelMargin, Math.min((root.submenu?.y ?? 0) - Theme.px(6), root.height - height - Theme.panelMargin))
-        // As wide as the longest choice, so names such as application names fit, within the screen; wider
-        // with a note, so it reads in a few lines.
-        width: Math.min(Math.max(root.submenu?.note ? Theme.px(240) : Theme.px(160), ...(root.submenu?.options ?? []).map(o => optionMetrics.advanceWidth(o.label))) + Theme.px(12) + Theme.px(10) + Theme.px(8) + Theme.px(30), flyout.x - Theme.panelMargin - Theme.px(6))
-        height: optionList.implicitHeight + Theme.px(12)
-
-        // Measures a selected label, which is the widest form because it is drawn medium.
-        FontMetrics {
-            id: optionMetrics
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontSize
-            font.weight: Font.Medium
-        }
-        radius: Theme.panelRadius
-        color: Theme.background
-        border.width: 1
-        border.color: Theme.surface
-
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-        }
-
-        Column {
-            id: optionList
-
-            anchors {
-                fill: parent
-                margins: Theme.px(6)
-            }
-            spacing: root.rowSpacing
-
-            Label {
-                width: optionList.width
-                visible: text !== ""
-                leftPadding: Theme.px(6)
-                rightPadding: Theme.px(6)
-                topPadding: Theme.px(4)
-                bottomPadding: Theme.px(6)
-                text: root.submenu?.note ?? ""
-                color: Theme.muted
-                font.pixelSize: Theme.fontSizeSmall
-                wrapMode: Text.WordWrap
-            }
-
-            Repeater {
-                model: root.submenu?.options ?? []
-
-                ListRow {
-                    required property var modelData
-                    width: optionList.width
-                    text: modelData.label
-                    selected: modelData.value === root.submenu?.current
-                    onClicked: {
-                        root.submenu.select(modelData.value);
-                        root.submenu = null;
                     }
                 }
             }

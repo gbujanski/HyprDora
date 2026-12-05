@@ -11,8 +11,6 @@ import qs.services
 Column {
     id: root
 
-    // The settings menu, which shows the choices.
-    property Item menu: null
     // A pause chosen and waiting for confirmation, or null.
     property var pendingPause: null
     // What the last check by hand came to: "", "none" or "failed".
@@ -97,13 +95,12 @@ Column {
         }
     }
 
-    ChoiceRow {
+    Dropdown {
         width: root.width
-        menu: root.menu
         title: I18n.t("updates.settings.interval")
         valueText: I18n.t(`updates.settings.interval.${Updates.interval}`)
         options: root.intervals
-        current: Updates.interval
+        currentValue: Updates.interval
         onSelected: value => {
             if (value === Updates.interval)
                 return;
@@ -112,9 +109,8 @@ Column {
         }
     }
 
-    ChoiceRow {
+    Dropdown {
         width: root.width
-        menu: root.menu
         title: I18n.t("updates.settings.pause")
         valueText: root.pauseState()
         // While paused, resuming comes first.
@@ -124,7 +120,7 @@ Column {
                 label: I18n.t("updates.settings.resume")
             },
             ...root.pauses] : root.pauses
-        current: null
+        currentValue: null
         onSelected: value => {
             if (value === "resume") {
                 Panels.close("actioncenter");
@@ -179,14 +175,13 @@ Column {
     }
 
     // Its own setting, so it changes at once, with no password.
-    ChoiceRow {
+    Dropdown {
         width: root.width
-        menu: root.menu
         title: I18n.t("updates.settings.reminder")
         note: I18n.t("updates.settings.reminderNote")
         valueText: I18n.t(`updates.settings.reminder.${Settings.updateReminderDays}`)
         options: root.reminders
-        current: Settings.updateReminderDays
+        currentValue: Settings.updateReminderDays
         onSelected: value => Settings.setIn("updates", "reminderDays", value)
     }
 

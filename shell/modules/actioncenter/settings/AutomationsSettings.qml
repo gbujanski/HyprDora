@@ -8,9 +8,6 @@ import qs.services
 Column {
     id: root
 
-    // The settings menu, which shows the choice of VPN connection.
-    property Item menu: null
-
     readonly property var dayKeys: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
     spacing: Theme.px(4)
@@ -208,18 +205,17 @@ Column {
             bottomPadding: Theme.px(6)
             spacing: Theme.px(2)
 
-            // The VPN to connect; with more than one, hovering opens the choice.
-            ChoiceRow {
+            // The VPN to connect; with more than one, a click unfolds the choice.
+            Dropdown {
                 width: parent.width - Theme.px(8)
                 compact: true
-                menu: root.menu
                 title: I18n.t("automations.vpnConnection")
                 valueText: vpnRule.target?.name ?? ""
                 options: Vpn.connections.length < 2 ? [] : Vpn.connections.map(c => ({
                             value: c.uuid,
                             label: c.name
                         }))
-                current: vpnRule.target?.uuid ?? null
+                currentValue: vpnRule.target?.uuid ?? null
                 onSelected: uuid => Automations.update("vpn", {
                         connection: uuid
                     })

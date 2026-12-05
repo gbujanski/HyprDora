@@ -31,13 +31,13 @@ What changed for someone using HyprDora, release by release. A change goes under
 - The playing title in the bar takes only the room left free and never runs under the icons on either side; with too little room only the note shows, and the title is in its tooltip
 - The VPN automation names its networks as those that disconnect the VPN, without assuming they are at home
 - A saved Wi-Fi network shows only disconnect and more options beside its name; metered, trusted, sharing, IP settings and forgetting unfold under it with their names
+- A setting's choices unfold under it on a click, rather than in a third panel opened by hovering, so they fit at any text size, and unfolding one folds the others; an application's notification mode under Notifications does the same
 - After an update that brings a new kernel, drivers such as the FaceTime camera's or Broadcom Wi-Fi's are built while the update installs, before the restart, rather than holding up the first start of the new kernel
 - A note opens ready to type in, with its Markdown behind the eye button; Save (or Ctrl + S) keeps a change and Cancel (or Esc) drops it, asking first. What was typed and not saved stays as the note's draft, marked in the list, when the calendar closes or the session ends; a secret note's draft stays in the keyring
 
 ### Fixed
 
 - The low-battery warning comes once below each level rather than again every minute or two, and plugging in closes every warning on screen
-- A setting's choices close when the pointer moves on to a setting without choices, after a moment, so that the way to them does not close them
 - A long note or event description follows the cursor while typing, and shows a scroll bar
 - A text field takes a click anywhere in its frame, not only on its line of text
 - The shell starts again when NetworkManager comes back after a restart
