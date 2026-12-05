@@ -70,6 +70,7 @@ Singleton {
     readonly property string microphoneOn: glyph(0xF036C)
     readonly property string language: glyph(0xF05CA)
     readonly property string place: glyph(0xF034E)
+    readonly property string location: glyph(0xF01A4)
     readonly property string search: glyph(0xF0349)
     readonly property string clipboard: glyph(0xF0147)
     readonly property string calculator: glyph(0xF00EC)

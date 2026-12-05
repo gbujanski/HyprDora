@@ -31,6 +31,8 @@ ShellRoot {
 
     // Singletons are created on first use, and these have no UI that would use them.
     readonly property var wallpaper: Wallpaper
+    // Tells the portal the location settings, and takes the locations it hands over IPC.
+    readonly property var location: Location
     readonly property var idle: Idle
     // The brightness and volume keys call these over IPC, which exists only once they are created.
     readonly property var brightness: Brightness

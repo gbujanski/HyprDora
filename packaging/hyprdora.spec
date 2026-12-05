@@ -45,6 +45,8 @@ Requires:       google-noto-color-emoji-fonts
 Requires:       python3-gobject
 # The wallpaper, drawn by the portal backend.
 Requires:       python3-pywayland
+# The location, for applications and the automatic time zone; the portal backend is its agent.
+Requires:       geoclue2
 Requires:       libnotify
 Requires:       glib2
 
@@ -284,6 +286,8 @@ install -d %{buildroot}%{_datadir}/%{name}/keys
 install -pm 644 packaging/keys/*.asc %{buildroot}%{_datadir}/%{name}/keys/
 install -Dpm 644 configs/restore/org.hyprdora.system-restore.policy %{buildroot}%{_datadir}/polkit-1/actions/org.hyprdora.system-restore.policy
 install -Dpm 644 configs/polkit/10-hyprdora-software.rules %{buildroot}%{_datadir}/polkit-1/rules.d/10-hyprdora-software.rules
+install -Dpm 644 configs/polkit/10-hyprdora-timezone.rules %{buildroot}%{_datadir}/polkit-1/rules.d/10-hyprdora-timezone.rules
+install -Dpm 644 configs/geoclue/90-hyprdora.conf %{buildroot}%{_sysconfdir}/geoclue/conf.d/90-hyprdora.conf
 install -Dpm 755 bin/hyprdora %{buildroot}%{_bindir}/hyprdora
 install -Dpm 644 configs/dnf/protected.d/hyprdora.conf %{buildroot}%{_sysconfdir}/dnf/protected.d/hyprdora.conf
 install -Dpm 644 configs/systemd/hyprdora-hint.service %{buildroot}%{_prefix}/lib/systemd/system/hyprdora-hint.service
@@ -300,6 +304,9 @@ install -Dpm 644 configs/sysctl/60-hyprdora-ptrace.conf %{buildroot}%{_prefix}/l
 install -Dpm 644 configs/systemd/hyprdora-shell.service %{buildroot}%{_prefix}/lib/systemd/user/hyprdora-shell.service
 install -Dpm 644 configs/systemd/hyprdora-portal.service %{buildroot}%{_prefix}/lib/systemd/user/hyprdora-portal.service
 install -Dpm 644 configs/systemd/hyprdora-session.target %{buildroot}%{_prefix}/lib/systemd/user/hyprdora-session.target
+# Geoclue's demo agent starts from its autostart entry in every desktop but GNOME; the portal is the agent
+# here. A unit of the same name masks the one the autostart generator writes, which comes last.
+ln -s /dev/null '%{buildroot}%{_prefix}/lib/systemd/user/app-geoclue\x2ddemo\x2dagent@autostart.service'
 install -d %{buildroot}%{_datadir}/sddm/themes
 cp -a configs/sddm/theme/Hyprdora %{buildroot}%{_datadir}/sddm/themes/
 
@@ -407,6 +414,7 @@ fi
 %{_prefix}/lib/systemd/user/hyprdora-session.target
 %{_prefix}/lib/systemd/user/hyprdora-shell.service
 %{_prefix}/lib/systemd/user/hyprdora-portal.service
+%{_prefix}/lib/systemd/user/app-geoclue*demo*agent@autostart.service
 %{_prefix}/lib/systemd/logind.conf.d/50-hyprdora.conf
 %{_prefix}/lib/sysctl.d/60-hyprdora-ptrace.conf
 %{_bindir}/hyprdora
@@ -430,6 +438,8 @@ fi
 %{_datadir}/polkit-1/actions/org.hyprdora.install-extras.policy
 %{_datadir}/polkit-1/actions/org.hyprdora.lid-settings.policy
 %{_datadir}/polkit-1/rules.d/10-hyprdora-software.rules
+%{_datadir}/polkit-1/rules.d/10-hyprdora-timezone.rules
+%config(noreplace) %{_sysconfdir}/geoclue/conf.d/90-hyprdora.conf
 %{_datadir}/sddm/themes/Hyprdora
 %dir %{_sysconfdir}/xdg/quickshell
 %{_sysconfdir}/xdg/quickshell/%{name}

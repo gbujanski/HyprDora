@@ -3,7 +3,8 @@ import qs.config
 import qs.components
 import qs.services
 
-// Date and time: the time zone, with Change unfolding a search of all zones; the time from the network, and
+// Date and time: the automatic time zone, which turns the location on too and says what goes where; the time
+// zone, with Change unfolding a search of all zones while it is chosen by hand; the time from the network, and
 // while it is off, the date and time to set by hand; then the clock's format and the first day of the week.
 // Those two show the language's own until another is chosen; choosing the language's own again leaves the
 // setting out, so it follows a change of language.
@@ -18,23 +19,6 @@ Column {
         return DateTime.zones.filter(zone => query === "" || zone.toLowerCase().includes(query)).slice(0, 200);
     }
 
-    /**
-     * A zone's name to read, such as Europe / Warsaw for Europe/Warsaw.
-     * @param {string} zone  as the system names it
-     * @returns {string}
-     */
-    function zoneName(zone) {
-        return zone.replace(/_/g, " ").replace(/\//g, " / ");
-    }
-
-    /** The current offset from UTC, such as UTC+1. */
-    function utcOffset() {
-        const offset = -new Date().getTimezoneOffset();
-        const hours = Math.floor(Math.abs(offset) / 60);
-        const mins = Math.abs(offset) % 60;
-        return `UTC${offset < 0 ? "−" : "+"}${hours}${mins ? `:${String(mins).padStart(2, "0")}` : ""}`;
-    }
-
     spacing: Theme.px(2)
 
     Component.onCompleted: {
@@ -44,17 +28,43 @@ Column {
         minutes = now.getHours() * 60 + now.getMinutes();
     }
 
+    SwitchRow {
+        width: root.width
+        icon: Icons.location
+        iconColor: Theme.muted
+        title: I18n.t("dateTime.automatic")
+        subtitle: Location.automaticTimezone ? I18n.t("dateTime.automaticOn") : ""
+        checked: Location.automaticTimezone
+        onToggled: {
+            root.choosingZone = false;
+            Location.setAutomaticTimezone(!Location.automaticTimezone);
+        }
+    }
+
+    // What turning it on sends, and where, before it is turned on.
+    Label {
+        width: root.width
+        visible: !Location.automaticTimezone
+        leftPadding: Theme.px(8)
+        rightPadding: Theme.px(8)
+        bottomPadding: Theme.px(4)
+        text: I18n.t(Location.enabled ? "dateTime.automaticNote" : "dateTime.automaticNoteLocation")
+        color: Theme.muted
+        font.pixelSize: Theme.fontSizeSmall
+        wrapMode: Text.WordWrap
+    }
+
     ItemRow {
         width: root.width
         icon: Icons.place
         iconColor: Theme.muted
         title: I18n.t("dateTime.timezone")
-        subtitle: DateTime.timezone ? `${root.zoneName(DateTime.timezone)} · ${root.utcOffset()}` : ""
+        subtitle: DateTime.timezone ? `${DateTime.zoneName(DateTime.timezone)} · ${DateTime.utcOffset()}` : ""
         interactive: false
 
         trailing: TextButton {
             anchors.verticalCenter: parent.verticalCenter
-            visible: !root.choosingZone
+            visible: !root.choosingZone && !Location.automaticTimezone
             text: I18n.t("dateTime.change")
             onClicked: {
                 root.choosingZone = true;
@@ -100,7 +110,7 @@ Column {
                         required property string modelData
 
                         width: zoneColumn.width
-                        text: root.zoneName(modelData)
+                        text: DateTime.zoneName(modelData)
                         selected: modelData === DateTime.timezone
                         onClicked: {
                             DateTime.setTimezone(modelData);

@@ -20,9 +20,12 @@ What changed for someone using HyprDora, release by release. A change goes under
 - An external monitor's brightness: a slider for each monitor in the action center, the brightness keys on the screen with the active window, and dimming when idle
 - A Wi-Fi hotspot on the Wi-Fi page, sharing a cable's or a phone's connection: named after the computer, with a random password, both changeable, and a QR code for a phone to join
 - App permissions in the settings: for each Flatpak application the camera, the location, its notifications and running in the background, and its sound with the microphone, all devices and folders, each of which can be taken away
+- An automatic time zone under Date and time, which follows the computer when it travels and says so in a notification; it needs the location, which has its own switch under App permissions
 
 ### Changed
 
+- Applications get the location only once it is turned on under App permissions, and it starts off; programs are no longer asked about one by one in a notification
+- Changing the time zone no longer asks for the administrator password
 - Changing the volume turns muting off, with the keys, a slider or the scroll wheel on the speaker icon; the microphone's slider does the same for the microphone
 - A Flatpak application's permission to run in the background is now Allow, Ask or Forbid, so one allowed or forbidden can go back to being asked each time; it is set under App permissions rather than Startup apps
 - The shell shows as `hyprdora-shell` rather than `qs` in a process list such as `top` or `btop`
