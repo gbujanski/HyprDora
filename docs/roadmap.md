@@ -7,12 +7,12 @@ Items marked *the author's decision* need a new package or another choice, laid 
 ## Goals
 
 - One product in one repository: the shell, the Hyprland config, the packages in COPR and an ISO to build oneself. A project to show on GitHub, not a distribution to promote.
-- Machines: MacBook Air 7,2 (Intel, Broadcom `wl`), Lenovo Legion (Intel + NVIDIA), a desktop with AMD. Drivers are detected automatically.
+- Machines: a MacBook Air 7,2 (Intel, Broadcom `wl`) is the only one HyprDora is tried on. NVIDIA and AMD drivers are still detected automatically, but untested since the other machines left on 2026-12-06.
 - The ISO never wipes a disk on its own: partitioning and the user account are set in the installer, everything else is automatic.
 
 ## In this order
 
-Ordered on 2026-12-03. Each step starts when the one before it is committed.
+Ordered on 2026-12-03, steps 5 to 7 added on 2026-12-06. Each step starts when the one before it is committed.
 
 ### 1. Memory
 
@@ -36,7 +36,28 @@ Ordered on 2026-12-03. Each step starts when the one before it is committed.
 
 - [x] An external monitor's brightness over DDC/CI (`ddcutil`), tried on the author's ultrawide through an adapter: a slider for each monitor, the keys on the focused screen, dimming when idle. A write takes about 80 ms, so the monitor follows a dragged slider with a short delay
 
-### 5. Features
+### 5. Small faults
+
+- [ ] A sound device's own name kept: a USB microphone shows as "Microphone", as port names are translated for every card rather than only the built-in one
+- [ ] A panel open on one monitor closes on a click on another, as a click on its own screen does
+- [ ] Settings that scroll: a row with Apply and Cancel scrolled into view when it appears, and marks at the top and bottom while there is more to scroll to
+- [ ] The three-finger swipe goes to the previous workspace by number, even an empty one, rather than only between workspaces that still exist, so closing the last window on workspaces 1 and 2 does not strand the swipe on 3
+- [ ] A main screen chosen in the display settings, the external one by default when connected: notifications and the volume overlay show there rather than on the focused screen; the brightness overlay stays on the monitor whose brightness changes
+
+### 6. Sound on the author's MacBook
+
+Each needs the device plugged in while PipeWire is read, so one session with the author.
+
+- [ ] Headphones in the jack not detected, nor the headset's microphone: whether the jack reports them at all (the codec's `model=` option, a fix for that laptop only) or the shell misses them; a choice between speakers and headphones in the sound panel where a card has both
+- [ ] A USB headset dongle not detected: the kernel, PipeWire or the shell
+- [ ] Bluetooth audio breaking up under full CPU load, although PipeWire already runs in real time: `bluetoothd`, the buffer size for Bluetooth codecs or thermal throttling
+- [ ] Bluetooth headphones' battery, which the shell shows only when BlueZ knows it: whether the author's headphones report it, through HFP or only with BlueZ's experimental features (*the author's decision*)
+
+### 7. Missing hardware
+
+- [ ] No Wi-Fi, wired or Bluetooth device, tried in the VM: what the shell shows and that nothing runs in vain; one plugged in while the session runs is picked up
+
+### 8. Features
 
 - [x] Wi-Fi hotspot with a QR code to join: named after the computer with a random password, both changeable, WPA2 with AES; it leaves the Wi-Fi network meanwhile, as the card holds one or the other
 - [x] Flatpak applications' permissions in the settings: for each application the camera, the location, notifications and running in the background, then sound with the microphone, all devices and folders, which its installation grants and which can be taken away. The microphone has no permission of its own that anything enforces, so it goes with sound
@@ -49,7 +70,7 @@ Ordered on 2026-12-03. Each step starts when the one before it is committed.
 - [ ] Recording shortcuts in a nested session: there `SUPER` binds are `ALT`, or `CTRL` where `ALT` is taken, and recording does not map them back, so `CTRL + ALT + 8` is saved as `SUPER + CTRL + 8`; a combination with both `CTRL` and `ALT` gets `CTRL` twice in `hypr/lib/binds.lua`
 - [ ] The laptop as the phone's hands-free set (Bluetooth HFP): PipeWire's `hfp_hf` role and telephony service, off by default. Doubtful on the MacBook, where SCO audio on Broadcom chips is troublesome
 
-### 6. Low priority, while HyprDora has one user
+### 9. Low priority, while HyprDora has one user
 
 - [ ] Fedora 45 as a second chroot in the same COPR project, no second branch: `.packit.yaml`, files copied from Fedora in one folder per release, `%if 0%{?fedora}` for differences, CI for both, an upgrade tried in the VM, and the manual upgrade in `installation.md`. Until then a system upgraded to 45 gets no HyprDora updates. Fedora 44's support ends on 2027-06-02, so this is done by April 2027 whatever else waits
 - [ ] Upgrading to a new Fedora release from the shell, as GNOME Software does, installed at restart with the update screen; after Fedora 45
@@ -66,6 +87,6 @@ Ordered on 2026-12-03. Each step starts when the one before it is committed.
 
 ## Not planned
 
-Left out after the comparison with GNOME, KDE and Cinnamon (2026-11-30): a window switcher on Alt+Tab, a task list on the bar, a hot corner, input methods for Chinese, Japanese and Korean, a wallpaper for each monitor and a slideshow, a colour picker. A battery charge limit returns with the Legion (the MacBook does not allow one). The overview is the shell's own rather than the Hyprspace plugin, which would have to be rebuilt for every Hyprland release.
+Left out after the comparison with GNOME, KDE and Cinnamon (2026-11-30): a window switcher on Alt+Tab, a task list on the bar, a hot corner, input methods for Chinese, Japanese and Korean, a wallpaper for each monitor and a slideshow, a colour picker. A battery charge limit returns with a laptop that allows one (the MacBook does not). The overview is the shell's own rather than the Hyprspace plugin, which would have to be rebuilt for every Hyprland release.
 
 Settled at the start: the old repository is `HyprDora-legacy`; MIT licence, with material from others in `THIRD-PARTY.md`; no automated tests, as Qt's test tools do not work with a `qs` shell, so linters, nested runs and a manual checklist.
