@@ -9,7 +9,7 @@ import qs.services
 Column {
     id: root
 
-    spacing: 2
+    spacing: Theme.px(2)
 
     Component.onCompleted: SystemInfo.refresh()
 
@@ -21,9 +21,9 @@ Column {
         onEdited: text => SystemInfo.setName(text)
 
         Image {
-            width: 40
-            height: 40
-            sourceSize: Qt.size(80, 80)
+            width: Theme.px(40)
+            height: Theme.px(40)
+            sourceSize: Qt.size(Theme.px(80), Theme.px(80))
             source: Quickshell.iconPath("hyprdora", true)
         }
     }
@@ -31,8 +31,8 @@ Column {
     Label {
         width: root.width
         visible: title.editing && SystemInfo.networkName(title.editText) !== ""
-        leftPadding: 8
-        bottomPadding: 4
+        leftPadding: Theme.px(8)
+        bottomPadding: Theme.px(4)
         text: SystemInfo.networkName(title.editText)
         color: Theme.muted
         font.pixelSize: Theme.fontSizeSmall
@@ -46,7 +46,7 @@ Column {
 
     Item {
         width: 1
-        height: 6
+        height: Theme.px(6)
     }
 
     Repeater {
@@ -56,17 +56,17 @@ Column {
             required property var modelData
 
             width: root.width
-            height: Math.max(22, value.implicitHeight + 4)
+            height: Math.max(Theme.px(22), value.implicitHeight + Theme.px(4))
 
             Label {
                 id: label
                 anchors {
                     left: parent.left
-                    leftMargin: 8
+                    leftMargin: Theme.px(8)
                     top: parent.top
-                    topMargin: 2
+                    topMargin: Theme.px(2)
                 }
-                width: 110
+                width: Theme.px(110)
                 text: parent.modelData.label
                 color: Theme.muted
                 elide: Text.ElideRight
@@ -77,10 +77,10 @@ Column {
                 anchors {
                     left: label.right
                     right: parent.right
-                    leftMargin: 8
-                    rightMargin: 8
+                    leftMargin: Theme.px(8)
+                    rightMargin: Theme.px(8)
                     top: parent.top
-                    topMargin: 2
+                    topMargin: Theme.px(2)
                 }
                 text: parent.modelData.value
                 horizontalAlignment: Text.AlignRight
@@ -91,7 +91,7 @@ Column {
 
     Item {
         width: 1
-        height: 6
+        height: Theme.px(6)
     }
 
     TextButton {

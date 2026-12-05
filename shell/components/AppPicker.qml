@@ -34,7 +34,7 @@ Column {
         picked(id);
     }
 
-    spacing: 4
+    spacing: Theme.px(4)
 
     TextButton {
         anchors.right: parent.right
@@ -46,7 +46,7 @@ Column {
     Column {
         width: root.width
         visible: root.open
-        spacing: 4
+        spacing: Theme.px(4)
 
         TextField {
             id: search
@@ -62,7 +62,7 @@ Column {
         ScrollArea {
             id: apps
             width: parent.width
-            height: Math.min(appList.implicitHeight, 240)
+            height: Math.min(appList.implicitHeight, Theme.px(240))
             contentHeight: appList.implicitHeight
 
             Column {

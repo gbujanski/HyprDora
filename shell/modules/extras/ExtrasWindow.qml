@@ -34,9 +34,9 @@ Scope {
                 id: page
 
                 // A column is wide enough for an application's name and description.
-                readonly property int columnWidth: 360
-                readonly property int columnSpacing: 24
-                readonly property int columnCount: Math.max(1, Math.min(3, Math.floor((window.width - 64 + columnSpacing) / (columnWidth + columnSpacing))))
+                readonly property int columnWidth: Theme.px(360)
+                readonly property int columnSpacing: Theme.px(24)
+                readonly property int columnCount: Math.max(1, Math.min(3, Math.floor((window.width - Theme.px(64) + columnSpacing) / (columnWidth + columnSpacing))))
 
                 // The groups shared out over the columns, each to the one with the fewest rows so far.
                 readonly property var columns: {
@@ -58,10 +58,10 @@ Scope {
                     top: parent.top
                     bottom: parent.bottom
                     horizontalCenter: parent.horizontalCenter
-                    topMargin: 48
-                    bottomMargin: 32
+                    topMargin: Theme.px(48)
+                    bottomMargin: Theme.px(32)
                 }
-                width: Math.min(parent.width - 64, columnCount * columnWidth + (columnCount - 1) * columnSpacing)
+                width: Math.min(parent.width - Theme.px(64), columnCount * columnWidth + (columnCount - 1) * columnSpacing)
                 focus: true
 
                 Keys.onEscapePressed: Extras.close()
@@ -74,11 +74,11 @@ Scope {
                         left: parent.left
                         right: parent.right
                     }
-                    spacing: 8
+                    spacing: Theme.px(8)
 
                     Item {
                         width: parent.width
-                        height: 36
+                        height: Theme.px(36)
 
                         Label {
                             anchors.verticalCenter: parent.verticalCenter
@@ -108,9 +108,9 @@ Scope {
 
                     Row {
                         visible: Extras.step === "apps"
-                        spacing: 6
-                        topPadding: 4
-                        bottomPadding: 4
+                        spacing: Theme.px(6)
+                        topPadding: Theme.px(4)
+                        bottomPadding: Theme.px(4)
 
                         TextButton {
                             text: I18n.t("extras.selectAll")
@@ -134,8 +134,8 @@ Scope {
                         bottom: footer.top
                         left: parent.left
                         right: parent.right
-                        topMargin: 16
-                        bottomMargin: 16
+                        topMargin: Theme.px(16)
+                        bottomMargin: Theme.px(16)
                     }
                     clip: true
                     contentHeight: Extras.step === "defaults" ? kinds.implicitHeight : groupColumns.implicitHeight
@@ -156,7 +156,7 @@ Scope {
                                 required property var modelData
 
                                 width: page.columnWidth
-                                spacing: 16
+                                spacing: Theme.px(16)
 
                                 Repeater {
                                     model: column.modelData
@@ -167,10 +167,10 @@ Scope {
                                         required property var modelData
 
                                         width: column.width
-                                        spacing: 2
+                                        spacing: Theme.px(2)
 
                                         SectionTitle {
-                                            leftPadding: 4
+                                            leftPadding: Theme.px(4)
                                             text: I18n.t(`extras.group.${group.modelData.id}`)
                                         }
 
@@ -188,7 +188,7 @@ Scope {
                                                 readonly property bool clickable: !installed && Extras.step === "apps"
 
                                                 width: group.width
-                                                height: 46
+                                                height: Theme.px(46)
                                                 radius: Theme.radius
                                                 color: clickable && rowArea.containsMouse ? Theme.surface : "transparent"
 
@@ -198,16 +198,16 @@ Scope {
 
                                                     anchors {
                                                         left: parent.left
-                                                        leftMargin: 8
+                                                        leftMargin: Theme.px(8)
                                                         verticalCenter: parent.verticalCenter
                                                     }
-                                                    width: 20
-                                                    height: 20
+                                                    width: Theme.px(20)
+                                                    height: Theme.px(20)
 
                                                     Rectangle {
                                                         anchors.fill: parent
                                                         visible: row.itemState !== "installing" && row.itemState !== "waiting"
-                                                        radius: 5
+                                                        radius: Theme.px(5)
                                                         color: row.ticked ? Theme.accent : "transparent"
                                                         border.width: row.ticked || row.installed ? 0 : 1.5
                                                         border.color: Theme.muted
@@ -217,7 +217,7 @@ Scope {
                                                             visible: row.ticked || row.installed
                                                             text: Icons.check
                                                             color: row.ticked ? Theme.accentText : Theme.accent
-                                                            font.pixelSize: 16
+                                                            font.pixelSize: Theme.px(16)
                                                         }
                                                     }
 
@@ -232,8 +232,8 @@ Scope {
                                                     anchors {
                                                         left: mark.right
                                                         right: status.left
-                                                        leftMargin: 12
-                                                        rightMargin: 8
+                                                        leftMargin: Theme.px(12)
+                                                        rightMargin: Theme.px(8)
                                                         verticalCenter: parent.verticalCenter
                                                     }
                                                     spacing: 1
@@ -258,7 +258,7 @@ Scope {
 
                                                     anchors {
                                                         right: parent.right
-                                                        rightMargin: 10
+                                                        rightMargin: Theme.px(10)
                                                         verticalCenter: parent.verticalCenter
                                                     }
                                                     text: row.installed ? I18n.t("extras.installed") : row.itemState === "waiting" ? I18n.t("extras.waiting") : row.itemState === "failed" ? I18n.t("extras.failed") : ""
@@ -286,8 +286,8 @@ Scope {
                     Column {
                         id: kinds
 
-                        width: Math.min(list.width, 560)
-                        spacing: 2
+                        width: Math.min(list.width, Theme.px(560))
+                        spacing: Theme.px(2)
                         visible: Extras.step === "defaults"
 
                         Repeater {
@@ -319,13 +319,13 @@ Scope {
                         left: parent.left
                         right: parent.right
                     }
-                    height: 34
+                    height: Theme.px(34)
 
                     Label {
                         anchors {
                             left: parent.left
                             right: buttons.left
-                            rightMargin: 12
+                            rightMargin: Theme.px(12)
                             verticalCenter: parent.verticalCenter
                         }
                         visible: !Network.online
@@ -343,7 +343,7 @@ Scope {
                             right: parent.right
                             verticalCenter: parent.verticalCenter
                         }
-                        spacing: 6
+                        spacing: Theme.px(6)
 
                         Spinner {
                             anchors.verticalCenter: parent.verticalCenter

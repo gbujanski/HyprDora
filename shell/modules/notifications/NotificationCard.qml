@@ -14,8 +14,8 @@ Rectangle {
 
     signal activated
 
-    implicitHeight: Math.max(content.implicitHeight, 36) + 20
-    radius: Theme.panelRadius - 2
+    implicitHeight: Math.max(content.implicitHeight, Theme.px(36)) + Theme.px(20)
+    radius: Theme.panelRadius - Theme.px(2)
     color: floating ? Theme.background : Theme.surface
     border.width: floating || critical ? 1 : 0
     border.color: critical ? Theme.error : Theme.surface
@@ -40,18 +40,18 @@ Rectangle {
         anchors {
             left: parent.left
             top: parent.top
-            leftMargin: 10
-            topMargin: 10
+            leftMargin: Theme.px(10)
+            topMargin: Theme.px(10)
         }
-        width: 36
-        height: 36
+        width: Theme.px(36)
+        height: Theme.px(36)
 
         Image {
             id: image
             anchors.fill: parent
             source: Notifications.glyphOf(root.notification) !== "" ? "" : Notifications.iconSource(root.notification)
-            sourceSize.width: 72
-            sourceSize.height: 72
+            sourceSize.width: Theme.px(72)
+            sourceSize.height: Theme.px(72)
             fillMode: Image.PreserveAspectFit
             asynchronous: true
             visible: status === Image.Ready
@@ -76,11 +76,11 @@ Rectangle {
             left: iconBox.right
             right: closeButton.left
             top: parent.top
-            leftMargin: 10
-            rightMargin: 4
-            topMargin: 10
+            leftMargin: Theme.px(10)
+            rightMargin: Theme.px(4)
+            topMargin: Theme.px(10)
         }
-        spacing: 2
+        spacing: Theme.px(2)
 
         Label {
             width: parent.width
@@ -115,8 +115,8 @@ Rectangle {
 
         Flow {
             width: parent.width
-            topPadding: 4
-            spacing: 4
+            topPadding: Theme.px(4)
+            spacing: Theme.px(4)
             visible: actionRepeater.count > 0
 
             Repeater {
@@ -142,7 +142,7 @@ Rectangle {
         anchors {
             right: parent.right
             top: parent.top
-            margins: 4
+            margins: Theme.px(4)
         }
         icon: Icons.close
         iconColor: Theme.muted

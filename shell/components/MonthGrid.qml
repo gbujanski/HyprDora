@@ -16,7 +16,7 @@ Column {
     readonly property var weekOrder: [0, 1, 2, 3, 4, 5, 6].map(i => (i + I18n.firstDayOfWeek) % 7)
     readonly property var dayNames: weekOrder.map(day => I18n.shortDayName(day))
     readonly property real cellWidth: width / 8
-    readonly property int cellHeight: 32
+    readonly property int cellHeight: Theme.px(32)
 
     // 42 consecutive days from the first day of the week before the first of the month.
     readonly property var days: {
@@ -62,7 +62,7 @@ Column {
     Row {
         Label {
             width: root.cellWidth
-            height: 24
+            height: Theme.px(24)
             horizontalAlignment: Text.AlignHCenter
             text: I18n.t("calendar.week")
             color: Theme.dim
@@ -76,7 +76,7 @@ Column {
                 required property string modelData
                 required property int index
                 width: root.cellWidth
-                height: 24
+                height: Theme.px(24)
                 horizontalAlignment: Text.AlignHCenter
                 text: modelData
                 color: root.weekOrder[index] % 6 === 0 ? Theme.dim : Theme.muted
@@ -127,8 +127,8 @@ Column {
 
                     Rectangle {
                         anchors.centerIn: parent
-                        width: 28
-                        height: 28
+                        width: Theme.px(28)
+                        height: Theme.px(28)
                         radius: width / 2
                         visible: (dayArea.containsMouse || cell.isSelected) && !cell.isToday
                         color: Theme.surface
@@ -138,8 +138,8 @@ Column {
 
                     Rectangle {
                         anchors.centerIn: parent
-                        width: 28
-                        height: 28
+                        width: Theme.px(28)
+                        height: Theme.px(28)
                         radius: width / 2
                         color: cell.isToday ? Theme.accent : "transparent"
                     }
@@ -160,22 +160,22 @@ Column {
                         anchors {
                             horizontalCenter: parent.horizontalCenter
                             bottom: parent.bottom
-                            bottomMargin: 3
+                            bottomMargin: Theme.px(3)
                         }
-                        spacing: 3
+                        spacing: Theme.px(3)
 
                         Rectangle {
                             visible: cell.events.length > 0
-                            width: 4
-                            height: 4
+                            width: Theme.px(4)
+                            height: Theme.px(4)
                             radius: height / 2
                             color: cell.isToday ? Theme.accentText : Theme.accent
                         }
 
                         Rectangle {
                             visible: cell.hasTasks
-                            width: 5
-                            height: 5
+                            width: Theme.px(5)
+                            height: Theme.px(5)
                             radius: height / 2
                             color: "transparent"
                             border.width: 1

@@ -17,7 +17,7 @@ Column {
                 label: I18n.t(`pointer.scroll.${String(speed).replace(".", "_")}`)
             }))
 
-    spacing: 2
+    spacing: Theme.px(2)
 
     SectionTitle {
         text: I18n.t("pointer.speed")
@@ -35,7 +35,7 @@ Column {
     }
 
     SectionTitle {
-        topPadding: 6
+        topPadding: Theme.px(6)
         text: I18n.t("pointer.mouse")
     }
 
@@ -79,11 +79,11 @@ Column {
 
     Column {
         width: parent.width
-        spacing: 2
+        spacing: Theme.px(2)
         visible: Input.touchpadPresent
 
         SectionTitle {
-            topPadding: 6
+            topPadding: Theme.px(6)
             text: I18n.t("touchpad.title")
         }
 

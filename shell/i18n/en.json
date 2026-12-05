@@ -29,7 +29,7 @@
   "accessibility.text.1": "Normal",
   "accessibility.text.1_25": "Large",
   "accessibility.text.1_5": "Larger",
-  "accessibility.textNote": "The shell grows as a whole, text, icons and spacing alike, and restarts to take it; GTK applications get larger text.",
+  "accessibility.textNote": "The shell grows as a whole, text, icons and spacing alike, at once; GTK applications get larger text.",
   "accessibility.zoom": "Magnification",
   "accounts.add": "ADD AN ACCOUNT",
   "accounts.error.https": "Use an https:// address.",

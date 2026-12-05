@@ -17,7 +17,7 @@ Column {
         UserAccount.changePassword(currentPassword.text, newPassword.text);
     }
 
-    spacing: 8
+    spacing: Theme.px(8)
 
     Component.onCompleted: UserAccount.refresh()
     Component.onDestruction: UserAccount.resetPassword()
@@ -36,7 +36,7 @@ Column {
 
     Column {
         width: root.width
-        spacing: 2
+        spacing: Theme.px(2)
 
         EditableTitle {
             width: root.width
@@ -49,14 +49,14 @@ Column {
                 anchors.fill: parent
                 text: Icons.account
                 color: Theme.muted
-                font.pixelSize: 40
+                font.pixelSize: Theme.px(40)
             }
         }
 
         Label {
             width: root.width
             // Under the name, past the icon and the title's own margin.
-            leftPadding: 40 + 8 + 8
+            leftPadding: Theme.px(40) + Theme.px(8) + Theme.px(8)
             text: UserAccount.login
             color: Theme.muted
             font.pixelSize: Theme.fontSizeSmall
@@ -70,7 +70,7 @@ Column {
     }
 
     SectionTitle {
-        topPadding: 6
+        topPadding: Theme.px(6)
         text: I18n.t("user.password")
     }
 
@@ -127,7 +127,7 @@ Column {
     }
 
     Row {
-        spacing: 8
+        spacing: Theme.px(8)
 
         TextButton {
             anchors.verticalCenter: parent.verticalCenter

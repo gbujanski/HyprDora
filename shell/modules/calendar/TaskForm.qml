@@ -104,7 +104,7 @@ Column {
         signal toggled
 
         width: root.width
-        height: 30
+        height: Theme.px(30)
 
         Label {
             anchors.verticalCenter: parent.verticalCenter
@@ -122,7 +122,7 @@ Column {
         }
     }
 
-    spacing: 6
+    spacing: Theme.px(6)
 
     TextField {
         id: title
@@ -141,7 +141,7 @@ Column {
     Row {
         anchors.right: parent.right
         visible: root.hasStart
-        spacing: 8
+        spacing: Theme.px(8)
 
         DateField {
             date: root.startDay
@@ -164,7 +164,7 @@ Column {
     Row {
         anchors.right: parent.right
         visible: root.hasDue
-        spacing: 8
+        spacing: Theme.px(8)
 
         DateField {
             date: root.dueDay
@@ -187,7 +187,7 @@ Column {
 
     Rectangle {
         width: root.width
-        height: Math.max(60, notes.implicitHeight + 16)
+        height: Math.max(Theme.px(60), notes.implicitHeight + Theme.px(16))
         radius: Theme.radius
         color: Theme.surface
         border.width: 1
@@ -197,7 +197,7 @@ Column {
             id: notes
             anchors {
                 fill: parent
-                margins: 8
+                margins: Theme.px(8)
             }
             wrapMode: TextEdit.Wrap
             color: Theme.foreground
@@ -211,7 +211,7 @@ Column {
             anchors {
                 left: parent.left
                 top: parent.top
-                margins: 8
+                margins: Theme.px(8)
             }
             visible: notes.text === "" && !notes.activeFocus
             text: I18n.t("tasks.notes")
@@ -253,8 +253,8 @@ Column {
 
     Row {
         anchors.right: parent.right
-        spacing: 6
-        topPadding: 4
+        spacing: Theme.px(6)
+        topPadding: Theme.px(4)
 
         TextButton {
             text: I18n.t("common.cancel")

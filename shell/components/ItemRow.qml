@@ -27,7 +27,7 @@ Rectangle {
 
     signal clicked
 
-    implicitHeight: Math.max(subtitle !== "" ? 44 : 34, texts.implicitHeight + 12)
+    implicitHeight: Math.max(subtitle !== "" ? Theme.px(44) : Theme.px(34), texts.implicitHeight + Theme.px(12))
     radius: Theme.radius
     color: highlighted || (interactive && area.containsMouse) ? Theme.surface : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0)
 
@@ -50,7 +50,7 @@ Rectangle {
         id: rowIcon
         anchors {
             left: parent.left
-            leftMargin: 10 + root.indent
+            leftMargin: Theme.px(10) + root.indent
             verticalCenter: parent.verticalCenter
         }
         visible: root.icon !== "" && root.image === ""
@@ -62,11 +62,11 @@ Rectangle {
         id: rowImage
         anchors {
             left: parent.left
-            leftMargin: 10 + root.indent
+            leftMargin: Theme.px(10) + root.indent
             verticalCenter: parent.verticalCenter
         }
         visible: root.image !== ""
-        implicitSize: 22
+        implicitSize: Theme.px(22)
         source: visible ? Quickshell.iconPath(root.image, "application-x-executable") : ""
     }
 
@@ -75,8 +75,8 @@ Rectangle {
         anchors {
             left: rowImage.visible ? rowImage.right : rowIcon.visible ? rowIcon.right : parent.left
             right: actions.left
-            leftMargin: rowImage.visible || rowIcon.visible ? 10 : 10 + root.indent
-            rightMargin: 6
+            leftMargin: rowImage.visible || rowIcon.visible ? Theme.px(10) : Theme.px(10) + root.indent
+            rightMargin: Theme.px(6)
             verticalCenter: parent.verticalCenter
         }
 
@@ -106,9 +106,9 @@ Rectangle {
         id: actions
         anchors {
             right: parent.right
-            rightMargin: 4
+            rightMargin: Theme.px(4)
             verticalCenter: parent.verticalCenter
         }
-        spacing: 2
+        spacing: Theme.px(2)
     }
 }

@@ -25,7 +25,7 @@ Row {
         return result.sort((a, b) => a - b);
     }
 
-    spacing: 2
+    spacing: Theme.px(2)
 
     Repeater {
         model: root.ids
@@ -41,8 +41,8 @@ Row {
             readonly property bool urgent: workspace?.urgent ?? false
 
             anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: 26
-            implicitHeight: Theme.barHeight - 8
+            implicitWidth: Theme.px(26)
+            implicitHeight: Theme.barHeight - Theme.px(8)
             radius: Theme.radius
             color: urgent ? Theme.warning : current ? Theme.accent : area.containsMouse ? Theme.surface : "transparent"
 

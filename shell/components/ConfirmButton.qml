@@ -12,8 +12,8 @@ Rectangle {
 
     signal clicked
 
-    implicitWidth: label.implicitWidth + 28
-    implicitHeight: 34
+    implicitWidth: label.implicitWidth + Theme.px(28)
+    implicitHeight: Theme.px(34)
     radius: Theme.radius
     color: !selected ? Theme.surfaceHover : danger ? Theme.error : Theme.foreground
 

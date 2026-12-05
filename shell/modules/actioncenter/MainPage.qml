@@ -8,14 +8,14 @@ import qs.modules.audio
 // Quick settings: toggles, sliders and shortcuts. Notifications and the media player have their own panels
 // next to the clock, and display settings live in the settings menu.
 Column {
-    spacing: 6
+    spacing: Theme.px(6)
 
     Grid {
         id: tiles
 
         width: parent.width
         columns: 2
-        spacing: 6
+        spacing: Theme.px(6)
 
         readonly property real tileWidth: (width - spacing) / 2
 
@@ -110,7 +110,7 @@ Column {
 
     Item {
         width: parent.width
-        height: 2
+        height: Theme.px(2)
     }
 
     SoundControls {
@@ -160,7 +160,7 @@ Column {
 
     Item {
         width: parent.width
-        height: 4
+        height: Theme.px(4)
     }
 
     SystemCard {
@@ -169,7 +169,7 @@ Column {
 
     Item {
         width: parent.width
-        height: 30
+        height: Theme.px(30)
 
         Row {
             id: leftButtons
@@ -177,7 +177,7 @@ Column {
                 left: parent.left
                 verticalCenter: parent.verticalCenter
             }
-            spacing: 2
+            spacing: Theme.px(2)
 
             IconButton {
                 icon: Icons.camera
@@ -202,22 +202,22 @@ Column {
             id: userButton
             anchors {
                 right: rightButtons.left
-                rightMargin: 2
+                rightMargin: Theme.px(2)
                 verticalCenter: parent.verticalCenter
             }
-            width: Math.min(userIcon.implicitWidth + 6 + userName.implicitWidth + 16, Math.max(0, rightButtons.x - leftButtons.width - 8))
-            height: 30
+            width: Math.min(userIcon.implicitWidth + Theme.px(6) + userName.implicitWidth + Theme.px(16), Math.max(0, rightButtons.x - leftButtons.width - Theme.px(8)))
+            height: Theme.px(30)
             radius: Theme.radius
-            visible: width > 40
+            visible: width > Theme.px(40)
             color: userArea.containsMouse ? Theme.surfaceHover : "transparent"
 
             Row {
                 anchors {
                     left: parent.left
-                    leftMargin: 8
+                    leftMargin: Theme.px(8)
                     verticalCenter: parent.verticalCenter
                 }
-                spacing: 6
+                spacing: Theme.px(6)
 
                 Icon {
                     id: userIcon
@@ -229,7 +229,7 @@ Column {
                 Label {
                     id: userName
                     anchors.verticalCenter: parent.verticalCenter
-                    width: userButton.width - 16 - userIcon.implicitWidth - 6
+                    width: userButton.width - Theme.px(16) - userIcon.implicitWidth - Theme.px(6)
                     text: UserAccount.name
                     color: Theme.muted
                     elide: Text.ElideRight
@@ -251,7 +251,7 @@ Column {
                 right: parent.right
                 verticalCenter: parent.verticalCenter
             }
-            spacing: 2
+            spacing: Theme.px(2)
 
             IconButton {
                 icon: Icons.lock

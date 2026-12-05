@@ -56,48 +56,60 @@ Singleton {
     readonly property color error: palette.error
     readonly property color captureDim: "#80000000"
 
+    // Every size in the shell goes through this scale, the text size chosen under Accessibility, so a new
+    // one applies at once. A hairline of 1 stays 1.
+    readonly property real scale: Settings.textScale
+
+    /**
+     * A size in pixels at the normal text size, at the chosen one.
+     * @param {real} size  pixels at the normal text size
+     */
+    function px(size: real): int {
+        return Math.round(size * scale);
+    }
+
     // Fonts
     readonly property string fontFamily: "Adwaita Sans"
     readonly property string iconFamily: "JetBrainsMono Nerd Font Propo"
-    readonly property int fontSize: 13
-    readonly property int fontSizeSmall: 11
-    readonly property int fontSizeTitle: 15
+    readonly property int fontSize: px(13)
+    readonly property int fontSizeSmall: px(11)
+    readonly property int fontSizeTitle: px(15)
     // Week numbers and day names in the calendar.
-    readonly property int fontSizeTiny: 10
+    readonly property int fontSizeTiny: px(10)
     // The launcher's search field and the calendar's date.
-    readonly property int fontSizeLarge: 18
+    readonly property int fontSizeLarge: px(18)
     // A code to compare, such as when pairing Bluetooth.
-    readonly property int fontSizeHuge: 24
+    readonly property int fontSizeHuge: px(24)
     // The temperature in the weather.
-    readonly property int fontSizeDisplay: 28
-    readonly property int iconSize: 16
+    readonly property int fontSizeDisplay: px(28)
+    readonly property int iconSize: px(16)
     // Beside text in a row: arrows, a lock, repetition.
-    readonly property int iconSizeSmall: 14
+    readonly property int iconSizeSmall: px(14)
     // A tile's, a list row's or the indicator's icon.
-    readonly property int iconSizeLarge: 20
+    readonly property int iconSizeLarge: px(20)
     // In place of an application's image, when there is none.
-    readonly property int iconSizeImage: 22
+    readonly property int iconSizeImage: px(22)
     // In place of a cover.
-    readonly property int iconSizeCover: 28
+    readonly property int iconSizeCover: px(28)
     // The large icon at the head of a panel, such as the battery's or the weather's.
-    readonly property int iconSizeHero: 34
+    readonly property int iconSizeHero: px(34)
 
     // Sizes
-    readonly property int barHeight: 30
-    readonly property int spacing: 4
-    readonly property int radius: 6
+    readonly property int barHeight: px(30)
+    readonly property int spacing: px(4)
+    readonly property int radius: px(6)
     // Scroll bars, marks and handles.
-    readonly property int radiusTiny: 2
+    readonly property int radiusTiny: px(2)
     // The screens in the display layout.
-    readonly property int radiusSmall: 4
+    readonly property int radiusSmall: px(4)
 
     // Animations; none when turned off under Appearance. A spinner keeps turning, as it shows work under way.
     readonly property int animFast: Settings.shellAnimations ? 120 : 0
     readonly property int animPanel: Settings.shellAnimations ? 160 : 0
 
     // Panels
-    readonly property int panelWidth: 380
-    readonly property int panelMargin: 6
-    readonly property int panelPadding: 14
-    readonly property int panelRadius: 12
+    readonly property int panelWidth: px(380)
+    readonly property int panelMargin: px(6)
+    readonly property int panelPadding: px(14)
+    readonly property int panelRadius: px(12)
 }

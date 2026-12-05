@@ -53,7 +53,7 @@ Column {
         return rates.length > 0 ? rates[0] : monitor.refresh;
     }
 
-    spacing: 12
+    spacing: Theme.px(12)
 
     Component.onCompleted: Displays.refresh()
     Component.onDestruction: if (!Displays.pending)
@@ -66,7 +66,7 @@ Column {
 
     Column {
         width: parent.width
-        spacing: 6
+        spacing: Theme.px(6)
         visible: page.multiple
 
         SectionTitle {
@@ -76,7 +76,7 @@ Column {
         Grid {
             width: parent.width
             columns: 2
-            spacing: 6
+            spacing: Theme.px(6)
 
             Repeater {
                 model: [
@@ -111,7 +111,7 @@ Column {
 
     Column {
         width: parent.width
-        spacing: 6
+        spacing: Theme.px(6)
         visible: page.multiple && Displays.activeDraft.length > 0
 
         SectionTitle {
@@ -125,7 +125,7 @@ Column {
 
     Column {
         width: parent.width
-        spacing: 2
+        spacing: Theme.px(2)
         visible: page.multiple
 
         SectionTitle {
@@ -147,7 +147,7 @@ Column {
 
     Column {
         width: parent.width
-        spacing: 4
+        spacing: Theme.px(4)
         visible: page.monitor !== null
 
         SectionTitle {
@@ -158,12 +158,12 @@ Column {
 
         Item {
             width: parent.width
-            height: 34
+            height: Theme.px(34)
 
             Label {
                 anchors {
                     left: parent.left
-                    leftMargin: 8
+                    leftMargin: Theme.px(8)
                     verticalCenter: parent.verticalCenter
                 }
                 text: page.monitor?.mirrorOf ? I18n.t("displays.mirrorOf", {
@@ -175,7 +175,7 @@ Column {
             Switch {
                 anchors {
                     right: parent.right
-                    rightMargin: 6
+                    rightMargin: Theme.px(6)
                     verticalCenter: parent.verticalCenter
                 }
                 checked: page.monitor?.enabled ?? false
@@ -208,13 +208,13 @@ Column {
 
         Item {
             width: parent.width
-            height: 34
+            height: Theme.px(34)
             visible: page.monitor?.enabled ?? false
 
             Label {
                 anchors {
                     left: parent.left
-                    leftMargin: 8
+                    leftMargin: Theme.px(8)
                     verticalCenter: parent.verticalCenter
                 }
                 text: I18n.t("displays.scale")
@@ -226,8 +226,8 @@ Column {
                     right: parent.right
                     verticalCenter: parent.verticalCenter
                 }
-                width: 230
-                implicitHeight: 30
+                width: Theme.px(230)
+                implicitHeight: Theme.px(30)
                 currentValue: page.monitor?.scale
                 options: [1, 1.25, 1.5, 2].map(s => ({
                             value: s,
@@ -240,7 +240,7 @@ Column {
 
     Row {
         anchors.right: parent.right
-        spacing: 6
+        spacing: Theme.px(6)
         visible: Displays.dirty && !Displays.pending
 
         TextButton {

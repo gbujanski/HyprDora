@@ -29,7 +29,7 @@
   "accessibility.text.1": "Zwykły",
   "accessibility.text.1_25": "Duży",
   "accessibility.text.1_5": "Większy",
-  "accessibility.textNote": "Shell powiększa się w całości, tekst, ikony i odstępy razem, i uruchamia się ponownie, żeby to przyjąć; aplikacje GTK dostają większy tekst.",
+  "accessibility.textNote": "Shell powiększa się w całości, tekst, ikony i odstępy razem, od razu; aplikacje GTK dostają większy tekst.",
   "accessibility.zoom": "Powiększenie",
   "accounts.add": "DODAJ KONTO",
   "accounts.error.https": "Podaj adres https://.",

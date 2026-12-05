@@ -8,11 +8,11 @@ import qs.services
 Column {
     id: root
 
-    spacing: 4
+    spacing: Theme.px(4)
 
     Label {
         width: root.width
-        bottomPadding: 4
+        bottomPadding: Theme.px(4)
         text: I18n.t("appWorkspaces.note")
         color: Theme.muted
         font.pixelSize: Theme.fontSizeSmall
@@ -81,7 +81,7 @@ Column {
             content: Component {
                 Grid {
                     columns: 5
-                    spacing: 4
+                    spacing: Theme.px(4)
 
                     Repeater {
                         model: 10
@@ -92,8 +92,8 @@ Column {
                             required property int index
                             readonly property bool current: index + 1 === choice.workspace
 
-                            width: 36
-                            height: 32
+                            width: Theme.px(36)
+                            height: Theme.px(32)
                             radius: Theme.radius
                             color: current ? Theme.accent : area.containsMouse ? Theme.surfaceHover : Theme.surface
 

@@ -15,7 +15,7 @@ Column {
     // A command being added: its name and command typed, before its keys are recorded.
     property bool addingCommand: false
 
-    spacing: 2
+    spacing: Theme.px(2)
     Component.onCompleted: Shortcuts.refresh()
     // A closed panel forgets what was refused.
     Component.onDestruction: {
@@ -45,8 +45,8 @@ Column {
         signal clicked
 
         anchors.verticalCenter: parent.verticalCenter
-        implicitWidth: chipLabel.implicitWidth + 16
-        implicitHeight: 24
+        implicitWidth: chipLabel.implicitWidth + Theme.px(16)
+        implicitHeight: Theme.px(24)
         radius: Theme.radius
         color: !editable ? "transparent" : chipArea.containsMouse || recording ? Theme.surfaceHover : Theme.surface
         border.width: recording ? 1 : 0
@@ -102,8 +102,8 @@ Column {
 
     Label {
         width: root.width
-        leftPadding: 4
-        bottomPadding: 4
+        leftPadding: Theme.px(4)
+        bottomPadding: Theme.px(4)
         text: I18n.t("shortcuts.note")
         color: Theme.muted
         font.pixelSize: Theme.fontSizeSmall
@@ -117,12 +117,12 @@ Column {
 
     Item {
         width: root.width
-        height: 6
+        height: Theme.px(6)
         visible: Shortcuts.error !== ""
     }
 
     SectionTitle {
-        leftPadding: 4
+        leftPadding: Theme.px(4)
         text: I18n.t("shortcuts.group.Custom")
     }
 
@@ -178,7 +178,7 @@ Column {
     Column {
         width: root.width
         visible: root.addingCommand
-        spacing: 4
+        spacing: Theme.px(4)
 
         TextField {
             id: commandName
@@ -198,7 +198,7 @@ Column {
 
         Row {
             anchors.right: parent.right
-            spacing: 6
+            spacing: Theme.px(6)
 
             TextButton {
                 text: I18n.t("common.cancel")
@@ -225,8 +225,8 @@ Column {
 
     Row {
         anchors.right: parent.right
-        topPadding: 4
-        spacing: 6
+        topPadding: Theme.px(4)
+        spacing: Theme.px(6)
         visible: !root.addingCommand && !apps.open
 
         TextButton {
@@ -266,8 +266,8 @@ Column {
             spacing: 0
 
             SectionTitle {
-                leftPadding: 4
-                topPadding: 8
+                leftPadding: Theme.px(4)
+                topPadding: Theme.px(8)
                 text: group.modelData.title
             }
 
@@ -281,14 +281,14 @@ Column {
                     readonly property var changed: modelData.combos.filter(c => Settings.shortcutChanges[c.origin] !== undefined)
 
                     width: root.width
-                    height: 30
+                    height: Theme.px(30)
 
                     Label {
                         anchors {
                             left: parent.left
                             right: combos.left
-                            leftMargin: 4
-                            rightMargin: 8
+                            leftMargin: Theme.px(4)
+                            rightMargin: Theme.px(8)
                             verticalCenter: parent.verticalCenter
                         }
                         text: shortcut.modelData.description
@@ -299,11 +299,11 @@ Column {
                         id: combos
                         anchors {
                             right: parent.right
-                            rightMargin: 4
+                            rightMargin: Theme.px(4)
                             verticalCenter: parent.verticalCenter
                         }
                         height: parent.height
-                        spacing: 4
+                        spacing: Theme.px(4)
 
                         IconButton {
                             anchors.verticalCenter: parent.verticalCenter
@@ -338,8 +338,8 @@ Column {
     }
 
     SectionTitle {
-        leftPadding: 4
-        topPadding: 8
+        leftPadding: Theme.px(4)
+        topPadding: Theme.px(8)
         text: I18n.t("shortcuts.gestures")
     }
 
@@ -350,14 +350,14 @@ Column {
             required property var modelData
 
             width: root.width
-            height: 28
+            height: Theme.px(28)
 
             Label {
                 anchors {
                     left: parent.left
                     right: gestureKeys.left
-                    leftMargin: 4
-                    rightMargin: 8
+                    leftMargin: Theme.px(4)
+                    rightMargin: Theme.px(8)
                     verticalCenter: parent.verticalCenter
                 }
                 text: parent.modelData.description
@@ -368,7 +368,7 @@ Column {
                 id: gestureKeys
                 anchors {
                     right: parent.right
-                    rightMargin: 4
+                    rightMargin: Theme.px(4)
                     verticalCenter: parent.verticalCenter
                 }
                 text: parent.modelData.keys

@@ -21,7 +21,7 @@ Rectangle {
     signal finished
     signal escaped
 
-    implicitHeight: 30
+    implicitHeight: Theme.px(30)
     radius: Theme.radius
     color: Theme.surface
     border.width: 1
@@ -34,7 +34,7 @@ Rectangle {
             right: arrows.left
             top: parent.top
             bottom: parent.bottom
-            leftMargin: 6
+            leftMargin: Theme.px(6)
         }
         horizontalAlignment: TextInput.AlignHCenter
         verticalAlignment: TextInput.AlignVCenter
@@ -72,7 +72,7 @@ Rectangle {
         id: arrows
         anchors {
             right: parent.right
-            rightMargin: 2
+            rightMargin: Theme.px(2)
             verticalCenter: parent.verticalCenter
         }
 

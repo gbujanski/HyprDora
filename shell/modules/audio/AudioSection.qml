@@ -31,7 +31,7 @@ Expandable {
 
     Column {
         width: root.contentWidth
-        spacing: 2
+        spacing: Theme.px(2)
 
         Repeater {
             model: ScriptModel {
@@ -48,8 +48,8 @@ Expandable {
         }
 
         SectionTitle {
-            topPadding: 8
-            leftPadding: 4
+            topPadding: Theme.px(8)
+            leftPadding: Theme.px(4)
             text: I18n.t("section.applications")
         }
 

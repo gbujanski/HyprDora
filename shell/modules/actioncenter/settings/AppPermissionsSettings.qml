@@ -59,7 +59,7 @@ Column {
         return known ? I18n.t(`appPermissions.folder.${known}`) + path.slice(known.length) : path;
     }
 
-    spacing: 2
+    spacing: Theme.px(2)
 
     // Open choices belong to the application as it was: another one, or a change in the store, closes them.
     onAppChanged: {
@@ -77,7 +77,7 @@ Column {
     Label {
         width: root.width
         visible: !root.app
-        bottomPadding: 4
+        bottomPadding: Theme.px(4)
         text: I18n.t("appPermissions.note")
         color: Theme.muted
         font.pixelSize: Theme.fontSizeSmall
@@ -113,7 +113,7 @@ Column {
     Row {
         visible: root.app !== null
         width: root.width
-        spacing: 4
+        spacing: Theme.px(4)
 
         IconButton {
             anchors.verticalCenter: parent.verticalCenter
@@ -133,10 +133,10 @@ Column {
     Column {
         visible: root.app !== null
         width: root.width
-        spacing: 2
+        spacing: Theme.px(2)
 
         SectionTitle {
-            topPadding: 8
+            topPadding: Theme.px(8)
             text: I18n.t("appPermissions.asked")
         }
 
@@ -154,8 +154,8 @@ Column {
         Label {
             width: root.width
             visible: root.details?.devices?.on ?? false
-            leftPadding: 8
-            bottomPadding: 4
+            leftPadding: Theme.px(8)
+            bottomPadding: Theme.px(4)
             text: I18n.t("appPermissions.cameraDirect")
             color: Theme.muted
             font.pixelSize: Theme.fontSizeSmall
@@ -199,7 +199,7 @@ Column {
         }
 
         SectionTitle {
-            topPadding: 10
+            topPadding: Theme.px(10)
             visible: root.details !== null && (root.details.sound !== null || root.details.devices !== null || root.details.files.length > 0)
             text: I18n.t("appPermissions.granted")
         }
@@ -239,7 +239,7 @@ Column {
         Label {
             width: root.width
             visible: root.details !== null && (root.details.sound !== null || root.details.devices !== null || root.details.files.length > 0)
-            topPadding: 4
+            topPadding: Theme.px(4)
             text: I18n.t("appPermissions.grantedNote")
             color: Theme.muted
             font.pixelSize: Theme.fontSizeSmall

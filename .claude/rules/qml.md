@@ -16,7 +16,7 @@ paths:
 | download on a schedule | `ScheduledTask` |
 | read or save a setting | `Settings.<key>`, `Settings.set`, `Settings.setIn`; a new key gets its default in `config/Settings.qml` |
 | a translated text | `I18n.t("key", { … })`; the key in every `i18n/*.json`, in alphabetical order |
-| a colour, a size, a spacing | `Theme`; an icon from `Icons` |
+| a colour, a size, a spacing | `Theme`, and `Theme.px(n)` for a size of its own (`make lint` refuses a bare number); an icon from `Icons` |
 | a row of a list, a choice, a field | `components/`: `ItemRow`, `ListRow`, `Dropdown`, `SegmentedControl`, `Switch`, `SliderRow`, `TextField`, `AppPicker`, `DeleteButton`, `ConfirmButton`, `ErrorBanner`, `EmptyState`, `SectionTitle` |
 | a panel at the bar | `BarPanel`, opened through `Panels` |
 

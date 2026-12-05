@@ -11,7 +11,7 @@ Column {
     id: root
 
     // Three pictures to a row, in the screen's usual shape.
-    readonly property real tileWidth: (width - 2 * 6) / 3
+    readonly property real tileWidth: (width - 2 * Theme.px(6)) / 3
 
     component WallpaperTile: ClippingRectangle {
         id: tile
@@ -27,7 +27,7 @@ Column {
         Image {
             anchors.fill: parent
             source: tile.path !== "" ? `file://${tile.path}` : ""
-            sourceSize.width: 240
+            sourceSize.width: Theme.px(240)
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
         }
@@ -79,7 +79,7 @@ Column {
         }
     }
 
-    spacing: 2
+    spacing: Theme.px(2)
 
     SectionTitle {
         text: I18n.t("appearance.theme")
@@ -99,7 +99,7 @@ Column {
     }
 
     SectionTitle {
-        topPadding: 8
+        topPadding: Theme.px(8)
         text: I18n.t("appearance.icons")
     }
 
@@ -117,7 +117,7 @@ Column {
     }
 
     SectionTitle {
-        topPadding: 8
+        topPadding: Theme.px(8)
         text: I18n.t("appearance.animations")
     }
 
@@ -132,7 +132,7 @@ Column {
     }
 
     SectionTitle {
-        topPadding: 8
+        topPadding: Theme.px(8)
         text: I18n.t("appearance.wallpaper")
     }
 
@@ -145,7 +145,7 @@ Column {
 
     Flow {
         width: parent.width
-        spacing: 6
+        spacing: Theme.px(6)
 
         Repeater {
             model: wallpapers

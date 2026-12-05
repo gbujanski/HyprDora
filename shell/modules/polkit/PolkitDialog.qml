@@ -74,7 +74,7 @@ Scope {
 
                 Rectangle {
                     anchors.centerIn: parent
-                    width: Math.min(440, parent.width - 2 * Theme.panelMargin)
+                    width: Math.min(Theme.px(440), parent.width - 2 * Theme.panelMargin)
                     height: content.implicitHeight + 2 * Theme.panelPadding
                     radius: Theme.panelRadius
                     color: Theme.background
@@ -88,7 +88,7 @@ Scope {
                             fill: parent
                             margins: Theme.panelPadding
                         }
-                        spacing: 10
+                        spacing: Theme.px(10)
 
                         Title {
                             text: I18n.t("polkit.title")
@@ -133,7 +133,7 @@ Scope {
 
                         Row {
                             anchors.right: parent.right
-                            spacing: 6
+                            spacing: Theme.px(6)
 
                             TextButton {
                                 text: I18n.t("common.cancel")

@@ -11,7 +11,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - A search in the settings
 - The user in the settings: the full name, shown in the action center, and the password, which the keyring follows
 - Recently used files in the launcher
-- Accessibility: a magnifier, the text size and the pointer size
+- Accessibility: a magnifier, the text size, which the shell takes at once, and the pointer size
 - The touchpad off while a mouse is plugged in, and the touchpad key
 - More mouse, touchpad and keyboard settings; notifications per application; date and time settings with a 12-hour clock; sound balance and volume above 100%
 - A saved Wi-Fi network shared with a phone as a QR code, with its password under it

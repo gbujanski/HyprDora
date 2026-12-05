@@ -181,7 +181,7 @@ Row {
         Row {
             anchors.verticalCenter: parent.verticalCenter
             visible: Power.hasBattery
-            spacing: 5
+            spacing: Theme.px(5)
 
             readonly property color batteryColor: root.opened("battery") ? Theme.accent : !UPower.onBattery ? Theme.foreground : Power.level <= Settings.batteryCritical ? Theme.error : Power.level <= Settings.batteryLow ? Theme.warning : Theme.foreground
 

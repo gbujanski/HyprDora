@@ -38,21 +38,21 @@ Scope {
                 id: column
 
                 anchors.centerIn: parent
-                width: Math.min(420, parent.width - 64)
-                spacing: 14
+                width: Math.min(Theme.px(420), parent.width - Theme.px(64))
+                spacing: Theme.px(14)
                 visible: surface.screen === root.mainScreen || root.mainScreen === null
 
                 // Turns while anything is under way, so a long wait for the next package does not look frozen.
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 12
+                    spacing: Theme.px(12)
 
                     Spinner {
                         id: busy
 
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 18
-                        height: 18
+                        width: Theme.px(18)
+                        height: Theme.px(18)
                         color: Theme.accent
                         running: root.phase !== "failed"
                     }
@@ -61,7 +61,7 @@ Scope {
                         width: Math.min(implicitWidth, column.width - (busy.visible ? busy.width + parent.spacing : 0))
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.Wrap
-                        font.pixelSize: Theme.fontSizeTitle + 6
+                        font.pixelSize: Theme.fontSizeTitle + Theme.px(6)
                         font.weight: Font.DemiBold
                         text: {
                             switch (root.phase) {
@@ -80,7 +80,7 @@ Scope {
 
                 Meter {
                     width: parent.width
-                    implicitHeight: 6
+                    implicitHeight: Theme.px(6)
                     visible: root.phase !== "failed"
                     fillColor: Theme.accent
                     value: {
@@ -120,12 +120,12 @@ Scope {
 
                 Item {
                     width: 1
-                    height: 10
+                    height: Theme.px(10)
                 }
 
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 8
+                    spacing: Theme.px(8)
                     visible: root.phase === "failed"
 
                     TextButton {

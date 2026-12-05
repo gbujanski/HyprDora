@@ -13,12 +13,12 @@ Column {
     property string boxTitle: ""
     property alias header: headerSlot.data
     default property alias content: contentColumn.data
-    readonly property int inset: 6
+    readonly property int inset: Theme.px(6)
     readonly property real contentWidth: width - 2 * inset
 
-    spacing: 4
+    spacing: Theme.px(4)
     // Room before whatever follows the box.
-    bottomPadding: expanded ? 4 : 0
+    bottomPadding: expanded ? Theme.px(4) : 0
 
     Item {
         id: headerSlot
@@ -30,7 +30,7 @@ Column {
         width: root.width
         height: boxColumn.implicitHeight + 2 * root.inset
         visible: root.expanded
-        radius: Theme.radius + 2
+        radius: Theme.radius + Theme.px(2)
         color: Theme.surfaceLow
 
         Column {
@@ -39,19 +39,19 @@ Column {
             x: root.inset
             y: root.inset
             width: root.contentWidth
-            spacing: 2
+            spacing: Theme.px(2)
 
             SectionTitle {
                 visible: root.boxTitle !== ""
-                leftPadding: 4
-                bottomPadding: 2
+                leftPadding: Theme.px(4)
+                bottomPadding: Theme.px(2)
                 text: root.boxTitle
             }
 
             Column {
                 id: contentColumn
                 width: parent.width
-                spacing: 2
+                spacing: Theme.px(2)
             }
         }
     }

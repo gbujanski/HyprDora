@@ -11,7 +11,7 @@ BarPanel {
     id: frame
 
     // The two columns, and the line between them with its margins.
-    readonly property int columnWidth: 320 - 2 * Theme.panelPadding
+    readonly property int columnWidth: Theme.px(320) - 2 * Theme.panelPadding
     readonly property int columnGap: 2 * Theme.panelPadding + 1
 
     name: "calendar"
@@ -121,7 +121,7 @@ BarPanel {
                 Column {
                     id: leftColumn
                     width: panel.columnWidth
-                    spacing: 10
+                    spacing: Theme.px(10)
 
                     Column {
                         id: dateHeader
@@ -143,11 +143,11 @@ BarPanel {
                     Item {
                         id: monthHeader
                         width: parent.width
-                        height: 30
+                        height: Theme.px(30)
 
                         Label {
                             anchors.verticalCenter: parent.verticalCenter
-                            leftPadding: 4
+                            leftPadding: Theme.px(4)
                             text: `${I18n.monthName(panel.month)} ${panel.year}`
                             font.weight: Font.Medium
                         }
@@ -157,12 +157,12 @@ BarPanel {
                                 right: parent.right
                                 verticalCenter: parent.verticalCenter
                             }
-                            spacing: 2
+                            spacing: Theme.px(2)
 
                             TextButton {
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: !panel.isCurrentMonth
-                                implicitHeight: 26
+                                implicitHeight: Theme.px(26)
                                 text: I18n.t("calendar.today")
                                 onClicked: panel.showToday()
                             }
@@ -219,7 +219,7 @@ BarPanel {
                     readonly property real tabHeight: tabs.height + spacing
 
                     width: panel.columnWidth
-                    spacing: 10
+                    spacing: Theme.px(10)
 
                     SegmentedControl {
                         id: tabs
@@ -248,7 +248,7 @@ BarPanel {
                         visible: Panels.calendarTab === "day"
                         day: grid.selectedDay
                         today: clock.date
-                        maxListHeight: Math.max(80, leftColumn.height - rightColumn.tabHeight - chromeHeight - spacing)
+                        maxListHeight: Math.max(Theme.px(80), leftColumn.height - rightColumn.tabHeight - chromeHeight - spacing)
                     }
 
                     // Made only while shown, so a note left open saves, and a shown secret is forgotten.
@@ -258,7 +258,7 @@ BarPanel {
                         visible: active
 
                         sourceComponent: TasksView {
-                            maxHeight: Math.max(200, leftColumn.height - rightColumn.tabHeight)
+                            maxHeight: Math.max(Theme.px(200), leftColumn.height - rightColumn.tabHeight)
                         }
                     }
 
@@ -268,7 +268,7 @@ BarPanel {
                         visible: active
 
                         sourceComponent: NotesView {
-                            maxHeight: Math.max(200, leftColumn.height - rightColumn.tabHeight)
+                            maxHeight: Math.max(Theme.px(200), leftColumn.height - rightColumn.tabHeight)
                         }
                     }
                 }
@@ -300,14 +300,14 @@ BarPanel {
                 }
 
                 visible: event !== null && frame.shown
-                width: 260
+                width: Theme.px(260)
                 height: questionContent.implicitHeight + 2 * Theme.panelPadding
                 // On a narrow screen with room on neither side, it stays on the screen over the panel's edge.
                 x: {
                     if (!frame.panel || !frame.window)
                         return 0;
-                    const left = frame.panel.x - width - 8;
-                    const right = frame.panel.x + frame.panel.width + 8;
+                    const left = frame.panel.x - width - Theme.px(8);
+                    const right = frame.panel.x + frame.panel.width + Theme.px(8);
                     if (right + width <= frame.window.width - Theme.panelMargin)
                         return right;
                     return Math.max(Theme.panelMargin, Math.min(left, frame.window.width - width - Theme.panelMargin));
@@ -333,7 +333,7 @@ BarPanel {
                         top: parent.top
                         margins: Theme.panelPadding
                     }
-                    spacing: 8
+                    spacing: Theme.px(8)
 
                     Label {
                         width: parent.width

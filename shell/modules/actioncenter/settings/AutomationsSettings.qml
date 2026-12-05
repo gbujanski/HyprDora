@@ -13,7 +13,7 @@ Column {
 
     readonly property var dayKeys: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
-    spacing: 4
+    spacing: Theme.px(4)
 
     Component.onCompleted: Automations.refreshNetworks()
 
@@ -26,14 +26,14 @@ Column {
         readonly property bool on: Automations.rule(name).enabled
 
         width: root.width
-        height: 34
+        height: Theme.px(34)
 
         Label {
             anchors {
                 left: parent.left
                 right: toggleSwitch.left
-                leftMargin: 8
-                rightMargin: 8
+                leftMargin: Theme.px(8)
+                rightMargin: Theme.px(8)
                 verticalCenter: parent.verticalCenter
             }
             text: toggle.title
@@ -44,7 +44,7 @@ Column {
             id: toggleSwitch
             anchors {
                 right: parent.right
-                rightMargin: 6
+                rightMargin: Theme.px(6)
                 verticalCenter: parent.verticalCenter
             }
             checked: toggle.on
@@ -62,7 +62,7 @@ Column {
         property string name
         property string key
 
-        spacing: 6
+        spacing: Theme.px(6)
 
         Label {
             anchors.verticalCenter: parent.verticalCenter
@@ -88,12 +88,12 @@ Column {
         readonly property var days: Automations.rule(name).days ?? []
 
         width: root.width
-        leftPadding: 8
-        bottomPadding: 6
-        spacing: 4
+        leftPadding: Theme.px(8)
+        bottomPadding: Theme.px(6)
+        spacing: Theme.px(4)
 
         Row {
-            spacing: 14
+            spacing: Theme.px(14)
 
             ScheduleTime {
                 label: I18n.t("automations.from")
@@ -109,7 +109,7 @@ Column {
         }
 
         Row {
-            spacing: 4
+            spacing: Theme.px(4)
 
             Repeater {
                 model: 7
@@ -121,8 +121,8 @@ Column {
                     readonly property int number: index + 1
                     readonly property bool chosen: schedule.days.includes(number)
 
-                    width: 36
-                    height: 26
+                    width: Theme.px(36)
+                    height: Theme.px(26)
                     radius: Theme.radius
                     color: chosen ? Theme.accent : dayArea.containsMouse ? Theme.surfaceHover : Theme.surface
 
@@ -204,13 +204,13 @@ Column {
         Column {
             width: parent.width
             visible: vpnRule.r.enabled
-            leftPadding: 8
-            bottomPadding: 6
-            spacing: 2
+            leftPadding: Theme.px(8)
+            bottomPadding: Theme.px(6)
+            spacing: Theme.px(2)
 
             // The VPN to connect; with more than one, hovering opens the choice.
             ChoiceRow {
-                width: parent.width - 8
+                width: parent.width - Theme.px(8)
                 compact: true
                 menu: root.menu
                 title: I18n.t("automations.vpnConnection")
@@ -226,9 +226,9 @@ Column {
             }
 
             Label {
-                leftPadding: 6
-                topPadding: 4
-                bottomPadding: 2
+                leftPadding: Theme.px(6)
+                topPadding: Theme.px(4)
+                bottomPadding: Theme.px(2)
                 text: I18n.t("automations.vpnOffNetworks")
                 color: Theme.muted
                 font.pixelSize: Theme.fontSizeSmall
@@ -241,7 +241,7 @@ Column {
                     required property var modelData
                     readonly property var chosen: vpnRule.r.offNetworks ?? []
 
-                    width: vpnRule.width - 8
+                    width: vpnRule.width - Theme.px(8)
                     text: modelData.name
                     selected: chosen.includes(modelData.ssid)
                     onClicked: Automations.update("vpn", {

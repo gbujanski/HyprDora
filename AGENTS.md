@@ -13,7 +13,7 @@ Read `docs/development.md` before changing anything; its code conventions apply 
 
 ## Commands
 
-- `make lint`: `qmllint`, `qmlformat`, `shellcheck`, `ruff`, `stylua`, quoting and the translations, about 17 s. It passes before every commit; CI runs the same. `make lint-changed` checks only the changed files, for while working.
+- `make lint`: `qmllint`, `qmlformat`, `shellcheck`, `ruff`, `stylua`, quoting, sizes and the translations, about 17 s. It passes before every commit; CI runs the same. `make lint-changed` checks only the changed files, for while working.
 - `Hyprland --verify-config --config hypr/init.lua`: errors in the Lua config.
 - `tools/nested-test.sh NAME BODY`: runs a test file against the repository's shell in a nested Hyprland, out of the author's sight; its header lists the variables, `docs/testing.md` shows an example. Settle what a change does there before handing it over.
 - `make emoji`: the emoji picker's data in `build/data/`, which a nested shell reads.

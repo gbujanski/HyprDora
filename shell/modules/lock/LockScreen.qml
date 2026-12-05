@@ -11,7 +11,7 @@ Scope {
     id: root
 
     // The login screen's size, so the two look the same.
-    readonly property int terminalFontSize: 16
+    readonly property int terminalFontSize: Theme.px(16)
 
     property var promptScreen: null
 
@@ -85,7 +85,7 @@ Scope {
                     id: promptRow
                     anchors.centerIn: parent
                     visible: content.hasPrompt
-                    spacing: 10
+                    spacing: Theme.px(10)
 
                     Text {
                         text: ">:"
@@ -98,7 +98,7 @@ Scope {
                     TextInput {
                         id: input
 
-                        width: 300
+                        width: Theme.px(300)
                         color: content.promptColor
                         font.family: "monospace"
                         font.pixelSize: root.terminalFontSize
@@ -109,8 +109,8 @@ Scope {
 
                         cursorDelegate: Rectangle {
                             id: cursorBlock
-                            width: 8
-                            height: 32
+                            width: Theme.px(8)
+                            height: Theme.px(32)
                             color: content.promptColor
 
                             Timer {
@@ -144,7 +144,7 @@ Scope {
                 Text {
                     anchors {
                         top: promptRow.bottom
-                        topMargin: 16
+                        topMargin: Theme.px(16)
                         horizontalCenter: parent.horizontalCenter
                     }
                     visible: content.hasPrompt && Lock.message !== ""
@@ -158,11 +158,11 @@ Scope {
                 Column {
                     anchors {
                         bottom: parent.bottom
-                        bottomMargin: 20
+                        bottomMargin: Theme.px(20)
                         horizontalCenter: parent.horizontalCenter
                     }
                     visible: content.hasPrompt && content.helpShown
-                    spacing: 6
+                    spacing: Theme.px(6)
 
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter

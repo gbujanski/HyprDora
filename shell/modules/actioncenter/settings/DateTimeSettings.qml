@@ -38,7 +38,7 @@ Column {
         return `UTC${offset < 0 ? "−" : "+"}${hours}${mins ? `:${String(mins).padStart(2, "0")}` : ""}`;
     }
 
-    spacing: 2
+    spacing: Theme.px(2)
 
     Component.onCompleted: {
         DateTime.refresh();
@@ -71,7 +71,7 @@ Column {
     Column {
         width: root.width
         visible: root.choosingZone
-        spacing: 4
+        spacing: Theme.px(4)
 
         TextField {
             id: zoneSearch
@@ -89,7 +89,7 @@ Column {
         ScrollArea {
             id: zoneList
             width: parent.width
-            height: Math.min(zoneColumn.implicitHeight, 240)
+            height: Math.min(zoneColumn.implicitHeight, Theme.px(240))
             contentHeight: zoneColumn.implicitHeight
 
             Column {
@@ -141,9 +141,9 @@ Column {
     Row {
         anchors.right: parent.right
         visible: !DateTime.ntp
-        spacing: 8
-        topPadding: 2
-        bottomPadding: 4
+        spacing: Theme.px(8)
+        topPadding: Theme.px(2)
+        bottomPadding: Theme.px(4)
 
         DateField {
             anchors.verticalCenter: parent.verticalCenter
@@ -171,7 +171,7 @@ Column {
     }
 
     SectionTitle {
-        topPadding: 8
+        topPadding: Theme.px(8)
         text: I18n.t("dateTime.format")
     }
 

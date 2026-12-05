@@ -9,8 +9,8 @@ Rectangle {
 
     signal toggled
 
-    implicitWidth: 38
-    implicitHeight: 22
+    implicitWidth: Theme.px(38)
+    implicitHeight: Theme.px(22)
     radius: height / 2
     color: !active ? Theme.surface : checked ? Theme.accent : Theme.dim
 
@@ -22,9 +22,9 @@ Rectangle {
 
     Rectangle {
         anchors.verticalCenter: parent.verticalCenter
-        x: root.checked ? parent.width - width - 3 : 3
-        width: 16
-        height: 16
+        x: root.checked ? parent.width - width - Theme.px(3) : Theme.px(3)
+        width: Theme.px(16)
+        height: Theme.px(16)
         radius: height / 2
         color: root.active ? Theme.foreground : Theme.muted
 

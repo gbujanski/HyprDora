@@ -9,7 +9,7 @@ import qs.components
 Column {
     id: root
 
-    spacing: 2
+    spacing: Theme.px(2)
 
     FolderListModel {
         id: files

@@ -14,7 +14,7 @@ Column {
     property date today: new Date()
     // Height the list of events, or the form's fields, may take before they scroll, and the height of
     // everything else here.
-    property real maxListHeight: 100000
+    property real maxListHeight: Theme.px(100000)
     // Counted from the parts themselves: deriving it from the total height, which includes the list, would
     // make the list's height depend on itself.
     readonly property real chromeHeight: {
@@ -55,7 +55,7 @@ Column {
         expanded = "";
     }
 
-    spacing: 6
+    spacing: Theme.px(6)
 
     // A finished change closes the form or the confirmation.
     Connections {
@@ -71,7 +71,7 @@ Column {
     Item {
         id: dayHeader
         width: root.width
-        height: 28
+        height: Theme.px(28)
 
         Label {
             anchors.verticalCenter: parent.verticalCenter
@@ -125,7 +125,7 @@ Column {
             id: listColumn
 
             width: listView.usableWidth
-            spacing: 4
+            spacing: Theme.px(4)
 
             Repeater {
                 model: root.events
@@ -143,7 +143,7 @@ Column {
 
                     header: Rectangle {
                         width: row.width
-                        height: rowContent.implicitHeight + 12
+                        height: rowContent.implicitHeight + Theme.px(12)
                         radius: Theme.radius
                         color: row.expanded || row.confirming || rowArea.containsMouse ? Theme.surface : "transparent"
 
@@ -158,12 +158,12 @@ Column {
                         Rectangle {
                             anchors {
                                 left: parent.left
-                                leftMargin: 4
+                                leftMargin: Theme.px(4)
                                 top: parent.top
-                                topMargin: 8
+                                topMargin: Theme.px(8)
                             }
-                            width: 4
-                            height: 28
+                            width: Theme.px(4)
+                            height: Theme.px(28)
                             radius: width / 2
                             color: row.modelData.color || Theme.accent
                         }
@@ -175,11 +175,11 @@ Column {
                                 left: parent.left
                                 right: parent.right
                                 top: parent.top
-                                leftMargin: 18
-                                rightMargin: 6
-                                topMargin: 6
+                                leftMargin: Theme.px(18)
+                                rightMargin: Theme.px(6)
+                                topMargin: Theme.px(6)
                             }
-                            spacing: 4
+                            spacing: Theme.px(4)
 
                             Item {
                                 width: parent.width
@@ -190,7 +190,7 @@ Column {
                                     anchors {
                                         left: parent.left
                                         right: actions.left
-                                        rightMargin: 6
+                                        rightMargin: Theme.px(6)
                                     }
                                     spacing: 1
 
@@ -215,7 +215,7 @@ Column {
                                         right: parent.right
                                         verticalCenter: parent.verticalCenter
                                     }
-                                    spacing: 2
+                                    spacing: Theme.px(2)
 
                                     Icon {
                                         anchors.verticalCenter: parent.verticalCenter
@@ -252,12 +252,12 @@ Column {
                     // The repetition and reminder, the description and the attendees.
                     Column {
                         width: row.contentWidth
-                        spacing: 4
+                        spacing: Theme.px(4)
 
                         Label {
                             width: parent.width
                             visible: text !== ""
-                            leftPadding: 6
+                            leftPadding: Theme.px(6)
                             text: [row.modelData.recurring ? I18n.t("calendar.repeats") : "", (row.modelData.alarms ?? []).length > 0 ? I18n.t("calendar.reminderSet") : ""].filter(Boolean).join(" · ")
                             color: Theme.muted
                             font.pixelSize: Theme.fontSizeSmall
@@ -265,8 +265,8 @@ Column {
 
                         Label {
                             width: parent.width
-                            leftPadding: 6
-                            rightPadding: 6
+                            leftPadding: Theme.px(6)
+                            rightPadding: Theme.px(6)
                             text: (row.modelData.description ?? "") !== "" ? row.modelData.description : I18n.t("calendar.noDescription")
                             color: (row.modelData.description ?? "") !== "" ? Theme.foreground : Theme.dim
                             wrapMode: Text.WordWrap
@@ -279,7 +279,7 @@ Column {
                             Label {
                                 required property var modelData
                                 width: parent.width
-                                leftPadding: 6
+                                leftPadding: Theme.px(6)
                                 text: `${modelData.name || modelData.address} · ${I18n.t(`calendar.attendee.${modelData.status}`)}`
                                 color: modelData.status === "accepted" ? Theme.accent : modelData.status === "declined" ? Theme.error : Theme.muted
                                 font.pixelSize: Theme.fontSizeSmall
@@ -292,8 +292,8 @@ Column {
 
             SectionTitle {
                 visible: root.dayTasks.length > 0
-                topPadding: root.events.length > 0 ? 8 : 0
-                leftPadding: 4
+                topPadding: root.events.length > 0 ? Theme.px(8) : 0
+                leftPadding: Theme.px(4)
                 text: I18n.t("calendar.tasks")
             }
 

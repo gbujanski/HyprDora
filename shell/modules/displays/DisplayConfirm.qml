@@ -17,8 +17,8 @@ Scope {
 
             screen: modelData
             exclusionMode: ExclusionMode.Ignore
-            implicitWidth: 380
-            implicitHeight: 136
+            implicitWidth: Theme.px(380)
+            implicitHeight: Theme.px(136)
             color: "transparent"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "hyprdora-display-confirm"
@@ -39,9 +39,9 @@ Scope {
                 Column {
                     anchors {
                         fill: parent
-                        margins: 16
+                        margins: Theme.px(16)
                     }
-                    spacing: 6
+                    spacing: Theme.px(6)
 
                     Title {
                         text: I18n.t("displays.confirmTitle")
@@ -52,12 +52,12 @@ Scope {
                             seconds: Displays.secondsLeft
                         })
                         color: Theme.muted
-                        bottomPadding: 8
+                        bottomPadding: Theme.px(8)
                     }
 
                     Row {
                         anchors.right: parent.right
-                        spacing: 6
+                        spacing: Theme.px(6)
 
                         TextButton {
                             text: I18n.t("displays.revert")

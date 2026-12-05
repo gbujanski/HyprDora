@@ -13,8 +13,8 @@ Rectangle {
 
     signal clicked
 
-    implicitWidth: 30
-    implicitHeight: 30
+    implicitWidth: Theme.px(30)
+    implicitHeight: Theme.px(30)
     radius: Theme.radius
     // Fades from a transparent shade of the same colour, not from transparent black, which would darken
     // the surface underneath on the way.

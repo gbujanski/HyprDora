@@ -7,7 +7,7 @@ import qs.services
 Column {
     id: page
 
-    spacing: 12
+    spacing: Theme.px(12)
 
     Component.onCompleted: Bluetooth.pageOpen = true
     Component.onDestruction: {
@@ -37,7 +37,7 @@ Column {
 
     Item {
         width: parent.width
-        height: 26
+        height: Theme.px(26)
 
         Label {
             anchors.verticalCenter: parent.verticalCenter
@@ -66,7 +66,7 @@ Column {
     Rectangle {
         width: parent.width
         visible: page.request !== null
-        height: requestLayout.implicitHeight + 20
+        height: requestLayout.implicitHeight + Theme.px(20)
         radius: Theme.radius
         color: "transparent"
         border.width: 1
@@ -78,9 +78,9 @@ Column {
                 left: parent.left
                 right: parent.right
                 top: parent.top
-                margins: 10
+                margins: Theme.px(10)
             }
-            spacing: 8
+            spacing: Theme.px(8)
 
             Label {
                 width: parent.width
@@ -120,7 +120,7 @@ Column {
                 text: page.request?.value ?? ""
                 font.pixelSize: Theme.fontSizeHuge
                 font.weight: Font.DemiBold
-                font.letterSpacing: 2
+                font.letterSpacing: Theme.px(2)
             }
 
             TextField {
@@ -134,7 +134,7 @@ Column {
 
             Row {
                 anchors.right: parent.right
-                spacing: 6
+                spacing: Theme.px(6)
 
                 TextButton {
                     text: page.requestKind === "display" || page.needsInput ? I18n.t("common.cancel") : I18n.t("bluetooth.reject")
@@ -159,7 +159,7 @@ Column {
 
     Column {
         width: parent.width
-        spacing: 2
+        spacing: Theme.px(2)
         visible: Bluetooth.enabled && Bluetooth.pairedDevices.length > 0
 
         SectionTitle {
@@ -181,7 +181,7 @@ Column {
 
     Column {
         width: parent.width
-        spacing: 2
+        spacing: Theme.px(2)
         visible: Bluetooth.enabled
 
         SectionTitle {

@@ -9,7 +9,7 @@ Row {
 
     required property var barWindow
 
-    spacing: 2
+    spacing: Theme.px(2)
 
     Repeater {
         model: SystemTray.items
@@ -20,8 +20,8 @@ Row {
             required property var modelData
 
             anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: Theme.barHeight - 6
-            implicitHeight: Theme.barHeight - 6
+            implicitWidth: Theme.barHeight - Theme.px(6)
+            implicitHeight: Theme.barHeight - Theme.px(6)
             radius: Theme.radius
             color: area.containsMouse ? Theme.surface : "transparent"
 

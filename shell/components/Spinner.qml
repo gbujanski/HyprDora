@@ -9,8 +9,8 @@ Item {
     property bool running: true
     property color color: Theme.muted
 
-    implicitWidth: 12
-    implicitHeight: 12
+    implicitWidth: Theme.px(12)
+    implicitHeight: Theme.px(12)
     visible: running
 
     Canvas {

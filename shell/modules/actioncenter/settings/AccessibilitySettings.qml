@@ -11,7 +11,7 @@ Column {
     // The settings menu, which shows the choices.
     property Item menu: null
 
-    spacing: 2
+    spacing: Theme.px(2)
 
     SectionTitle {
         text: I18n.t("accessibility.sizes")
@@ -45,7 +45,7 @@ Column {
     }
 
     SectionTitle {
-        topPadding: 8
+        topPadding: Theme.px(8)
         text: I18n.t("accessibility.magnifier")
     }
 

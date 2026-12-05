@@ -225,10 +225,10 @@ Item {
     }
     readonly property int currentIndex: categories.findIndex(c => c.id === Panels.settingsCategory)
     readonly property var current: categories[currentIndex] ?? null
-    readonly property int rowHeight: 34
-    readonly property int rowSpacing: 2
+    readonly property int rowHeight: Theme.px(34)
+    readonly property int rowSpacing: Theme.px(2)
     // The line between groups, with its margins.
-    readonly property int groupGap: 9
+    readonly property int groupGap: Theme.px(9)
     // Where the current row starts in the list, past the rows and group lines above it.
     readonly property real currentOffset: currentIndex < 0 ? 0 : currentIndex * (rowHeight + rowSpacing) + categories.slice(1, currentIndex + 1).filter((c, i) => c.group !== categories[i].group).length * (groupGap + rowSpacing)
 
@@ -347,14 +347,14 @@ Item {
         x: root.anchor.x - width
         // Under the button when it fits, otherwise above it, and always within the screen.
         y: {
-            const below = root.anchor.y + 4;
-            const above = root.anchorTop - 4 - height;
+            const below = root.anchor.y + Theme.px(4);
+            const above = root.anchorTop - Theme.px(4) - height;
             const preferred = below + height <= root.height - Theme.panelMargin ? below : above;
             return Math.max(Theme.panelMargin, Math.min(preferred, root.height - height - Theme.panelMargin));
         }
-        width: 220
+        width: Theme.px(220)
         // Within the screen; a longer list, as with large text, scrolls.
-        height: Math.min(searchField.height + 6 + (root.query ? resultList.implicitHeight : list.implicitHeight) + 12, root.height - Theme.panelMargin * 2)
+        height: Math.min(searchField.height + Theme.px(6) + (root.query ? resultList.implicitHeight : list.implicitHeight) + Theme.px(12), root.height - Theme.panelMargin * 2)
         radius: Theme.panelRadius
         color: Theme.background
         border.width: 1
@@ -373,7 +373,7 @@ Item {
                 left: parent.left
                 right: parent.right
                 top: parent.top
-                margins: 6
+                margins: Theme.px(6)
             }
             placeholder: I18n.t("settings.search")
             onTextChanged: root.query = text
@@ -395,7 +395,7 @@ Item {
                 right: parent.right
                 top: searchField.bottom
                 bottom: parent.bottom
-                margins: 6
+                margins: Theme.px(6)
             }
             contentHeight: root.query ? resultList.implicitHeight : list.implicitHeight
 
@@ -465,8 +465,8 @@ Item {
                                 anchors {
                                     left: parent.left
                                     right: parent.right
-                                    leftMargin: 8
-                                    rightMargin: 8
+                                    leftMargin: Theme.px(8)
+                                    rightMargin: Theme.px(8)
                                     verticalCenter: parent.verticalCenter
                                 }
                                 height: 1
@@ -495,7 +495,7 @@ Item {
 
                             trailing: Icon {
                                 anchors.verticalCenter: parent.verticalCenter
-                                rightPadding: 4
+                                rightPadding: Theme.px(4)
                                 text: Icons.chevronRight
                                 color: Theme.muted
                             }
@@ -511,12 +511,12 @@ Item {
 
         visible: root.current !== null
         // Beside the list, but never past the left edge of the screen.
-        x: Math.max(Theme.panelMargin, menu.x - width - 6)
+        x: Math.max(Theme.panelMargin, menu.x - width - Theme.px(6))
         // Level with the category's row, but always on screen.
         // Beside the category, or the result, that opened it.
-        y: Math.max(Theme.panelMargin, Math.min(menu.y + listScroll.y + (root.query ? root.openResultY : root.currentOffset) - listScroll.contentY - 6, root.height - height - Theme.panelMargin))
+        y: Math.max(Theme.panelMargin, Math.min(menu.y + listScroll.y + (root.query ? root.openResultY : root.currentOffset) - listScroll.contentY - Theme.px(6), root.height - height - Theme.panelMargin))
         // The display layout needs the width of the panel.
-        width: ["displays", "shortcuts", "automations", "accounts", "printers", "about"].includes(Panels.settingsCategory) ? Theme.panelWidth : 320
+        width: ["displays", "shortcuts", "automations", "accounts", "printers", "about"].includes(Panels.settingsCategory) ? Theme.panelWidth : Theme.px(320)
         height: Math.min(content.implicitHeight + Theme.panelPadding * 2, root.height - Theme.panelMargin * 2)
         radius: Theme.panelRadius
         color: Theme.background
@@ -549,7 +549,7 @@ Item {
                 id: content
 
                 width: settingsScroll.usableWidth
-                spacing: 10
+                spacing: Theme.px(10)
 
                 Title {
                     text: root.current?.label ?? ""
@@ -624,12 +624,12 @@ Item {
         id: options
 
         visible: root.submenu !== null
-        x: flyout.x - width - 6
-        y: Math.max(Theme.panelMargin, Math.min((root.submenu?.y ?? 0) - 6, root.height - height - Theme.panelMargin))
+        x: flyout.x - width - Theme.px(6)
+        y: Math.max(Theme.panelMargin, Math.min((root.submenu?.y ?? 0) - Theme.px(6), root.height - height - Theme.panelMargin))
         // As wide as the longest choice, so names such as application names fit, within the screen; wider
         // with a note, so it reads in a few lines.
-        width: Math.min(Math.max(root.submenu?.note ? 240 : 160, ...(root.submenu?.options ?? []).map(o => optionMetrics.advanceWidth(o.label))) + 12 + 10 + 8 + 30, flyout.x - Theme.panelMargin - 6)
-        height: optionList.implicitHeight + 12
+        width: Math.min(Math.max(root.submenu?.note ? Theme.px(240) : Theme.px(160), ...(root.submenu?.options ?? []).map(o => optionMetrics.advanceWidth(o.label))) + Theme.px(12) + Theme.px(10) + Theme.px(8) + Theme.px(30), flyout.x - Theme.panelMargin - Theme.px(6))
+        height: optionList.implicitHeight + Theme.px(12)
 
         // Measures a selected label, which is the widest form because it is drawn medium.
         FontMetrics {
@@ -653,17 +653,17 @@ Item {
 
             anchors {
                 fill: parent
-                margins: 6
+                margins: Theme.px(6)
             }
             spacing: root.rowSpacing
 
             Label {
                 width: optionList.width
                 visible: text !== ""
-                leftPadding: 6
-                rightPadding: 6
-                topPadding: 4
-                bottomPadding: 6
+                leftPadding: Theme.px(6)
+                rightPadding: Theme.px(6)
+                topPadding: Theme.px(4)
+                bottomPadding: Theme.px(6)
                 text: root.submenu?.note ?? ""
                 color: Theme.muted
                 font.pixelSize: Theme.fontSizeSmall

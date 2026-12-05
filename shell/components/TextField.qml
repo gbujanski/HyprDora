@@ -20,7 +20,7 @@ Rectangle {
         revealed = false;
     }
 
-    implicitHeight: 34
+    implicitHeight: Theme.px(34)
     radius: Theme.radius
     color: Theme.surface
     border.width: 1
@@ -34,8 +34,8 @@ Rectangle {
             right: eye.visible ? eye.left : parent.right
             top: parent.top
             bottom: parent.bottom
-            leftMargin: 10
-            rightMargin: 8
+            leftMargin: Theme.px(10)
+            rightMargin: Theme.px(8)
         }
         verticalAlignment: TextInput.AlignVCenter
         color: Theme.foreground
@@ -63,7 +63,7 @@ Rectangle {
         id: eye
         anchors {
             right: parent.right
-            rightMargin: 2
+            rightMargin: Theme.px(2)
             verticalCenter: parent.verticalCenter
         }
         visible: root.secret

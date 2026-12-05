@@ -15,14 +15,14 @@ Expandable {
 
     header: Rectangle {
         width: parent.width
-        height: 34
+        height: Theme.px(34)
         radius: Theme.radius
         color: headerArea.containsMouse ? Theme.surfaceHover : "transparent"
 
         Label {
             anchors {
                 left: parent.left
-                leftMargin: 8
+                leftMargin: Theme.px(8)
                 verticalCenter: parent.verticalCenter
             }
             text: root.title
@@ -32,10 +32,10 @@ Expandable {
         Row {
             anchors {
                 right: parent.right
-                rightMargin: 6
+                rightMargin: Theme.px(6)
                 verticalCenter: parent.verticalCenter
             }
-            spacing: 4
+            spacing: Theme.px(4)
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter

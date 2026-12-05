@@ -16,7 +16,7 @@ Column {
                 label: I18n.t(`notificationSettings.mode.${mode}`)
             }))
 
-    spacing: 2
+    spacing: Theme.px(2)
 
     ItemRow {
         width: root.width
@@ -33,7 +33,7 @@ Column {
     }
 
     SectionTitle {
-        topPadding: 8
+        topPadding: Theme.px(8)
         text: I18n.t("notificationSettings.apps")
     }
 

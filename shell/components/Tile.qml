@@ -16,8 +16,8 @@ Rectangle {
     signal toggled
     signal opened
 
-    implicitHeight: 56
-    radius: Theme.radius + 4
+    implicitHeight: Theme.px(56)
+    radius: Theme.radius + Theme.px(4)
     color: active ? Theme.accentSoft : Theme.surface
 
     Behavior on color {
@@ -37,7 +37,7 @@ Rectangle {
         id: tileIcon
         anchors {
             left: parent.left
-            leftMargin: 12
+            leftMargin: Theme.px(12)
             verticalCenter: parent.verticalCenter
         }
         text: root.icon
@@ -49,8 +49,8 @@ Rectangle {
         anchors {
             left: tileIcon.right
             right: chevron.visible ? chevron.left : parent.right
-            leftMargin: 10
-            rightMargin: 2
+            leftMargin: Theme.px(10)
+            rightMargin: Theme.px(2)
             verticalCenter: parent.verticalCenter
         }
 
@@ -74,7 +74,7 @@ Rectangle {
         id: chevron
         anchors {
             right: parent.right
-            rightMargin: 4
+            rightMargin: Theme.px(4)
             verticalCenter: parent.verticalCenter
         }
         visible: root.showChevron

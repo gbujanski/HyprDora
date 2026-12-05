@@ -52,7 +52,7 @@ Column {
         dnsField.text = dns;
     }
 
-    spacing: 6
+    spacing: Theme.px(6)
 
     IpConfig {
         id: config
@@ -103,7 +103,7 @@ Column {
     }
 
     Label {
-        topPadding: 4
+        topPadding: Theme.px(4)
         text: "DNS"
         color: Theme.muted
         font.pixelSize: Theme.fontSizeSmall
@@ -134,7 +134,7 @@ Column {
     }
 
     Label {
-        topPadding: 4
+        topPadding: Theme.px(4)
         text: "IPv6"
         color: Theme.muted
         font.pixelSize: Theme.fontSizeSmall
@@ -167,8 +167,8 @@ Column {
 
     Row {
         anchors.right: parent.right
-        spacing: 6
-        topPadding: 4
+        spacing: Theme.px(6)
+        topPadding: Theme.px(4)
 
         Spinner {
             anchors.verticalCenter: parent.verticalCenter

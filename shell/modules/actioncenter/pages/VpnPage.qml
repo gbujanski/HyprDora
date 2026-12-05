@@ -6,7 +6,7 @@ import qs.services
 
 // VPN connections: a click connects, the cross disconnects, the bin deletes; files are imported from here.
 Column {
-    spacing: 6
+    spacing: Theme.px(6)
 
     ErrorBanner {
         width: parent.width
@@ -42,7 +42,7 @@ Column {
 
             details: Row {
                 visible: row.connected && row.statistics !== ""
-                spacing: 4
+                spacing: Theme.px(4)
 
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
@@ -58,7 +58,7 @@ Column {
                 }
 
                 Item {
-                    width: 6
+                    width: Theme.px(6)
                     height: 1
                 }
 

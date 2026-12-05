@@ -45,8 +45,8 @@ Scope {
                 id: panel
 
                 anchors.centerIn: parent
-                width: Math.min(620, parent.width - 2 * Theme.panelMargin)
-                height: Math.min(parent.height * 0.75, header.height + list.contentHeight + confirm.height + 48)
+                width: Math.min(Theme.px(620), parent.width - 2 * Theme.panelMargin)
+                height: Math.min(parent.height * 0.75, header.height + list.contentHeight + confirm.height + Theme.px(48))
                 radius: Theme.panelRadius
                 color: Theme.background
                 border.width: 1
@@ -69,11 +69,11 @@ Scope {
                         right: parent.right
                         margins: Theme.panelPadding
                     }
-                    spacing: 4
+                    spacing: Theme.px(4)
 
                     Item {
                         width: parent.width
-                        height: 30
+                        height: Theme.px(30)
 
                         Title {
                             anchors.verticalCenter: parent.verticalCenter
@@ -93,7 +93,7 @@ Scope {
 
                     Label {
                         width: parent.width
-                        bottomPadding: 6
+                        bottomPadding: Theme.px(6)
                         text: SystemRestore.snapshots.length > 0 ? I18n.t("restore.instruction") : I18n.t("restore.empty")
                         color: Theme.muted
                         wrapMode: Text.WordWrap
@@ -108,11 +108,11 @@ Scope {
                         bottom: confirm.top
                         left: parent.left
                         right: parent.right
-                        margins: Theme.panelPadding - 4
-                        topMargin: 4
+                        margins: Theme.panelPadding - Theme.px(4)
+                        topMargin: Theme.px(4)
                     }
                     clip: true
-                    spacing: 2
+                    spacing: Theme.px(2)
                     boundsBehavior: Flickable.StopAtBounds
                     model: SystemRestore.snapshots
 
@@ -123,7 +123,7 @@ Scope {
                         readonly property bool chosen: window.chosen?.number === modelData.number
 
                         width: list.width
-                        height: 52
+                        height: Theme.px(52)
                         radius: Theme.radius
                         color: chosen || rowArea.containsMouse ? Theme.surface : "transparent"
 
@@ -131,11 +131,11 @@ Scope {
                             anchors {
                                 left: parent.left
                                 right: parent.right
-                                leftMargin: 10
-                                rightMargin: 10
+                                leftMargin: Theme.px(10)
+                                rightMargin: Theme.px(10)
                                 verticalCenter: parent.verticalCenter
                             }
-                            spacing: 2
+                            spacing: Theme.px(2)
 
                             Label {
                                 width: parent.width
@@ -153,7 +153,7 @@ Scope {
                                     anchors {
                                         left: parent.left
                                         right: dateLabel.left
-                                        rightMargin: 12
+                                        rightMargin: Theme.px(12)
                                     }
                                     text: row.modelData.kind
                                     color: Theme.muted
@@ -193,7 +193,7 @@ Scope {
                         margins: Theme.panelPadding
                     }
                     visible: window.chosen !== null
-                    height: visible ? confirmLayout.implicitHeight + 24 : 0
+                    height: visible ? confirmLayout.implicitHeight + Theme.px(24) : 0
                     radius: Theme.radius
                     color: Theme.surface
 
@@ -204,9 +204,9 @@ Scope {
                             left: parent.left
                             right: parent.right
                             top: parent.top
-                            margins: 12
+                            margins: Theme.px(12)
                         }
-                        spacing: 6
+                        spacing: Theme.px(6)
 
                         Label {
                             width: parent.width
@@ -219,7 +219,7 @@ Scope {
 
                         Label {
                             width: parent.width
-                            bottomPadding: 6
+                            bottomPadding: Theme.px(6)
                             text: I18n.t("restore.confirmBody")
                             color: Theme.muted
                             wrapMode: Text.WordWrap
@@ -227,7 +227,7 @@ Scope {
 
                         Row {
                             anchors.right: parent.right
-                            spacing: 6
+                            spacing: Theme.px(6)
 
                             Spinner {
                                 anchors.verticalCenter: parent.verticalCenter

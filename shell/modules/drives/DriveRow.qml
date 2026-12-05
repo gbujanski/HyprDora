@@ -39,17 +39,17 @@ Column {
     // The locked partition whose password is being asked for, by device.
     property string asking: ""
 
-    spacing: 2
+    spacing: Theme.px(2)
 
     Item {
         width: root.width
-        height: 36
+        height: Theme.px(36)
 
         Icon {
             id: driveIcon
             anchors {
                 left: parent.left
-                leftMargin: 8
+                leftMargin: Theme.px(8)
                 verticalCenter: parent.verticalCenter
             }
             text: root.drive.icon
@@ -60,8 +60,8 @@ Column {
             anchors {
                 left: driveIcon.right
                 right: action.left
-                leftMargin: 10
-                rightMargin: 6
+                leftMargin: Theme.px(10)
+                rightMargin: Theme.px(6)
                 verticalCenter: parent.verticalCenter
             }
             text: `${root.drive.title} · ${Updates.formatSize(root.drive.size)}`
@@ -73,11 +73,11 @@ Column {
             id: action
             anchors {
                 right: parent.right
-                rightMargin: 4
+                rightMargin: Theme.px(4)
                 verticalCenter: parent.verticalCenter
             }
-            width: 30
-            height: 30
+            width: Theme.px(30)
+            height: Theme.px(30)
 
             IconButton {
                 anchors.fill: parent
@@ -100,7 +100,7 @@ Column {
     Label {
         width: root.width
         visible: root.status?.state === "busy" || root.status?.state === "failed"
-        leftPadding: 38
+        leftPadding: Theme.px(38)
         text: root.busy ? root.busyText() : I18n.t("drives.failed", {
             message: root.status?.message ?? ""
         })
@@ -110,8 +110,8 @@ Column {
     }
 
     Row {
-        x: 38
-        spacing: 6
+        x: Theme.px(38)
+        spacing: Theme.px(6)
         visible: root.busy || root.status?.state === "failed"
 
         TextButton {
@@ -158,12 +158,12 @@ Column {
             readonly property var unlockStatus: Drives.unlockStatus[volume.device] ?? null
 
             width: root.width
-            spacing: 4
+            spacing: Theme.px(4)
 
             // Indented under the drive's name.
             ItemRow {
                 width: parent.width
-                indent: 28
+                indent: Theme.px(28)
                 icon: volumeItem.locked ? Icons.lock : volumeItem.volume.encrypted ? Icons.lockOpen : Icons.folder
                 iconColor: volumeItem.mounted ? Theme.foreground : Theme.muted
                 title: volumeItem.volume.label || volumeItem.volume.device
@@ -190,7 +190,7 @@ Column {
                     anchors {
                         left: parent.left
                         right: parent.right
-                        leftMargin: 38
+                        leftMargin: Theme.px(38)
                     }
                     secret: true
                     placeholder: I18n.t("drives.password")
@@ -208,7 +208,7 @@ Column {
             Label {
                 width: parent.width
                 visible: volumeItem.unlockStatus !== null
-                leftPadding: 38
+                leftPadding: Theme.px(38)
                 text: volumeItem.unlockStatus?.state === "unlocking" ? I18n.t("drives.unlocking") : /passphrase/i.test(volumeItem.unlockStatus?.message ?? "") ? I18n.t("drives.wrongPassword") : I18n.t("drives.unlockFailed", {
                     message: volumeItem.unlockStatus?.message ?? ""
                 })

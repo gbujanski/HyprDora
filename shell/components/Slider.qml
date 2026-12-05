@@ -22,8 +22,8 @@ Item {
         return Math.max(0, Math.min(1, (x - knob.width / 2) / (width - knob.width)));
     }
 
-    implicitWidth: 200
-    implicitHeight: 22
+    implicitWidth: Theme.px(200)
+    implicitHeight: Theme.px(22)
     activeFocusOnTab: true
 
     Keys.onLeftPressed: emitValue(value - step)
@@ -33,7 +33,7 @@ Item {
         id: track
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
-        height: 6
+        height: Theme.px(6)
         radius: height / 2
         color: Theme.surface
 
@@ -49,8 +49,8 @@ Item {
         id: knob
         anchors.verticalCenter: parent.verticalCenter
         x: root.shownValue * (root.width - width)
-        width: 14
-        height: 14
+        width: Theme.px(14)
+        height: Theme.px(14)
         radius: height / 2
         color: root.active ? Theme.foreground : Theme.muted
         border.width: root.activeFocus ? 2 : 0

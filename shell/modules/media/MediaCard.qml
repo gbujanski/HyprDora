@@ -9,8 +9,8 @@ Rectangle {
 
     readonly property var player: Media.player
 
-    implicitHeight: 92 + (Media.canShowPosition ? 26 : 0)
-    radius: Theme.panelRadius - 2
+    implicitHeight: Theme.px(92) + (Media.canShowPosition ? Theme.px(26) : 0)
+    radius: Theme.panelRadius - Theme.px(2)
     color: Theme.surface
 
     ClippingRectangle {
@@ -18,10 +18,10 @@ Rectangle {
         anchors {
             left: parent.left
             top: parent.top
-            margins: 10
+            margins: Theme.px(10)
         }
-        width: 72
-        height: 72
+        width: Theme.px(72)
+        height: Theme.px(72)
         radius: Theme.radius
         color: Theme.surfaceHover
 
@@ -29,8 +29,8 @@ Rectangle {
             id: artImage
             anchors.fill: parent
             source: root.player?.trackArtUrl ?? ""
-            sourceSize.width: 144
-            sourceSize.height: 144
+            sourceSize.width: Theme.px(144)
+            sourceSize.height: Theme.px(144)
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             visible: status === Image.Ready
@@ -50,9 +50,9 @@ Rectangle {
             left: art.right
             right: parent.right
             top: parent.top
-            leftMargin: 10
-            rightMargin: 10
-            topMargin: 10
+            leftMargin: Theme.px(10)
+            rightMargin: Theme.px(10)
+            topMargin: Theme.px(10)
         }
         spacing: 1
 
@@ -74,8 +74,8 @@ Rectangle {
         }
 
         Row {
-            topPadding: 4
-            spacing: 2
+            topPadding: Theme.px(4)
+            spacing: Theme.px(2)
 
             IconButton {
                 icon: Icons.previous
@@ -115,11 +115,11 @@ Rectangle {
             left: parent.left
             right: parent.right
             bottom: parent.bottom
-            leftMargin: 10
-            rightMargin: 10
-            bottomMargin: 6
+            leftMargin: Theme.px(10)
+            rightMargin: Theme.px(10)
+            bottomMargin: Theme.px(6)
         }
-        height: 20
+        height: Theme.px(20)
         visible: Media.canShowPosition
 
         Label {
@@ -134,8 +134,8 @@ Rectangle {
             anchors {
                 left: elapsed.right
                 right: total.left
-                leftMargin: 8
-                rightMargin: 8
+                leftMargin: Theme.px(8)
+                rightMargin: Theme.px(8)
                 verticalCenter: parent.verticalCenter
             }
             active: root.player?.canSeek ?? false

@@ -90,7 +90,7 @@ Expandable {
             Icon {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: Network.needsPassword(root.network) && !root.network.known
-                rightPadding: 6
+                rightPadding: Theme.px(6)
                 text: Icons.lock
                 color: Theme.dim
                 font.pixelSize: Theme.iconSizeSmall

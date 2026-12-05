@@ -6,7 +6,7 @@ import qs.services
 // The wired connection: its state, address and link speed; a click connects, the cross disconnects. Under it,
 // switches for metered and trusted, then the connection's IP settings.
 Column {
-    spacing: 6
+    spacing: Theme.px(6)
 
     Component.onCompleted: Wired.refresh()
 
@@ -120,7 +120,7 @@ Column {
 
     SectionTitle {
         visible: Wired.uuid !== ""
-        topPadding: 6
+        topPadding: Theme.px(6)
         text: I18n.t("section.ipSettings")
     }
 

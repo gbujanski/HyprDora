@@ -106,7 +106,7 @@ Column {
         field.clear();
     }
 
-    spacing: 6
+    spacing: Theme.px(6)
 
     // Long enough not to search between keystrokes of normal typing.
     Timer {
@@ -129,7 +129,7 @@ Column {
 
     Row {
         width: parent.width
-        spacing: 8
+        spacing: Theme.px(8)
 
         Icon {
             anchors.verticalCenter: parent.verticalCenter
@@ -139,7 +139,7 @@ Column {
 
         Label {
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - 60
+            width: parent.width - Theme.px(60)
             text: Settings.hasWeatherLocation ? Settings.weatherPlace : I18n.t("weather.notSet")
             color: Settings.hasWeatherLocation ? Theme.foreground : Theme.muted
             elide: Text.ElideRight
@@ -160,7 +160,7 @@ Column {
 
     Row {
         visible: root.status !== ""
-        spacing: 6
+        spacing: Theme.px(6)
 
         Spinner {
             anchors.verticalCenter: parent.verticalCenter
