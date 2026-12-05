@@ -19,11 +19,12 @@ What changed for someone using HyprDora, release by release. A change goes under
 - What closing the lid does, and the laptop's screen off while the lid is closed with a monitor
 - An external monitor's brightness: a slider for each monitor in the action center, the brightness keys on the screen with the active window, and dimming when idle
 - A Wi-Fi hotspot on the Wi-Fi page, sharing a cable's or a phone's connection: named after the computer, with a random password, both changeable, and a QR code for a phone to join
+- App permissions in the settings: for each Flatpak application the camera, the location, its notifications and running in the background, and its sound with the microphone, all devices and folders, each of which can be taken away
 
 ### Changed
 
 - Changing the volume turns muting off, with the keys, a slider or the scroll wheel on the speaker icon; the microphone's slider does the same for the microphone
-- A Flatpak application's permission to run in the background is now Allow, Ask or Forbid, so one allowed or forbidden can go back to being asked each time
+- A Flatpak application's permission to run in the background is now Allow, Ask or Forbid, so one allowed or forbidden can go back to being asked each time; it is set under App permissions rather than Startup apps
 - The shell shows as `hyprdora-shell` rather than `qs` in a process list such as `top` or `btop`
 - The wallpaper takes about 55 MB less memory, is sharp on every monitor, and stays while the shell restarts
 - The phone connects through KDE Connect only on a network marked trusted, switched on under a saved Wi-Fi network's more options or on the wired connection's page; mark your home network after updating

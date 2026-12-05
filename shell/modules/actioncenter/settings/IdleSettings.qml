@@ -83,31 +83,14 @@ Column {
         }));
     }
 
-    // A setting with a switch.
-    component SwitchRow: ItemRow {
-        id: switchRow
-
-        property bool checked: false
-
-        signal toggle
-
-        width: root.width
-        onClicked: toggle()
-
-        trailing: Switch {
-            anchors.verticalCenter: parent.verticalCenter
-            checked: switchRow.checked
-            onToggled: switchRow.toggle()
-        }
-    }
-
     spacing: 2
 
     SwitchRow {
+        width: root.width
         visible: Power.hasBattery
         title: I18n.t("idle.same")
         checked: !Settings.idleSeparate
-        onToggle: Settings.setIn("idle", "separate", Settings.idleSeparate ? false : undefined)
+        onToggled: Settings.setIn("idle", "separate", Settings.idleSeparate ? false : undefined)
     }
 
     Repeater {
@@ -169,10 +152,11 @@ Column {
         }
 
         SwitchRow {
+            width: root.width
             title: I18n.t("idle.keyboardWithScreen")
             subtitle: I18n.t("idle.keyboardWithScreenNote")
             checked: Settings.idleKeyboardWithScreen
-            onToggle: Settings.setIn("idle", "keyboardWithScreen", Settings.idleKeyboardWithScreen ? false : undefined)
+            onToggled: Settings.setIn("idle", "keyboardWithScreen", Settings.idleKeyboardWithScreen ? false : undefined)
         }
 
         ChoiceRow {

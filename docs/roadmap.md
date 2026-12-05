@@ -39,7 +39,7 @@ Ordered on 2026-12-03. Each step starts when the one before it is committed.
 ### 5. Features
 
 - [x] Wi-Fi hotspot with a QR code to join: named after the computer with a random password, both changeable, WPA2 with AES; it leaves the Wi-Fi network meanwhile, as the card holds one or the other
-- [ ] Flatpak applications' permissions in the settings: camera, microphone, location and files, as GNOME has them
+- [x] Flatpak applications' permissions in the settings: for each application the camera, the location, notifications and running in the background, then sound with the microphone, all devices and folders, which its installation grants and which can be taken away. The microphone has no permission of its own that anything enforces, so it goes with sound
 - [ ] The shell's sizes from one scale, changed live: fonts and the fixed sizes derived from a scale in the theme, so a new text size applies without a restart, as GTK does; it would also allow a quick larger shell, a compact density and larger touch targets
 - [ ] The text size with a scale the session already sets: with `QT_SCALE_FACTOR` exported (2 on a HiDPI screen, say), a chosen text size replaces it rather than multiplying it. To decide how the two combine, in `shell-start` and in the restart check
 - [ ] An automatic time zone by location, as GNOME has (Geoclue, with consent, then the nearest place in `zone1970.tab`); how GNOME does it first

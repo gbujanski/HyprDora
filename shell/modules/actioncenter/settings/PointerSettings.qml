@@ -19,24 +19,6 @@ Column {
 
     spacing: 2
 
-    // A setting with a switch, the whole row toggling it.
-    component SwitchRow: ItemRow {
-        id: switchRow
-
-        property bool checked: false
-
-        signal toggled
-
-        width: root.width
-        onClicked: switchRow.toggled()
-
-        trailing: Switch {
-            anchors.verticalCenter: parent.verticalCenter
-            checked: switchRow.checked
-            onToggled: switchRow.toggled()
-        }
-    }
-
     SectionTitle {
         text: I18n.t("pointer.speed")
     }
@@ -58,6 +40,7 @@ Column {
     }
 
     SwitchRow {
+        width: root.width
         title: I18n.t("pointer.leftHanded")
         checked: Settings.leftHanded
         onToggled: Input.setOption("leftHanded", !Settings.leftHanded, false)
@@ -88,6 +71,7 @@ Column {
     }
 
     SwitchRow {
+        width: root.width
         title: I18n.t("pointer.middleClickPaste")
         checked: Settings.middleClickPaste
         onToggled: Input.setOption("middleClickPaste", !Settings.middleClickPaste, true)
@@ -128,24 +112,28 @@ Column {
         }
 
         SwitchRow {
+            width: root.width
             title: I18n.t("touchpad.enabled")
             checked: Settings.touchpadEnabled
             onToggled: Input.setOption("touchpadEnabled", !Settings.touchpadEnabled, true)
         }
 
         SwitchRow {
+            width: root.width
             title: I18n.t("touchpad.offWithMouse")
             checked: Settings.touchpadOffWithMouse
             onToggled: Input.setOption("touchpadOffWithMouse", !Settings.touchpadOffWithMouse, false)
         }
 
         SwitchRow {
+            width: root.width
             title: I18n.t("touchpad.tapToClick")
             checked: Input.tapToClick
             onToggled: Input.setTapToClick(!Input.tapToClick)
         }
 
         SwitchRow {
+            width: root.width
             title: I18n.t("touchpad.offWhileTyping")
             checked: Settings.touchpadOffWhileTyping
             onToggled: Input.setOption("touchpadOffWhileTyping", !Settings.touchpadOffWhileTyping, true)

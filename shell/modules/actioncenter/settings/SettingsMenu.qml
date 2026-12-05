@@ -92,6 +92,12 @@ Item {
             group: 2
         },
         {
+            id: "appPermissions",
+            label: I18n.t("settings.appPermissions"),
+            icon: Icons.permissions,
+            group: 2
+        },
+        {
             id: "appWorkspaces",
             label: I18n.t("settings.appWorkspaces"),
             icon: Icons.workspaces,
@@ -166,7 +172,8 @@ Item {
             notifications: ["notificationSettings.", "notifications.dnd"],
             automations: ["automations."],
             defaultApps: ["defaultApps."],
-            autostart: ["autostart.", "background."],
+            autostart: ["autostart."],
+            appPermissions: ["appPermissions."],
             appWorkspaces: ["appWorkspaces."],
             shortcuts: ["shortcuts.", "shortcut."],
             dateTime: ["dateTime."],
@@ -574,6 +581,8 @@ Item {
                             return defaultAppsSettings;
                         case "autostart":
                             return autostartSettings;
+                        case "appPermissions":
+                            return appPermissionsSettings;
                         case "appWorkspaces":
                             return appWorkspacesSettings;
                         case "automations":
@@ -771,6 +780,11 @@ Item {
     Component {
         id: autostartSettings
         AutostartSettings {}
+    }
+
+    Component {
+        id: appPermissionsSettings
+        AppPermissionsSettings {}
     }
 
     Component {
