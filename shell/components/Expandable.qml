@@ -1,5 +1,6 @@
 import QtQuick
 import qs.config
+import "Exclusive.js" as Exclusive
 
 // A row that unfolds more rows, such as a list of choices: the row stays as it is, and what it unfolds opens in
 // a box of its own under it, a little lighter than the panel, with an optional title. Nothing in the row moves
@@ -9,12 +10,20 @@ Column {
     id: root
 
     property bool expanded: false
+    // Unfolding it folds whichever other exclusive one is unfolded, so that one choice list is open at a time.
+    property bool exclusive: false
     // Shown at the top of the box, as a section title; none when empty.
     property string boxTitle: ""
     property alias header: headerSlot.data
     default property alias content: contentColumn.data
     readonly property int inset: Theme.px(6)
     readonly property real contentWidth: width - 2 * inset
+
+    onExpandedChanged: {
+        if (exclusive)
+            Exclusive.changed(root, expanded);
+    }
+    Component.onDestruction: Exclusive.changed(root, false)
 
     spacing: Theme.px(4)
     // Room before whatever follows the box.

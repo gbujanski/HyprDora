@@ -4,12 +4,9 @@ import qs.components
 import qs.services
 
 // Do Not Disturb, then the applications that sent notifications, each with how its notifications show: with
-// a pop-up and in the history, in the history only, as a pop-up only, or not at all, chosen beside it.
+// a pop-up and in the history, in the history only, as a pop-up only, or not at all, chosen under it.
 Column {
     id: root
-
-    // The settings menu, which shows the choices.
-    property Item menu: null
 
     readonly property var modes: ["all", "history", "popup", "off"].map(mode => ({
                 value: mode,
@@ -40,21 +37,53 @@ Column {
     Repeater {
         model: Notifications.apps
 
-        ItemRow {
+        Expandable {
             id: app
 
             required property var modelData
 
             width: root.width
-            image: modelData.icon || "application-x-executable"
-            title: modelData.name
-            interactive: false
+            exclusive: true
 
-            trailing: TextButton {
-                id: choice
-                anchors.verticalCenter: parent.verticalCenter
-                text: I18n.t(`notificationSettings.mode.${app.modelData.mode}`)
-                onClicked: root.menu?.openSubmenu(choice, root.modes, app.modelData.mode, value => Notifications.setMode(app.modelData.app, value), I18n.t("notificationSettings.modeNote"))
+            header: ItemRow {
+                width: app.width
+                image: app.modelData.icon || "application-x-executable"
+                title: app.modelData.name
+                interactive: false
+
+                trailing: TextButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: I18n.t(`notificationSettings.mode.${app.modelData.mode}`)
+                    onClicked: app.expanded = !app.expanded
+                }
+            }
+
+            Label {
+                width: app.contentWidth
+                leftPadding: Theme.px(6)
+                rightPadding: Theme.px(6)
+                topPadding: Theme.px(2)
+                bottomPadding: Theme.px(4)
+                text: I18n.t("notificationSettings.modeNote")
+                color: Theme.muted
+                font.pixelSize: Theme.fontSizeSmall
+                wrapMode: Text.WordWrap
+            }
+
+            Repeater {
+                model: app.expanded ? root.modes : []
+
+                ListRow {
+                    required property var modelData
+                    width: app.contentWidth
+                    text: modelData.label
+                    selected: modelData.value === app.modelData.mode
+                    onClicked: {
+                        // Set first: collapsing removes this row, and its handler with it.
+                        Notifications.setMode(app.modelData.app, modelData.value);
+                        app.expanded = false;
+                    }
+                }
             }
         }
     }

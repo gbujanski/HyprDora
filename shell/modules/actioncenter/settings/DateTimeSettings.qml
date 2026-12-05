@@ -10,9 +10,6 @@ import qs.services
 Column {
     id: root
 
-    // The settings menu, which shows the choices.
-    property Item menu: null
-
     property bool choosingZone: false
     property date day: new Date()
     property int minutes: 0
@@ -175,29 +172,27 @@ Column {
         text: I18n.t("dateTime.format")
     }
 
-    ChoiceRow {
+    Dropdown {
         width: root.width
-        menu: root.menu
         title: I18n.t("dateTime.clock")
         valueText: I18n.t(`dateTime.clock.${I18n.hours12 ? "12" : "24"}`)
         options: ["24", "12"].map(value => ({
                     value: value,
                     label: I18n.t(`dateTime.clock.${value}`)
                 }))
-        current: I18n.hours12 ? "12" : "24"
+        currentValue: I18n.hours12 ? "12" : "24"
         onSelected: value => Settings.set("timeFormat", (value === "12") === I18n.languageHours12 ? undefined : value)
     }
 
-    ChoiceRow {
+    Dropdown {
         width: root.width
-        menu: root.menu
         title: I18n.t("dateTime.weekStart")
         valueText: I18n.t(`dateTime.weekStart.${I18n.firstDayOfWeek === 0 ? "sunday" : "monday"}`)
         options: ["monday", "sunday"].map(value => ({
                     value: value,
                     label: I18n.t(`dateTime.weekStart.${value}`)
                 }))
-        current: I18n.firstDayOfWeek === 0 ? "sunday" : "monday"
+        currentValue: I18n.firstDayOfWeek === 0 ? "sunday" : "monday"
         onSelected: value => Settings.set("weekStart", (value === "sunday") === (I18n.languageFirstDayOfWeek === 0) ? undefined : value)
     }
 }
