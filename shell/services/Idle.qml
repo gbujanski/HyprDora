@@ -7,7 +7,7 @@ import Quickshell.Services.UPower
 import Quickshell.Wayland
 import qs.config
 
-// Dims the screen, locks and suspends after inactivity, with the times for battery or mains power. The
+// Dims the screens, locks and suspends after inactivity, with the times for battery or mains power. The
 // keyboard's light goes off with the dimmed screen, or on its own after a time, and comes back with the
 // screen. Inhibitors, such as a playing video, postpone every step.
 Singleton {
@@ -26,6 +26,8 @@ Singleton {
     readonly property bool onBattery: UPower.onBattery
     // Screen level from before dimming, -1 when not dimmed.
     property real dimmedFrom: -1
+    // External monitors' levels from before dimming, by connector.
+    property var externalsFrom: ({})
     // Keyboard light level from before it went off, -1 when it did not.
     property real keyboardFrom: -1
     readonly property real dimLevel: 0.1
@@ -43,25 +45,38 @@ Singleton {
             Quickshell.execDetached(command);
     }
 
-    /** Lowers the screen brightness and remembers the previous level. */
+    /** Lowers the brightness of the built-in screen and of external monitors, and remembers their levels. */
     function dim() {
         if (dev) {
-            console.debug(log, "would dim the screen");
+            console.debug(log, "would dim the screens");
             return;
         }
         const screen = Brightness.display;
-        if (!screen.available || screen.level <= dimLevel)
-            return;
-        dimmedFrom = screen.level;
-        screen.setLevel(dimLevel);
+        if (screen.available && screen.level > dimLevel && dimmedFrom < 0) {
+            dimmedFrom = screen.level;
+            screen.setLevel(dimLevel);
+        }
+        const from = Object.assign({}, externalsFrom);
+        for (const monitor of Brightness.externals) {
+            if (monitor.available && monitor.level > dimLevel && !(monitor.connector in from)) {
+                from[monitor.connector] = monitor.level;
+                monitor.setLevel(dimLevel);
+            }
+        }
+        externalsFrom = from;
     }
 
     /** Restores the brightness from before dimming. */
     function undim() {
-        if (dimmedFrom < 0)
-            return;
-        Brightness.display.setLevel(dimmedFrom);
-        dimmedFrom = -1;
+        if (dimmedFrom >= 0) {
+            Brightness.display.setLevel(dimmedFrom);
+            dimmedFrom = -1;
+        }
+        for (const monitor of Brightness.externals) {
+            if (monitor.connector in externalsFrom)
+                monitor.setLevel(externalsFrom[monitor.connector]);
+        }
+        externalsFrom = {};
     }
 
     /** Turns the keyboard's light off and remembers its level. */
@@ -168,6 +183,7 @@ Singleton {
                     idle: keyboardMonitor.isIdle
                 },
                 dimmedFrom: root.dimmedFrom,
+                externalsFrom: root.externalsFrom,
                 keyboardFrom: root.keyboardFrom,
                 paused: root.paused,
                 dev: root.dev

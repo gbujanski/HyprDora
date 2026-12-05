@@ -122,9 +122,27 @@ Column {
         width: parent.width
         visible: Brightness.display.available
         icon: Icons.brightness
-        title: I18n.t("backlight.screen")
+        // With a monitor's slider below, "Screen" alone would not say which.
+        title: Brightness.externals.some(d => d.available) ? I18n.t("displays.laptopScreen") : I18n.t("backlight.screen")
         value: Brightness.display.level
         onMoved: value => Brightness.display.setLevel(value)
+    }
+
+    Repeater {
+        model: Brightness.externals
+
+        SliderRow {
+            required property var modelData
+
+            width: parent.width
+            visible: modelData.available
+            icon: Icons.brightness
+            title: Displays.displayName(Displays.monitors.find(m => m.name === modelData.connector) ?? {
+                name: modelData.connector
+            })
+            value: modelData.level
+            onMoved: value => modelData.setLevel(value)
+        }
     }
 
     SliderRow {

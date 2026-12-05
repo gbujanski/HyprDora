@@ -45,7 +45,7 @@ Scope {
         case "volume":
             return Audio.muted ? 0 : Audio.volume / Audio.maxVolume;
         case "display":
-            return Brightness.display.level;
+            return Brightness.stepped?.level ?? 0;
         case "keyboard":
             return Brightness.keyboard.level;
         }

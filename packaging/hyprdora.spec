@@ -99,6 +99,8 @@ Requires:       wf-recorder
 Requires:       tmux
 # The only H.264 encoder without RPM Fusion; it comes from a repository that may be disabled.
 Recommends:     openh264
+# An external monitor's brightness over DDC/CI; without it, only the built-in screen's.
+Recommends:     ddcutil
 
 # Applications
 Requires:       alacritty
