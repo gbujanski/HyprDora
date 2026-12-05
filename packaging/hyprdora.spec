@@ -253,6 +253,7 @@ install -Dpm 644 configs/tmux/tmux.conf %{buildroot}%{_sysconfdir}/tmux.conf
 install -Dpm 644 configs/nvim/sysinit.vim %{buildroot}%{_sysconfdir}/xdg/nvim/sysinit.vim
 install -Dpm 755 configs/update/not-metered.sh %{buildroot}%{_libexecdir}/%{name}/not-metered
 install -Dpm 755 configs/update/update-download.sh %{buildroot}%{_libexecdir}/%{name}/update-download
+install -Dpm 755 configs/update/offline-drivers.sh %{buildroot}%{_libexecdir}/%{name}/offline-drivers
 install -Dpm 755 configs/update/update-settings.sh %{buildroot}%{_libexecdir}/%{name}/update-settings
 install -Dpm 755 configs/update/update-check.sh %{buildroot}%{_libexecdir}/%{name}/update-check
 install -Dpm 755 configs/update/updates-allowed.sh %{buildroot}%{_libexecdir}/%{name}/updates-allowed
@@ -289,6 +290,7 @@ install -Dpm 644 configs/systemd/hyprdora-update-download.service %{buildroot}%{
 install -Dpm 644 configs/systemd/plymouth-quit.service.d/hyprdora-retain.conf %{buildroot}%{_prefix}/lib/systemd/system/plymouth-quit.service.d/hyprdora-retain.conf
 install -Dpm 644 configs/systemd/plymouth-quit.service.d/hyprdora-drivers.conf %{buildroot}%{_prefix}/lib/systemd/system/plymouth-quit.service.d/hyprdora-drivers.conf
 install -Dpm 644 configs/systemd/akmods.service.d/hyprdora-splash.conf %{buildroot}%{_prefix}/lib/systemd/system/akmods.service.d/hyprdora-splash.conf
+install -Dpm 644 configs/systemd/dnf5-offline-transaction.service.d/hyprdora-drivers.conf %{buildroot}%{_prefix}/lib/systemd/system/dnf5-offline-transaction.service.d/hyprdora-drivers.conf
 install -Dpm 644 configs/logind/50-hyprdora.conf %{buildroot}%{_prefix}/lib/systemd/logind.conf.d/50-hyprdora.conf
 install -Dpm 644 configs/sysctl/60-hyprdora-ptrace.conf %{buildroot}%{_prefix}/lib/sysctl.d/60-hyprdora-ptrace.conf
 install -Dpm 644 configs/systemd/hyprdora-shell.service %{buildroot}%{_prefix}/lib/systemd/user/hyprdora-shell.service
@@ -413,6 +415,7 @@ fi
 %{_prefix}/lib/systemd/system/plymouth-quit.service.d/hyprdora-retain.conf
 %{_prefix}/lib/systemd/system/plymouth-quit.service.d/hyprdora-drivers.conf
 %{_prefix}/lib/systemd/system/akmods.service.d/hyprdora-splash.conf
+%{_prefix}/lib/systemd/system/dnf5-offline-transaction.service.d/hyprdora-drivers.conf
 %{_prefix}/lib/dracut/dracut.conf.d/90-hyprdora.conf
 %config(noreplace) %{_sysconfdir}/dnf/protected.d/hyprdora.conf
 %config(noreplace) %{_sysconfdir}/pam.d/hyprdora-lock
