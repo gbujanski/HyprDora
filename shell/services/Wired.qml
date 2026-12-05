@@ -7,7 +7,7 @@ import qs.base
 
 // The wired connection: the first Ethernet device NetworkManager manages, its state, and the saved
 // connection it uses, from nmcli, as Quickshell.Networking knows only Wi-Fi. The details shown on its page
-// (address, gateway, DNS, link speed, metered) are read while the page is open.
+// (address, gateway, DNS, link speed, metered, trusted) are read while the page is open.
 Singleton {
     id: root
 
@@ -30,6 +30,15 @@ Singleton {
     property int speed: 0
     // "yes", "no", or "unknown" for NetworkManager's guess.
     property string metered: "unknown"
+    // The firewall zone NetworkManager puts the connection in; "home" for a trusted one, "" for the default.
+    // zoneUuid is the connection it was read for, so a zone not yet read is not taken for the default one.
+    property string zone: ""
+    property string zoneUuid: ""
+    readonly property bool trusted: zone === "home"
+    // A zone set by hand, which marking trusted would overwrite, leaves the mark alone.
+    readonly property bool canTrust: zoneUuid !== "" && zoneUuid === uuid && (zone === "" || zone === "home")
+    // A change being written; the switches wait for it.
+    readonly property bool busy: action.running
     property string error: ""
 
     /**
@@ -61,10 +70,30 @@ Singleton {
      * @param {bool} on  metered
      */
     function setMetered(on) {
+        modify("connection.metered", on ? "yes" : "no");
+    }
+
+    /**
+     * Marks the wired connection as trusted or not: in the firewall's home zone, the only one where KDE
+     * Connect's ports are open. NetworkManager moves it there at once.
+     * @param {bool} on  trusted
+     */
+    function setTrusted(on) {
+        if (!canTrust)
+            return;
+        modify("connection.zone", on ? "home" : "");
+    }
+
+    /**
+     * Changes one setting of the wired connection.
+     * @param {string} setting  nmcli's name for it
+     * @param {string} value  its new value
+     */
+    function modify(setting, value) {
         if (uuid === "" || action.running)
             return;
         error = "";
-        action.command = ["nmcli", "connection", "modify", uuid, "connection.metered", on ? "yes" : "no"];
+        action.command = ["nmcli", "connection", "modify", uuid, setting, value];
         action.running = true;
     }
 
@@ -107,16 +136,20 @@ Singleton {
                 root.uuid = chosen?.[0] ?? "";
                 root.name = chosen?.slice(3).join(":") ?? "";
                 if (!detailCheck.running) {
-                    detailCheck.command = ["sh", "-c", 'export LC_ALL=C; nmcli -t -f IP4.ADDRESS,IP4.GATEWAY,IP4.DNS,CAPABILITIES.SPEED device show "$1"; [ -n "$2" ] && printf "METERED:%s\\n" "$(nmcli -g connection.metered connection show "$2")"', "hyprdora-wired", root.device, root.uuid];
+                    detailCheck.reading = root.uuid;
+                    detailCheck.command = ["sh", "-c", 'export LC_ALL=C; nmcli -t -f IP4.ADDRESS,IP4.GATEWAY,IP4.DNS,CAPABILITIES.SPEED device show "$1"; [ -n "$2" ] && printf "METERED:%s\\nZONE:%s\\n" "$(nmcli -g connection.metered connection show "$2")" "$(nmcli -g connection.zone connection show "$2")"', "hyprdora-wired", root.device, root.uuid];
                     detailCheck.running = true;
                 }
             }
         }
     }
 
-    // Lines such as "IP4.ADDRESS[1]:192.168.1.20/24", "CAPABILITIES.SPEED:1000 Mb/s" and "METERED:no".
+    // Lines such as "IP4.ADDRESS[1]:192.168.1.20/24", "CAPABILITIES.SPEED:1000 Mb/s", "METERED:no" and "ZONE:home".
     Process {
         id: detailCheck
+
+        // The connection this read is for.
+        property string reading: ""
         stdout: StdioCollector {
             onStreamFinished: {
                 const values = {};
@@ -134,6 +167,8 @@ Singleton {
                 root.dns = dns.join(", ");
                 root.speed = parseInt(values["CAPABILITIES.SPEED"] ?? "") || 0;
                 root.metered = values["METERED"] || "unknown";
+                root.zone = values["ZONE"] ?? "";
+                root.zoneUuid = detailCheck.reading;
             }
         }
     }

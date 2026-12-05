@@ -24,7 +24,7 @@ Ordered on 2026-12-03. Each step starts when the one before it is committed.
 
 ### 2. Reliability and security
 
-- [ ] KDE Connect's ports only on trusted networks, rather than open in the default zone everywhere: a network marked trusted in the shell gets the `home` zone, where alone `kdeconnect` is open
+- [x] KDE Connect's ports only on trusted networks, rather than open in the default zone everywhere: a network marked trusted in the shell gets the `home` zone, where alone `kdeconnect` is open
 - [ ] Services the shell reads once and could show stale after they restart, as NetworkManager did: UPower, BlueZ, PipeWire and WirePlumber, UDisks, the notification and tray buses, logind, power-profiles-daemon, CUPS. Check each, and recover where Quickshell does not
 - [ ] Drivers built before the restart, as DKMS does on Ubuntu: the update screen builds the akmods drivers for the new kernel. First why Fedora's hook leaves offline updates out (bug 1518401)
 

@@ -49,10 +49,11 @@ ConnectionService {
 
     // Metered ("taryfowe") connections: the system downloads nothing in the background on them. NetworkManager
     // guesses it for an Android hotspot; any saved network can be marked by hand, since a router with a SIM
-    // card does not say so. metered is the current connection's state; savedMetered holds each saved Wi-Fi
-    // network's own setting by SSID: { uuid, value: "yes" | "no" | "unknown" }.
+    // card does not say so. metered is the current connection's state.
     property bool metered: false
-    property var savedMetered: ({})
+    // Each saved Wi-Fi network's own settings by SSID: { uuid, metered: "yes" | "no" | "unknown", zone }, the
+    // zone being the firewall zone NetworkManager puts it in ("" for the default one).
+    property var savedWifi: ({})
 
     /**
      * Whether a network counts as metered: its own setting, or NetworkManager's guess while connected.
@@ -60,7 +61,7 @@ ConnectionService {
      * @returns {bool}
      */
     function isMetered(network) {
-        const value = savedMetered[network.name]?.value ?? "unknown";
+        const value = savedWifi[network.name]?.metered ?? "unknown";
         if (value !== "unknown")
             return value === "yes";
         return network.connected && metered;
@@ -72,17 +73,84 @@ ConnectionService {
      * @param {bool} on  metered
      */
     function setMetered(network, on) {
-        const saved = savedMetered[network.name];
+        modifySaved(network, "connection.metered", on ? "yes" : "no", {
+            metered: on ? "yes" : "no"
+        });
+    }
+
+    /**
+     * Whether a saved network is trusted: in the firewall's home zone, the only one where KDE Connect's
+     * ports are open.
+     * @param {object} network  Wi-Fi network
+     * @returns {bool}
+     */
+    function isTrusted(network) {
+        return savedWifi[network.name]?.zone === "home";
+    }
+
+    /**
+     * Whether a saved network can be marked trusted: it is in the default zone or the home zone, not in one
+     * set by hand, which marking would overwrite.
+     * @param {object} network  saved Wi-Fi network
+     * @returns {bool}
+     */
+    function canTrust(network) {
+        const zone = savedWifi[network.name]?.zone ?? "";
+        return zone === "" || zone === "home";
+    }
+
+    /**
+     * Marks a saved network as trusted or not; NetworkManager moves a connected one to its zone at once.
+     * @param {object} network  saved Wi-Fi network
+     * @param {bool} on  trusted
+     */
+    function setTrusted(network, on) {
+        if (!canTrust(network))
+            return;
+        modifySaved(network, "connection.zone", on ? "home" : "", {
+            zone: on ? "home" : ""
+        });
+    }
+
+    /**
+     * Changes one setting of a saved network's connection, and shows it before nmcli has written it.
+     * @param {object} network  saved Wi-Fi network
+     * @param {string} setting  nmcli's name for it
+     * @param {string} value  its new value
+     * @param {object} shown  the same change in savedWifi's terms
+     */
+    function modifySaved(network, setting, value, shown) {
+        const saved = savedWifi[network.name];
         if (!saved)
             return;
-        savedMetered = Object.assign({}, savedMetered, {
-            [network.name]: {
-                uuid: saved.uuid,
-                value: on ? "yes" : "no"
-            }
+        savedWifi = Object.assign({}, savedWifi, {
+            [network.name]: Object.assign({}, saved, shown)
         });
-        meteredWriter.command = ["nmcli", "connection", "modify", saved.uuid, "connection.metered", on ? "yes" : "no"];
-        meteredWriter.running = true;
+        pendingWrites = [...pendingWrites, ["nmcli", "connection", "modify", saved.uuid, setting, value]];
+        writeNext();
+    }
+
+    // Changes waiting for nmcli, one at a time, so a quick second click is not lost.
+    property var pendingWrites: []
+
+    /** Writes the next waiting change, unless one is being written. */
+    function writeNext() {
+        if (savedWriter.running || pendingWrites.length === 0)
+            return;
+        savedWriter.command = pendingWrites[0];
+        pendingWrites = pendingWrites.slice(1);
+        savedWriter.running = true;
+    }
+
+    // A read that started before a change was written may show the old value: it is read again after.
+    property bool savedStale: false
+
+    /** Reads the saved networks again, after the read already under way if there is one. */
+    function readSaved() {
+        if (savedCheck.running)
+            savedStale = true;
+        else
+            savedCheck.running = true;
     }
     onScanRequestedChanged: applyScanner()
     onWifiDeviceChanged: applyScanner()
@@ -367,7 +435,7 @@ ConnectionService {
                 hardware: root.hardwareEnabled,
                 ssid: root.ssid,
                 metered: root.metered,
-                savedMetered: root.savedMetered,
+                savedWifi: root.savedWifi,
                 scanning: root.wifiDevice?.scannerEnabled ?? false,
                 busy: root.busySsid,
                 prompt: root.promptSsid,
@@ -397,7 +465,7 @@ ConnectionService {
     EventSubscription {
         stream: "network"
         onEvent: line => {
-            meteredDelay.restart();
+            savedDelay.restart();
             if (line === "NetworkManager is stopped") {
                 root.managerStopped = true;
             } else if (line === "NetworkManager is running" && root.managerStopped) {
@@ -422,24 +490,22 @@ ConnectionService {
     }
 
     Timer {
-        id: meteredDelay
+        id: savedDelay
         interval: 500
-        onTriggered: {
-            if (!meteredCheck.running)
-                meteredCheck.running = true;
-        }
+        onTriggered: root.readSaved()
     }
 
     // NetworkManager's overall state (1 yes and 3 guessed yes are metered), then each saved Wi-Fi network as
-    // "uuid<TAB>metered<TAB>ssid".
+    // "uuid<TAB>metered<TAB>zone<TAB>ssid", in nmcli's escaping, where a backslash comes before a colon or a
+    // backslash in the name.
     Process {
-        id: meteredCheck
+        id: savedCheck
         running: true
         command: ["sh", "-c", `export LC_ALL=C
             busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager Metered 2>/dev/null
             nmcli -t -f UUID,TYPE connection show | while IFS=: read -r uuid type; do
                 [ "$type" = 802-11-wireless ] || continue
-                printf '%s\t%s\t%s\n' "$uuid" "$(nmcli -g connection.metered connection show "$uuid")" "$(nmcli -g 802-11-wireless.ssid connection show "$uuid")"
+                printf '%s\t%s\n' "$uuid" "$(nmcli -g connection.metered,connection.zone,802-11-wireless.ssid connection show "$uuid" | paste -sd '\t')"
             done`]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -447,23 +513,33 @@ ConnectionService {
                 root.metered = /^u [13]$/.test((lines[0] ?? "").trim());
                 const saved = {};
                 for (const line of lines.slice(1)) {
-                    const [uuid, value, ssid] = line.split("\t");
+                    const [uuid, metered, zone, ssid] = line.split("\t");
                     if (uuid && ssid)
-                        saved[ssid] = {
+                        saved[ssid.replace(/\\(.)/g, "$1")] = {
                             uuid: uuid,
-                            value: value || "unknown"
+                            metered: metered || "unknown",
+                            zone: zone
                         };
                 }
-                root.savedMetered = saved;
+                // A read that raced a change still being written would undo it on screen; the write's end
+                // reads again.
+                if (!savedWriter.running && root.pendingWrites.length === 0)
+                    root.savedWifi = saved;
+            }
+        }
+        onExited: {
+            if (root.savedStale) {
+                root.savedStale = false;
+                running = true;
             }
         }
     }
 
     Process {
-        id: meteredWriter
+        id: savedWriter
         onExited: {
-            if (!meteredCheck.running)
-                meteredCheck.running = true;
+            root.readSaved();
+            root.writeNext();
         }
     }
 
