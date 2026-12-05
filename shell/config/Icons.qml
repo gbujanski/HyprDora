@@ -32,7 +32,6 @@ Singleton {
     readonly property string lock: glyph(0xF033E)
     readonly property string lockOpen: glyph(0xF033F)
     readonly property string note: glyph(0xF11D7)
-    readonly property string pencil: glyph(0xF03EB)
     readonly property string copy: glyph(0xF018F)
     readonly property string folder: glyph(0xF024B)
     readonly property string settings: glyph(0xF0493)
