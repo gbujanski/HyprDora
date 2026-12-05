@@ -350,7 +350,7 @@ fi
 %{_libexecdir}/%{name}/editor-types >/dev/null 2>&1 || :
 # Snapshots without the btrfs quota earlier installs set up, once.
 %{_libexecdir}/%{name}/snapshots-without-quota >/dev/null 2>&1 || :
-# The phone finds the computer: KDE Connect's ports, once.
+# The phone finds the computer on a trusted network: KDE Connect's ports in the home zone, once.
 %{_libexecdir}/%{name}/kdeconnect-firewall open >/dev/null 2>&1 || :
 
 # The text types follow the MIME database, after Fedora's own trigger has rebuilt it (priority 1000000).

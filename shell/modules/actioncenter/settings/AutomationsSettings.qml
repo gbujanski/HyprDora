@@ -229,7 +229,7 @@ Column {
                 leftPadding: 6
                 topPadding: 4
                 bottomPadding: 2
-                text: I18n.t("automations.vpnHome")
+                text: I18n.t("automations.vpnOffNetworks")
                 color: Theme.muted
                 font.pixelSize: Theme.fontSizeSmall
             }
@@ -239,13 +239,13 @@ Column {
 
                 ListRow {
                     required property var modelData
-                    readonly property var home: vpnRule.r.homeNetworks ?? []
+                    readonly property var chosen: vpnRule.r.offNetworks ?? []
 
                     width: vpnRule.width - 8
                     text: modelData.name
-                    selected: home.includes(modelData.ssid)
+                    selected: chosen.includes(modelData.ssid)
                     onClicked: Automations.update("vpn", {
-                        homeNetworks: selected ? home.filter(s => s !== modelData.ssid) : [...home, modelData.ssid]
+                        offNetworks: selected ? chosen.filter(s => s !== modelData.ssid) : [...chosen, modelData.ssid]
                     })
                 }
             }

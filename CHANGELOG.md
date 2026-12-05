@@ -24,6 +24,9 @@ What changed for someone using HyprDora, release by release. A change goes under
 - A Flatpak application's permission to run in the background is now Allow, Ask or Forbid, so one allowed or forbidden can go back to being asked each time
 - The shell shows as `hyprdora-shell` rather than `qs` in a process list such as `top` or `btop`
 - The wallpaper takes about 55 MB less memory, is sharp on every monitor, and stays while the shell restarts
+- The phone connects through KDE Connect only on a network marked trusted, switched on under a saved Wi-Fi network's more options or on the wired connection's page; mark your home network after updating
+- The VPN automation names its networks as those that disconnect the VPN, without assuming they are at home
+- A saved Wi-Fi network shows only disconnect and more options beside its name; metered, trusted, sharing, IP settings and forgetting unfold under it with their names
 
 ### Fixed
 

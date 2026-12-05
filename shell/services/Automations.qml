@@ -7,7 +7,7 @@ import qs.config
 
 // Automations from the settings. Schedules turn Do Not Disturb, coffee or muted sound on when their hours
 // start and off when they end, and on at once when the shell starts inside them. Headphones that connect
-// unmute the sound. A VPN connects on any network except the listed home Wi-Fi networks, which disconnect it.
+// unmute the sound. A VPN connects on any network except the chosen Wi-Fi networks, which disconnect it.
 Singleton {
     id: root
 
@@ -177,8 +177,8 @@ Singleton {
             const r = root.rule("vpn");
             if (!r.enabled || network === "" || Vpn.connections.length === 0)
                 return;
-            const home = network.startsWith("wifi:") && (r.homeNetworks ?? []).includes(network.slice(5));
-            if (home) {
+            const disconnects = network.startsWith("wifi:") && (r.offNetworks ?? []).includes(network.slice(5));
+            if (disconnects) {
                 if (Vpn.active)
                     Vpn.disconnect(Vpn.active.uuid);
             } else if (!Vpn.active) {
@@ -277,7 +277,7 @@ Singleton {
                     Quickshell.execDetached(["nmcli", "connection", "modify", uuid, "connection.autoconnect-priority", "-10"]);
                 // An iPhone hotspot does not say it is metered, as an Android one does; set by hand, it stays.
                 const active = Network.activeNetwork;
-                if (iphone && active && Network.savedMetered[active.name]?.value === "unknown")
+                if (iphone && active && Network.savedWifi[active.name]?.metered === "unknown")
                     Network.setMetered(active, true);
             }
         }

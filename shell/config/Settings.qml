@@ -81,7 +81,7 @@ Singleton {
     readonly property bool appAnimations: !animationsOff && overrides.animations?.apps !== false
 
     // Automations set in the settings: { dnd, coffee, mute: schedule, headphones: { enabled },
-    // vpn: { enabled, homeNetworks, connection } }; a schedule is { enabled, from, to, days }, with times
+    // vpn: { enabled, offNetworks, connection } }; a schedule is { enabled, from, to, days }, with times
     // in minutes after midnight and days numbered 1 (Monday) to 7.
     readonly property var automations: overrides.automations ?? {}
 

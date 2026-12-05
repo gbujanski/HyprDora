@@ -3,8 +3,8 @@ import qs.config
 import qs.components
 import qs.services
 
-// The wired connection: its state, address and link speed; a click connects, the cross disconnects, the
-// meter marks it metered. Under it, the connection's IP settings.
+// The wired connection: its state, address and link speed; a click connects, the cross disconnects. Under it,
+// switches for metered and trusted, then the connection's IP settings.
 Column {
     spacing: 6
 
@@ -37,6 +37,8 @@ Column {
             const parts = [I18n.t("wired.connected")];
             if (Wired.speed > 0)
                 parts.push(Wired.speed >= 1000 ? `${Wired.speed / 1000} Gb/s` : `${Wired.speed} Mb/s`);
+            if (Wired.trusted)
+                parts.push(I18n.t("wifi.trustedShort"));
             if (Wired.metered === "yes")
                 parts.push(I18n.t("wifi.meteredShort"));
             return parts.join(" · ");
@@ -66,15 +68,6 @@ Column {
                 running: Wired.connecting
                 visible: Wired.connecting
             },
-            // Metered: nothing downloads in the background on this connection.
-            IconButton {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: Wired.uuid !== ""
-                icon: Icons.metered
-                iconColor: Wired.metered === "yes" ? Theme.accent : Theme.dim
-                tooltip: I18n.t(Wired.metered === "yes" ? "wifi.meteredOn" : "wifi.meteredOff")
-                onClicked: Wired.setMetered(Wired.metered !== "yes")
-            },
             IconButton {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: Wired.connected
@@ -84,6 +77,45 @@ Column {
                 onClicked: Wired.setConnected(false)
             }
         ]
+    }
+
+    // Metered: nothing downloads in the background on this connection.
+    ItemRow {
+        width: parent.width
+        visible: Wired.uuid !== ""
+        icon: Icons.metered
+        iconColor: Theme.muted
+        title: I18n.t("wifi.metered")
+        interactive: !Wired.busy
+        onClicked: Wired.setMetered(Wired.metered !== "yes")
+
+        trailing: Switch {
+            anchors.verticalCenter: parent.verticalCenter
+            checked: Wired.metered === "yes"
+            active: !Wired.busy
+            onToggled: Wired.setMetered(Wired.metered !== "yes")
+        }
+    }
+
+    // Trusted: the firewall lets a paired phone in through KDE Connect. A zone set by hand stays as it is.
+    ItemRow {
+        width: parent.width
+        visible: Wired.uuid !== ""
+        icon: Icons.trusted
+        iconColor: Theme.muted
+        title: I18n.t("wifi.trusted")
+        subtitle: Wired.canTrust || Wired.zoneUuid !== Wired.uuid ? "" : I18n.t("wifi.trustedOtherZone", {
+            zone: Wired.zone
+        })
+        interactive: Wired.canTrust && !Wired.busy
+        onClicked: Wired.setTrusted(!Wired.trusted)
+
+        trailing: Switch {
+            anchors.verticalCenter: parent.verticalCenter
+            checked: Wired.trusted
+            active: Wired.canTrust && !Wired.busy
+            onToggled: Wired.setTrusted(!Wired.trusted)
+        }
     }
 
     SectionTitle {
