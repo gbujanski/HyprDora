@@ -38,7 +38,6 @@ Ordered on 2026-12-03. Each step starts when the one before it is committed.
 
 ### 5. Features
 
-- [ ] Security keys (FIDO2) for logging in, `sudo` and unlocking the screen, with the password always left as a way in: `pam-u2f` (*the author's decision*), a key registered in the settings. PAM changes tried in the VM first
 - [ ] Wi-Fi hotspot with a QR code to join, as a saved network shares one
 - [ ] Flatpak applications' permissions in the settings: camera, microphone, location and files, as GNOME has them
 - [ ] The shell's sizes from one scale, changed live: fonts and the fixed sizes derived from a scale in the theme, so a new text size applies without a restart, as GTK does; it would also allow a quick larger shell, a compact density and larger touch targets
@@ -62,6 +61,7 @@ Ordered on 2026-12-03. Each step starts when the one before it is committed.
 
 - [ ] KDE Connect's remote input waits for the RemoteDesktop portal in `xdg-desktop-portal-hyprland` (1.5.0 lacks it); check each new version
 - [ ] The screen reader (Orca), postponed on 2026-12-03: it waits for Hyprland to offer `org.freedesktop.a11y.KeyboardMonitor`, without which Orca's own keys do not work, and for Quickshell 0.3.2 in Fedora, as earlier versions show a screen reader none of the shell. Then names and roles in the shell's components, keyboard navigation in its panels, and a switch with `SUPER + ALT + S`, as in GNOME
+- [ ] Security keys (FIDO2), postponed on 2026-12-05: a key can stand in for the password at the lock screen, `sudo` and polkit, but not at login, as `pam_u2f` passes on no password and the keyring stays locked without one; with a PIN required it saves little typing and adds no protection. It waits for `pam-u2f` to unlock the keyring (a password kept encrypted by the key's `hmac-secret`, proposed upstream) or for someone who needs it. What was settled meanwhile: keys in `/etc/u2f_mappings` changed only after the administrator's password, a fixed origin `pam://hyprdora` so a new computer name keeps them working, a PIN required, the key tried at the lock screen alongside the password
 - [ ] Night light, postponed on 2026-11-30: `hyprsunset` goes through Hyprland's colour protocol, which matters with HDR, but its COPR package pulls in build tools at run time; `wlsunset` is small and in Fedora, but goes through the gamma ramp
 
 ## Not planned
