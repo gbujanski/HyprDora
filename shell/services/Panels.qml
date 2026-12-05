@@ -14,6 +14,8 @@ Singleton {
     // The open panel's name, or "" when none is.
     property string current: ""
     property var currentScreen: null
+    // Its size when the panel opened.
+    property size currentScreenSize
 
     // The action center's page, and its settings menu, opened under its button.
     property string actionCenterPage: "main"
@@ -59,6 +61,7 @@ Singleton {
         if (!target)
             return;
         currentScreen = target;
+        currentScreenSize = Qt.size(target.width, target.height);
         current = name;
     }
 
@@ -154,6 +157,19 @@ Singleton {
                 root.close();
                 root.currentScreen = null;
             }
+        }
+    }
+
+    // A new scale or resolution resizes the screen, and a panel laid out for the old size would be left
+    // misplaced; the display change's own prompt is a window of its own, so closing the panel keeps it.
+    Connections {
+        target: root.current !== "" ? root.currentScreen : null
+        function onGeometryChanged() {
+            const screen = root.currentScreen;
+            if (screen.width === root.currentScreenSize.width && screen.height === root.currentScreenSize.height)
+                return;
+            root.currentScreenSize = Qt.size(screen.width, screen.height);
+            root.close();
         }
     }
 

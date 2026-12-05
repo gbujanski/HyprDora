@@ -37,6 +37,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 
 ### Fixed
 
+- A panel such as the action center closes when its screen's scale or resolution changes, rather than staying laid out for the old size; the prompt to keep the new settings stays
 - The low-battery warning comes once below each level rather than again every minute or two, and plugging in closes every warning on screen
 - A long note or event description follows the cursor while typing, and shows a scroll bar
 - A text field takes a click anywhere in its frame, not only on its line of text
