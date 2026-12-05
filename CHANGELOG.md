@@ -27,6 +27,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - The phone connects through KDE Connect only on a network marked trusted, switched on under a saved Wi-Fi network's more options or on the wired connection's page; mark your home network after updating
 - The VPN automation names its networks as those that disconnect the VPN, without assuming they are at home
 - A saved Wi-Fi network shows only disconnect and more options beside its name; metered, trusted, sharing, IP settings and forgetting unfold under it with their names
+- After an update that brings a new kernel, drivers such as the FaceTime camera's or Broadcom Wi-Fi's are built while the update installs, before the restart, rather than holding up the first start of the new kernel
 
 ### Fixed
 
