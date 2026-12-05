@@ -50,7 +50,7 @@ StepperInput {
     }
     Component.onCompleted: text = format(date)
 
-    implicitWidth: 112
+    implicitWidth: Theme.px(112)
     inputMask: "99.99.9999;_"
     catchEscape: picker.open
     onStep: delta => shift(delta)
@@ -84,16 +84,16 @@ StepperInput {
                     monthIndex = d.getMonth();
                 }
 
-                width: 280
-                spacing: 6
+                width: Theme.px(280)
+                spacing: Theme.px(6)
 
                 Item {
                     width: parent.width
-                    height: 30
+                    height: Theme.px(30)
 
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
-                        leftPadding: 4
+                        leftPadding: Theme.px(4)
                         text: `${I18n.monthName(month.monthIndex)} ${month.year}`
                         font.weight: Font.Medium
                     }
@@ -103,7 +103,7 @@ StepperInput {
                             right: parent.right
                             verticalCenter: parent.verticalCenter
                         }
-                        spacing: 2
+                        spacing: Theme.px(2)
 
                         IconButton {
                             icon: Icons.chevronLeft

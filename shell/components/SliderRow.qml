@@ -24,7 +24,7 @@ Item {
     signal moved(real value)
     signal iconClicked
 
-    implicitHeight: 46
+    implicitHeight: Theme.px(46)
 
     IconButton {
         id: iconButton
@@ -51,11 +51,11 @@ Item {
         anchors {
             left: iconButton.right
             right: trailingSlot.left
-            leftMargin: 8
-            rightMargin: 4
+            leftMargin: Theme.px(8)
+            rightMargin: Theme.px(4)
             verticalCenter: parent.verticalCenter
         }
-        spacing: 2
+        spacing: Theme.px(2)
 
         Item {
             width: parent.width
@@ -66,7 +66,7 @@ Item {
                 anchors {
                     left: parent.left
                     right: valueLabel.left
-                    rightMargin: 8
+                    rightMargin: Theme.px(8)
                 }
                 text: root.title
                 elide: Text.ElideRight
@@ -97,7 +97,7 @@ Item {
             right: parent.right
             verticalCenter: parent.verticalCenter
         }
-        width: root.reserveTrailing ? 30 : 0
-        height: 30
+        width: root.reserveTrailing ? Theme.px(30) : 0
+        height: Theme.px(30)
     }
 }

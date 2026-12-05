@@ -10,9 +10,9 @@ Rectangle {
 
     signal step
 
-    implicitWidth: 18
-    implicitHeight: 14
-    radius: 4
+    implicitWidth: Theme.px(18)
+    implicitHeight: Theme.px(14)
+    radius: Theme.px(4)
     color: area.pressed ? Theme.accentSoft : area.containsMouse ? Theme.surfaceHover : "transparent"
 
     Icon {

@@ -67,7 +67,7 @@ StepperInput {
         }
     }
 
-    implicitWidth: I18n.hours12 ? 100 : 74
+    implicitWidth: I18n.hours12 ? Theme.px(100) : Theme.px(74)
     inputMask: I18n.hours12 ? "99:99 >AM;_" : "99:99;_"
     catchEscape: picker.open
     onStep: delta => shift(delta)
@@ -106,11 +106,11 @@ StepperInput {
             moved(wraps ? ((value + delta) % count + count) % count : Math.max(0, Math.min(count - 1, value + delta)));
         }
 
-        width: 44
+        width: Theme.px(44)
 
         StepButton {
             width: wheel.width
-            height: 20
+            height: Theme.px(20)
             icon: Icons.chevronUp
             onStep: wheel.turn(-1)
         }
@@ -144,7 +144,7 @@ StepperInput {
                         required property int modelData
 
                         width: wheel.width
-                        height: 30
+                        height: Theme.px(30)
 
                         Label {
                             anchors.centerIn: parent
@@ -175,7 +175,7 @@ StepperInput {
 
         StepButton {
             width: wheel.width
-            height: 20
+            height: Theme.px(20)
             icon: Icons.chevronDown
             onStep: wheel.turn(1)
         }
@@ -187,7 +187,7 @@ StepperInput {
 
         content: Component {
             Column {
-                spacing: 8
+                spacing: Theme.px(8)
 
                 Item {
                     implicitWidth: wheels.width
@@ -196,9 +196,9 @@ StepperInput {
                     // The frame across the middle row, where the time is read.
                     Rectangle {
                         x: 0
-                        y: 20 + 2 * 30
+                        y: Theme.px(20) + 2 * Theme.px(30)
                         width: wheels.width
-                        height: 30
+                        height: Theme.px(30)
                         radius: Theme.radius
                         color: "transparent"
                         border.width: 1
@@ -219,8 +219,8 @@ StepperInput {
                         }
 
                         Label {
-                            y: 20 + 2 * 30
-                            height: 30
+                            y: Theme.px(20) + 2 * Theme.px(30)
+                            height: Theme.px(30)
                             verticalAlignment: Text.AlignVCenter
                             text: ":"
                             font.pixelSize: Theme.fontSizeTitle

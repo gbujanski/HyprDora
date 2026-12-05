@@ -14,7 +14,7 @@ Item {
     id: content
 
     // The height the tab may take; a long list or note scrolls within it.
-    property real maxHeight: 400
+    property real maxHeight: Theme.px(400)
 
     // The note open, 0 for a new one not saved yet, or -1 for the list. A new note gets its place in the
     // database with its first draft; until it is saved its body is empty, which a saved ordinary note never
@@ -307,11 +307,11 @@ Item {
 
         width: parent.width
         visible: content.openId < 0
-        spacing: 8
+        spacing: Theme.px(8)
 
         Row {
             width: parent.width
-            spacing: 6
+            spacing: Theme.px(6)
 
             TextField {
                 id: search
@@ -344,14 +344,14 @@ Item {
         ScrollArea {
             id: list
             width: parent.width
-            height: Math.min(listColumn.implicitHeight, Math.max(120, content.maxHeight - 60))
+            height: Math.min(listColumn.implicitHeight, Math.max(Theme.px(120), content.maxHeight - Theme.px(60)))
             visible: content.shown.length > 0
             contentHeight: listColumn.implicitHeight
 
             Column {
                 id: listColumn
                 width: list.usableWidth
-                spacing: 2
+                spacing: Theme.px(2)
 
                 Repeater {
                     model: content.shown
@@ -376,12 +376,12 @@ Item {
 
         width: parent.width
         visible: content.openId === 0 || content.note !== null
-        spacing: 8
+        spacing: Theme.px(8)
 
         Row {
             id: toolbar
             width: parent.width
-            spacing: 2
+            spacing: Theme.px(2)
 
             TextButton {
                 id: cancelButton
@@ -392,7 +392,7 @@ Item {
             }
 
             Item {
-                width: toolbar.width - cancelButton.width - saveButton.width - 3 * 34 - toolbar.spacing * 5
+                width: toolbar.width - cancelButton.width - saveButton.width - 3 * Theme.px(34) - toolbar.spacing * 5
                 height: 1
             }
 
@@ -496,7 +496,7 @@ Item {
         // An ordinary note: its text to edit, or its Markdown to read.
         Rectangle {
             width: parent.width
-            height: Math.max(160, Math.min(Math.max(editor.implicitHeight, preview.implicitHeight) + 20, content.maxHeight - 60 - (confirmRow.visible ? confirmRow.height + noteView.spacing : 0)))
+            height: Math.max(Theme.px(160), Math.min(Math.max(editor.implicitHeight, preview.implicitHeight) + Theme.px(20), content.maxHeight - Theme.px(60) - (confirmRow.visible ? confirmRow.height + noteView.spacing : 0)))
             visible: !content.secret
             radius: Theme.radius
             color: Theme.surface
@@ -508,7 +508,7 @@ Item {
                 roomForBar: true
                 anchors {
                     fill: parent
-                    margins: 10
+                    margins: Theme.px(10)
                 }
                 contentHeight: content.previewing ? preview.implicitHeight : editor.implicitHeight
 
@@ -562,18 +562,18 @@ Item {
         Column {
             width: parent.width
             visible: content.secret
-            spacing: 8
+            spacing: Theme.px(8)
 
             Rectangle {
                 width: parent.width
-                height: 80
+                height: Theme.px(80)
                 visible: !content.revealed
                 radius: Theme.radius
                 color: Theme.surface
 
                 Row {
                     anchors.centerIn: parent
-                    spacing: 10
+                    spacing: Theme.px(10)
 
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
@@ -594,7 +594,7 @@ Item {
             Column {
                 width: parent.width
                 visible: content.asking && !content.revealed
-                spacing: 6
+                spacing: Theme.px(6)
 
                 TextField {
                     id: password
@@ -618,7 +618,7 @@ Item {
 
             Rectangle {
                 width: parent.width
-                height: Math.max(120, Math.min(secretEditor.implicitHeight + 20, content.maxHeight - 120 - (confirmRow.visible ? confirmRow.height + noteView.spacing : 0)))
+                height: Math.max(Theme.px(120), Math.min(secretEditor.implicitHeight + Theme.px(20), content.maxHeight - Theme.px(120) - (confirmRow.visible ? confirmRow.height + noteView.spacing : 0)))
                 visible: content.revealed
                 radius: Theme.radius
                 color: Theme.surface
@@ -630,7 +630,7 @@ Item {
                     roomForBar: true
                     anchors {
                         fill: parent
-                        margins: 10
+                        margins: Theme.px(10)
                     }
                     contentHeight: secretEditor.implicitHeight
 
@@ -701,7 +701,7 @@ Item {
             id: confirmRow
             width: parent.width
             visible: content.confirming
-            spacing: 6
+            spacing: Theme.px(6)
 
             Label {
                 width: parent.width
@@ -711,7 +711,7 @@ Item {
 
             Row {
                 anchors.right: parent.right
-                spacing: 6
+                spacing: Theme.px(6)
 
                 TextButton {
                     text: I18n.t("notes.discard")

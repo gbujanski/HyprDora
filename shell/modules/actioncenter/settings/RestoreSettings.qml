@@ -6,7 +6,7 @@ import qs.services
 // Restoring the system from a snapshot, and taking one now. Both ask for the administrator password in a
 // window of their own, which the action center would cover, so it closes first.
 Column {
-    spacing: 2
+    spacing: Theme.px(2)
 
     ListRow {
         width: parent.width

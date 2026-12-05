@@ -10,7 +10,7 @@ Item {
     property color color: Theme.foreground
     property int size: Theme.iconSize
 
-    readonly property real stroke: Math.max(2, Math.round(size * 0.14))
+    readonly property real stroke: Math.max(Theme.px(2), Math.round(size * 0.14))
     readonly property real glyphHeight: Math.round(size * 0.875)
     readonly property real glyphWidth: Math.round(glyphHeight * 0.62)
     // Centres of the stroke's ends, kept inside the glyph's box.

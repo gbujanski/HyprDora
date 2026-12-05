@@ -51,7 +51,7 @@ BarPanel {
                 return cut[cut.length - 1]?.heading ? cut.slice(0, -1) : cut;
             }
 
-            implicitHeight: header.height + list.contentHeight + more.height + buttons.height + 3 * 10
+            implicitHeight: header.height + list.contentHeight + more.height + buttons.height + 3 * Theme.px(10)
 
             Title {
                 id: header
@@ -59,7 +59,7 @@ BarPanel {
                     top: parent.top
                     left: parent.left
                     right: size.left
-                    rightMargin: 8
+                    rightMargin: Theme.px(8)
                 }
                 elide: Text.ElideRight
                 text: I18n.t("updates.title", {
@@ -75,7 +75,7 @@ BarPanel {
                     right: parent.right
                     verticalCenter: header.verticalCenter
                 }
-                spacing: 4
+                spacing: Theme.px(4)
                 visible: Updates.downloadSize > 0 || Updates.downloaded
 
                 Icon {
@@ -100,8 +100,8 @@ BarPanel {
                     bottom: more.top
                     left: parent.left
                     right: parent.right
-                    topMargin: 10
-                    bottomMargin: 6
+                    topMargin: Theme.px(10)
+                    bottomMargin: Theme.px(6)
                 }
                 contentHeight: rowsColumn.implicitHeight
 
@@ -121,7 +121,7 @@ BarPanel {
 
                             width: rowsColumn.width
                             // Compact rows, so a long list stays short; headings get a little air above.
-                            height: notes ? notesLabel.implicitHeight + 8 : heading ? (index === 0 ? 20 : 28) : 20
+                            height: notes ? notesLabel.implicitHeight + Theme.px(8) : heading ? (index === 0 ? Theme.px(20) : Theme.px(28)) : Theme.px(20)
 
                             // "0.3.0" over its changelog lines.
                             Label {
@@ -130,7 +130,7 @@ BarPanel {
                                     left: parent.left
                                     right: parent.right
                                     bottom: parent.bottom
-                                    bottomMargin: 2
+                                    bottomMargin: Theme.px(2)
                                 }
                                 visible: parent.notes
                                 text: parent.notes ? `${parent.modelData.notes}\n${parent.modelData.text}` : ""
@@ -144,7 +144,7 @@ BarPanel {
                                 anchors {
                                     left: parent.left
                                     bottom: parent.bottom
-                                    bottomMargin: 2
+                                    bottomMargin: Theme.px(2)
                                 }
                                 visible: parent.heading
                                 text: `${parent.modelData.heading ?? ""} · ${parent.modelData.count ?? ""}`
@@ -157,7 +157,7 @@ BarPanel {
                                 anchors {
                                     left: parent.left
                                     right: version.left
-                                    rightMargin: 8
+                                    rightMargin: Theme.px(8)
                                     verticalCenter: parent.verticalCenter
                                 }
                                 visible: !parent.heading && !parent.notes
@@ -188,7 +188,7 @@ BarPanel {
                 anchors {
                     bottom: buttons.top
                     left: parent.left
-                    bottomMargin: 10
+                    bottomMargin: Theme.px(10)
                 }
                 visible: Updates.count > root.preview && !content.showAll
                 height: visible ? implicitHeight : 0
@@ -207,7 +207,7 @@ BarPanel {
                     left: parent.left
                     right: parent.right
                 }
-                spacing: 6
+                spacing: Theme.px(6)
 
                 TextButton {
                     width: parent.width

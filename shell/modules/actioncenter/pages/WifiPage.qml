@@ -9,7 +9,7 @@ Column {
 
     signal scrollToTop
 
-    spacing: 12
+    spacing: Theme.px(12)
 
     Component.onCompleted: Network.scanRequested = true
     Component.onDestruction: {
@@ -58,7 +58,7 @@ Column {
 
     Item {
         width: parent.width
-        height: 26
+        height: Theme.px(26)
 
         Label {
             anchors.verticalCenter: parent.verticalCenter
@@ -87,7 +87,7 @@ Column {
     Rectangle {
         width: parent.width
         visible: page.formVisible
-        height: form.implicitHeight + 20
+        height: form.implicitHeight + Theme.px(20)
         radius: Theme.radius
         color: "transparent"
         border.width: 1
@@ -99,9 +99,9 @@ Column {
                 left: parent.left
                 right: parent.right
                 top: parent.top
-                margins: 10
+                margins: Theme.px(10)
             }
-            spacing: 8
+            spacing: Theme.px(8)
 
             Label {
                 width: parent.width
@@ -132,7 +132,7 @@ Column {
 
             Row {
                 anchors.right: parent.right
-                spacing: 6
+                spacing: Theme.px(6)
 
                 TextButton {
                     text: I18n.t("common.cancel")
@@ -152,7 +152,7 @@ Column {
     // The card cannot look for networks while it is the hotspot.
     Column {
         width: parent.width
-        spacing: 2
+        spacing: Theme.px(2)
         visible: Network.wifiEnabled && !Network.hotspotActive
 
         SectionTitle {
@@ -193,7 +193,7 @@ Column {
 
     Column {
         width: parent.width
-        spacing: 2
+        spacing: Theme.px(2)
         visible: Network.wifiEnabled
 
         ErrorBanner {

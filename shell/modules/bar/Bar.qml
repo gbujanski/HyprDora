@@ -23,7 +23,7 @@ PanelWindow {
     Workspaces {
         anchors {
             left: parent.left
-            leftMargin: 6
+            leftMargin: Theme.px(6)
             verticalCenter: parent.verticalCenter
         }
         screen: bar.modelData
@@ -31,7 +31,7 @@ PanelWindow {
 
     Row {
         anchors.centerIn: parent
-        spacing: 2
+        spacing: Theme.px(2)
 
         Clock {
             anchors.verticalCenter: parent.verticalCenter
@@ -55,7 +55,7 @@ PanelWindow {
             visible: Media.hasPlayer
             icon: Media.player?.isPlaying ? Icons.music : Icons.pause
             label: Media.player?.trackTitle || Media.player?.identity || ""
-            labelMaxWidth: 180
+            labelMaxWidth: Theme.px(180)
             contentColor: Panels.isOpen("media") ? Theme.accent : Theme.foreground
             tooltip: [Media.player?.trackArtist, Media.player?.trackTitle].filter(Boolean).join(" – ")
             onClicked: Panels.toggle("media", bar.modelData)
@@ -65,7 +65,7 @@ PanelWindow {
     Row {
         anchors {
             right: parent.right
-            rightMargin: 6
+            rightMargin: Theme.px(6)
             verticalCenter: parent.verticalCenter
         }
         spacing: Theme.spacing

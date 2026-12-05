@@ -10,14 +10,14 @@ import qs.services
 Column {
     id: root
 
-    spacing: 4
+    spacing: Theme.px(4)
 
     Component.onCompleted: Autostart.viewers++
     Component.onDestruction: Autostart.viewers--
 
     Label {
         width: root.width
-        bottomPadding: 4
+        bottomPadding: Theme.px(4)
         text: I18n.t("autostart.note")
         color: Theme.muted
         font.pixelSize: Theme.fontSizeSmall

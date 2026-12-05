@@ -25,19 +25,19 @@ Item {
         field.focusInput();
     }
 
-    implicitHeight: 40
+    implicitHeight: Theme.px(40)
 
     Item {
         id: leadingSlot
-        width: children.length > 0 ? 40 : 0
-        height: 40
+        width: children.length > 0 ? Theme.px(40) : 0
+        height: Theme.px(40)
     }
 
     // The name, with a pencil; a click starts editing.
     Rectangle {
         anchors {
             fill: parent
-            leftMargin: leadingSlot.width > 0 ? leadingSlot.width + 8 : 0
+            leftMargin: leadingSlot.width > 0 ? leadingSlot.width + Theme.px(8) : 0
         }
         visible: !root.editing
         radius: Theme.radius
@@ -47,8 +47,8 @@ Item {
             anchors {
                 left: parent.left
                 right: pencil.left
-                leftMargin: 8
-                rightMargin: 8
+                leftMargin: Theme.px(8)
+                rightMargin: Theme.px(8)
                 verticalCenter: parent.verticalCenter
             }
             text: root.text
@@ -58,7 +58,7 @@ Item {
         Spinner {
             anchors {
                 right: pencil.left
-                rightMargin: 6
+                rightMargin: Theme.px(6)
                 verticalCenter: parent.verticalCenter
             }
             running: root.busy
@@ -68,7 +68,7 @@ Item {
             id: pencil
             anchors {
                 right: parent.right
-                rightMargin: 10
+                rightMargin: Theme.px(10)
                 verticalCenter: parent.verticalCenter
             }
             text: Icons.edit
@@ -89,7 +89,7 @@ Item {
         id: field
         anchors {
             left: parent.left
-            leftMargin: leadingSlot.width > 0 ? leadingSlot.width + 8 : 0
+            leftMargin: leadingSlot.width > 0 ? leadingSlot.width + Theme.px(8) : 0
             right: parent.right
             verticalCenter: parent.verticalCenter
         }

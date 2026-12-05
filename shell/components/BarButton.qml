@@ -19,8 +19,8 @@ Rectangle {
     signal scrolled(int direction)
 
     // Whole pixels, so the buttons after it in the bar stay on whole pixels too.
-    implicitWidth: Math.ceil(content.implicitWidth) + 12
-    implicitHeight: Theme.barHeight - 6
+    implicitWidth: Math.ceil(content.implicitWidth) + Theme.px(12)
+    implicitHeight: Theme.barHeight - Theme.px(6)
     radius: Theme.radius
     color: mouse.containsMouse && interactive ? Theme.surface : "transparent"
 
@@ -33,7 +33,7 @@ Rectangle {
     Row {
         id: content
         anchors.centerIn: parent
-        spacing: 5
+        spacing: Theme.px(5)
 
         Icon {
             anchors.verticalCenter: parent.verticalCenter

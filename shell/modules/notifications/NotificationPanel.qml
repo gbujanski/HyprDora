@@ -12,7 +12,7 @@ BarPanel {
 
     content: Component {
         Item {
-            implicitHeight: header.height + (Notifications.count > 0 ? 10 + list.implicitHeight : 80)
+            implicitHeight: header.height + (Notifications.count > 0 ? Theme.px(10) + list.implicitHeight : Theme.px(80))
 
             Item {
                 id: header
@@ -22,7 +22,7 @@ BarPanel {
                     left: parent.left
                     right: parent.right
                 }
-                height: 30
+                height: Theme.px(30)
 
                 Title {
                     anchors.verticalCenter: parent.verticalCenter
@@ -34,7 +34,7 @@ BarPanel {
                         right: parent.right
                         verticalCenter: parent.verticalCenter
                     }
-                    spacing: 8
+                    spacing: Theme.px(8)
 
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
@@ -63,7 +63,7 @@ BarPanel {
             Label {
                 anchors {
                     top: header.bottom
-                    topMargin: 26
+                    topMargin: Theme.px(26)
                     horizontalCenter: parent.horizontalCenter
                 }
                 visible: Notifications.count === 0
@@ -79,7 +79,7 @@ BarPanel {
                     bottom: parent.bottom
                     left: parent.left
                     right: parent.right
-                    topMargin: 10
+                    topMargin: Theme.px(10)
                 }
                 contentHeight: list.implicitHeight
 
@@ -87,7 +87,7 @@ BarPanel {
                     id: list
 
                     width: flick.usableWidth
-                    spacing: 6
+                    spacing: Theme.px(6)
 
                     Repeater {
                         model: ScriptModel {

@@ -20,11 +20,11 @@ Column {
         return String(Math.round(value));
     }
 
-    spacing: 10
+    spacing: Theme.px(10)
 
     Item {
         width: parent.width
-        height: 26
+        height: Theme.px(26)
 
         SectionTitle {
             anchors.verticalCenter: parent.verticalCenter
@@ -38,7 +38,7 @@ Column {
                 right: parent.right
                 verticalCenter: parent.verticalCenter
             }
-            spacing: 4
+            spacing: Theme.px(4)
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
@@ -50,8 +50,8 @@ Column {
 
             IconButton {
                 anchors.verticalCenter: parent.verticalCenter
-                implicitWidth: 26
-                implicitHeight: 26
+                implicitWidth: Theme.px(26)
+                implicitHeight: Theme.px(26)
                 icon: Icons.refresh
                 iconColor: Theme.muted
                 active: !Weather.loading
@@ -72,13 +72,13 @@ Column {
     Row {
         visible: Weather.available
         width: parent.width
-        spacing: 12
+        spacing: Theme.px(12)
 
         Icon {
             anchors.verticalCenter: parent.verticalCenter
             text: root.current ? Icons.weather(root.current.code, root.current.isDay) : ""
             font.pixelSize: Theme.iconSizeHero
-            width: 40
+            width: Theme.px(40)
         }
 
         Label {
@@ -90,7 +90,7 @@ Column {
 
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 2
+            spacing: Theme.px(2)
 
             Label {
                 text: root.current ? Weather.describe(root.current.code) : ""
@@ -109,7 +109,7 @@ Column {
 
     Row {
         visible: Weather.available
-        spacing: 14
+        spacing: Theme.px(14)
 
         Repeater {
             model: root.current ? [
@@ -137,7 +137,7 @@ Column {
 
             Row {
                 required property var modelData
-                spacing: 4
+                spacing: Theme.px(4)
 
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
@@ -170,7 +170,7 @@ Column {
                 required property int index
 
                 width: forecast.width / Math.max(1, Weather.daily.length)
-                spacing: 3
+                spacing: Theme.px(3)
 
                 Label {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -184,7 +184,7 @@ Column {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: Icons.weather(modelData.code, true)
                     font.pixelSize: Theme.iconSizeLarge
-                    height: 24
+                    height: Theme.px(24)
                 }
 
                 Label {

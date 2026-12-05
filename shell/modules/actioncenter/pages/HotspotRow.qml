@@ -97,9 +97,9 @@ Expandable {
     Column {
         width: root.contentWidth
         visible: root.editing
-        spacing: 8
-        topPadding: 4
-        bottomPadding: 4
+        spacing: Theme.px(8)
+        topPadding: Theme.px(4)
+        bottomPadding: Theme.px(4)
 
         TextField {
             id: nameField
@@ -120,7 +120,7 @@ Expandable {
 
         Row {
             anchors.right: parent.right
-            spacing: 6
+            spacing: Theme.px(6)
 
             TextButton {
                 text: I18n.t("common.cancel")

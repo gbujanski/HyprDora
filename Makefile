@@ -19,7 +19,7 @@ PYTHON_FILES := $(shell find shell/scripts configs/nautilus configs/portal confi
 LUA_FILES := $(shell find hypr configs/nvim -name '*.lua' 2>/dev/null)
 
 .DEFAULT_GOAL := help
-.PHONY: help dev emoji lint lint-changed lint-qml lint-quoting lint-shell lint-python lint-lua lint-i18n archive rpm install iso
+.PHONY: help dev emoji lint lint-changed lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n archive rpm install iso
 
 help:
 	@echo "make dev    run the shell in a nested Hyprland"
@@ -30,7 +30,7 @@ help:
 	@echo "make install  build and install the hyprdora package on this system"
 	@echo "make iso    build the install ISO"
 
-lint: lint-qml lint-quoting lint-shell lint-python lint-lua lint-i18n
+lint: lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n
 
 # The files changed since the last commit, new ones included, for a quick check while working; make lint
 # before a commit checks them all.
@@ -63,6 +63,12 @@ endif
 lint-python:
 ifneq ($(PYTHON_FILES),)
 	ruff check $(PYTHON_FILES)
+endif
+
+# A size written as a bare number rather than through the text size.
+lint-sizes:
+ifneq ($(QML_FILES),)
+	python3 -I tools/check-sizes.py $(QML_FILES)
 endif
 
 # Every language has the same keys as English, in alphabetical order.

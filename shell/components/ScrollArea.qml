@@ -10,7 +10,7 @@ Flickable {
     // For contents whose height follows their width, such as wrapped text: room made only once the bar shows
     // would rewrap them, which can show and hide the bar in turn as their height crosses the area's.
     property bool roomForBar: scrolls
-    readonly property real usableWidth: width - (roomForBar ? 8 : 0)
+    readonly property real usableWidth: width - (roomForBar ? Theme.px(8) : 0)
 
     contentWidth: width
     clip: true
@@ -37,7 +37,7 @@ Flickable {
         parent: root
         anchors.right: parent.right
         y: root.visibleArea.yPosition * root.height
-        width: 3
+        width: Theme.px(3)
         height: root.visibleArea.heightRatio * root.height
         radius: Theme.radiusTiny
         color: Theme.dim

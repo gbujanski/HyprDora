@@ -30,7 +30,7 @@ Rectangle {
             menu?.openSubmenu(row, options, current, value => row.selected(value), note, true);
     }
 
-    height: compact ? 30 : 34
+    height: compact ? Theme.px(30) : Theme.px(34)
     radius: Theme.radius
     color: open || rowArea.containsMouse ? Theme.surface : "transparent"
 
@@ -38,7 +38,7 @@ Rectangle {
         id: titleLabel
         anchors {
             left: parent.left
-            leftMargin: row.compact ? 6 : 8
+            leftMargin: row.compact ? Theme.px(6) : Theme.px(8)
             verticalCenter: parent.verticalCenter
         }
         text: row.title
@@ -49,15 +49,15 @@ Rectangle {
     Row {
         anchors {
             right: parent.right
-            rightMargin: 6
+            rightMargin: Theme.px(6)
             verticalCenter: parent.verticalCenter
         }
-        spacing: 4
+        spacing: Theme.px(4)
 
         Label {
             anchors.verticalCenter: parent.verticalCenter
             // Takes the space the name leaves free.
-            width: Math.min(implicitWidth, row.width - titleLabel.implicitWidth - 50)
+            width: Math.min(implicitWidth, row.width - titleLabel.implicitWidth - Theme.px(50))
             text: row.valueText
             font.weight: Font.Medium
             elide: Text.ElideRight

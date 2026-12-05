@@ -10,8 +10,8 @@ Rectangle {
 
     signal clicked
 
-    implicitWidth: label.implicitWidth + 24
-    implicitHeight: 30
+    implicitWidth: label.implicitWidth + Theme.px(24)
+    implicitHeight: Theme.px(30)
     radius: Theme.radius
     color: !active ? Theme.surface : primary ? Theme.accent : area.containsMouse ? Theme.surfaceHover : Theme.surface
 

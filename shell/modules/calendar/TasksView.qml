@@ -11,7 +11,7 @@ Item {
     id: root
 
     // The height the tab may take; a long list scrolls within it.
-    property real maxHeight: 400
+    property real maxHeight: Theme.px(400)
     // The form: closed, a new task, or a task being changed.
     property bool formOpen: false
     property var formTask: null
@@ -44,7 +44,7 @@ Item {
         id: column
 
         width: parent.width
-        spacing: 8
+        spacing: Theme.px(8)
 
         ErrorBanner {
             width: parent.width
@@ -55,7 +55,7 @@ Item {
         Column {
             width: parent.width
             visible: Tasks.accounts.length === 0
-            spacing: 8
+            spacing: Theme.px(8)
 
             EmptyState {
                 width: parent.width
@@ -73,7 +73,7 @@ Item {
         Column {
             width: parent.width
             visible: Tasks.accounts.length > 0 && Tasks.loaded && Tasks.lists.length === 0
-            spacing: 8
+            spacing: Theme.px(8)
 
             EmptyState {
                 width: parent.width
@@ -105,7 +105,7 @@ Item {
         Row {
             width: parent.width
             visible: Tasks.writableLists.length > 0 && !root.formOpen
-            spacing: 6
+            spacing: Theme.px(6)
 
             TextField {
                 id: field
@@ -134,7 +134,7 @@ Item {
 
         Item {
             width: parent.width
-            height: 20
+            height: Theme.px(20)
             visible: Tasks.loading && Tasks.tasks.length === 0 && !root.formOpen
 
             Spinner {
@@ -152,14 +152,14 @@ Item {
         ScrollArea {
             id: list
             width: parent.width
-            height: Math.min(listColumn.implicitHeight, Math.max(80, root.maxHeight - 60))
+            height: Math.min(listColumn.implicitHeight, Math.max(Theme.px(80), root.maxHeight - Theme.px(60)))
             visible: Tasks.shown.length > 0 && !root.formOpen
             contentHeight: listColumn.implicitHeight
 
             Column {
                 id: listColumn
                 width: list.usableWidth
-                spacing: 2
+                spacing: Theme.px(2)
 
                 Repeater {
                     model: Tasks.rows

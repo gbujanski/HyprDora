@@ -40,8 +40,8 @@ Ordered on 2026-12-03. Each step starts when the one before it is committed.
 
 - [x] Wi-Fi hotspot with a QR code to join: named after the computer with a random password, both changeable, WPA2 with AES; it leaves the Wi-Fi network meanwhile, as the card holds one or the other
 - [x] Flatpak applications' permissions in the settings: for each application the camera, the location, notifications and running in the background, then sound with the microphone, all devices and folders, which its installation grants and which can be taken away. The microphone has no permission of its own that anything enforces, so it goes with sound
-- [ ] The shell's sizes from one scale, changed live: fonts and the fixed sizes derived from a scale in the theme, so a new text size applies without a restart, as GTK does; it would also allow a quick larger shell, a compact density and larger touch targets
-- [ ] The text size with a scale the session already sets: with `QT_SCALE_FACTOR` exported (2 on a HiDPI screen, say), a chosen text size replaces it rather than multiplying it. To decide how the two combine, in `shell-start` and in the restart check
+- [x] The shell's sizes from one scale, changed live: fonts and fixed sizes derived from the text size in the theme, so a new text size applies without a restart. A `QT_SCALE_FACTOR` the session sets multiplies with it: one is the screen's density, the other a choice of how large to read
+- [ ] A compact density and larger touch targets, from the same scale: a setting that multiplies it, for a touchscreen
 - [ ] An automatic time zone by location, as GNOME has (Geoclue, with consent, then the nearest place in `zone1970.tab`); how GNOME does it first
 - [ ] A proxy server for the system: manual or from a configuration address
 - [ ] Finding files by name as a launcher mode (an index may need a package: *the author's decision*)

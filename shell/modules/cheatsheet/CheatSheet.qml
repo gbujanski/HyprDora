@@ -79,8 +79,8 @@ Scope {
             Row {
                 id: columns
 
-                readonly property int columnWidth: 360
-                readonly property int count: Math.max(1, Math.min(Shortcuts.groups.length, Math.floor((window.width - 96 + spacing) / (columnWidth + spacing))))
+                readonly property int columnWidth: Theme.px(360)
+                readonly property int count: Math.max(1, Math.min(Shortcuts.groups.length, Math.floor((window.width - Theme.px(96) + spacing) / (columnWidth + spacing))))
                 readonly property var split: {
                     const result = Array.from({
                         length: count
@@ -95,7 +95,7 @@ Scope {
                 }
 
                 anchors.centerIn: parent
-                spacing: 32
+                spacing: Theme.px(32)
                 opacity: backdrop.opacity / 0.94
 
                 Repeater {
@@ -105,7 +105,7 @@ Scope {
                         required property var modelData
 
                         width: columns.columnWidth
-                        spacing: 20
+                        spacing: Theme.px(20)
 
                         Repeater {
                             model: parent.modelData
@@ -119,7 +119,7 @@ Scope {
 
                                 SectionTitle {
                                     text: group.modelData.title
-                                    bottomPadding: 6
+                                    bottomPadding: Theme.px(6)
                                 }
 
                                 Repeater {
@@ -129,13 +129,13 @@ Scope {
                                         required property var modelData
 
                                         width: columns.columnWidth
-                                        height: 26
+                                        height: Theme.px(26)
 
                                         Label {
                                             anchors {
                                                 left: parent.left
                                                 right: keys.left
-                                                rightMargin: 12
+                                                rightMargin: Theme.px(12)
                                                 verticalCenter: parent.verticalCenter
                                             }
                                             text: parent.modelData.description

@@ -31,7 +31,7 @@ Scope {
             Column {
                 id: column
                 width: parent.width
-                spacing: 6
+                spacing: Theme.px(6)
 
                 Repeater {
                     model: ScriptModel {

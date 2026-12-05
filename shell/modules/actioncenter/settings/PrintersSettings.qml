@@ -8,7 +8,7 @@ import qs.services
 Column {
     id: root
 
-    spacing: 4
+    spacing: Theme.px(4)
 
     Component.onCompleted: Printers.refresh()
 
@@ -97,7 +97,7 @@ Column {
     }
 
     SectionTitle {
-        topPadding: 6
+        topPadding: Theme.px(6)
         text: I18n.t("printers.scanners")
     }
 

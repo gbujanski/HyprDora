@@ -13,7 +13,7 @@ Column {
     // Typed values by field key.
     property var values: ({})
 
-    spacing: 8
+    spacing: Theme.px(8)
 
     Repeater {
         model: OnlineAccounts.accounts
@@ -39,7 +39,7 @@ Column {
     }
 
     SectionTitle {
-        topPadding: OnlineAccounts.accounts.length > 0 ? 4 : 0
+        topPadding: OnlineAccounts.accounts.length > 0 ? Theme.px(4) : 0
         text: I18n.t("accounts.add")
     }
 
@@ -64,7 +64,7 @@ Column {
             required property var modelData
 
             width: root.width
-            spacing: 4
+            spacing: Theme.px(4)
 
             Label {
                 text: parent.modelData.label
@@ -90,7 +90,7 @@ Column {
     }
 
     Row {
-        spacing: 8
+        spacing: Theme.px(8)
         visible: OnlineAccounts.state === ""
 
         TextButton {
@@ -102,7 +102,7 @@ Column {
 
     Row {
         width: root.width
-        spacing: 8
+        spacing: Theme.px(8)
         visible: OnlineAccounts.state !== ""
 
         Spinner {
@@ -112,7 +112,7 @@ Column {
 
         Label {
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - 120
+            width: parent.width - Theme.px(120)
             text: OnlineAccounts.state === "waiting" ? I18n.t("accounts.waiting") : I18n.t("accounts.starting")
             wrapMode: Text.WordWrap
         }

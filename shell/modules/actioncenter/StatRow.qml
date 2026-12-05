@@ -14,7 +14,7 @@ Item {
     property color fillColor: "transparent"
     property string detail: ""
 
-    implicitHeight: Math.max(40, column.implicitHeight + 8)
+    implicitHeight: Math.max(Theme.px(40), column.implicitHeight + Theme.px(8))
 
     Icon {
         id: statIcon
@@ -22,7 +22,7 @@ Item {
             left: parent.left
             verticalCenter: parent.verticalCenter
         }
-        width: 30
+        width: Theme.px(30)
         text: root.icon
     }
 
@@ -31,11 +31,11 @@ Item {
         anchors {
             left: statIcon.right
             right: parent.right
-            leftMargin: 8
-            rightMargin: 34
+            leftMargin: Theme.px(8)
+            rightMargin: Theme.px(34)
             verticalCenter: parent.verticalCenter
         }
-        spacing: 3
+        spacing: Theme.px(3)
 
         Item {
             width: parent.width

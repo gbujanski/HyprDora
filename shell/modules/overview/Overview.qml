@@ -176,9 +176,9 @@ Scope {
                 anchors {
                     top: parent.top
                     horizontalCenter: parent.horizontalCenter
-                    topMargin: 24
+                    topMargin: Theme.px(24)
                 }
-                spacing: 12
+                spacing: Theme.px(12)
                 opacity: backdrop.opacity / 0.92
 
                 Repeater {
@@ -192,7 +192,7 @@ Scope {
                         readonly property bool current: modelData === window.currentWorkspace
                         readonly property var apps: (workspace?.toplevels.values ?? []).slice(0, 6)
 
-                        width: Math.min(160, (window.width - 48 - strip.spacing * (window.workspaceIds.length - 1)) / window.workspaceIds.length)
+                        width: Math.min(Theme.px(160), (window.width - Theme.px(48) - strip.spacing * (window.workspaceIds.length - 1)) / window.workspaceIds.length)
                         height: width * 9 / 16
                         radius: Theme.radius
                         color: drop.containsDrag ? Theme.surfaceHover : Theme.surface
@@ -203,7 +203,7 @@ Scope {
                             anchors {
                                 left: parent.left
                                 top: parent.top
-                                margins: 6
+                                margins: Theme.px(6)
                             }
                             text: workspaceTile.modelData
                             color: workspaceTile.current ? Theme.accent : Theme.muted
@@ -213,20 +213,20 @@ Scope {
                         Flow {
                             anchors {
                                 fill: parent
-                                margins: 8
-                                topMargin: 26
+                                margins: Theme.px(8)
+                                topMargin: Theme.px(26)
                             }
-                            spacing: 4
+                            spacing: Theme.px(4)
 
                             Repeater {
                                 model: workspaceTile.apps
 
                                 Image {
                                     required property var modelData
-                                    width: 24
-                                    height: 24
-                                    sourceSize.width: 48
-                                    sourceSize.height: 48
+                                    width: Theme.px(24)
+                                    height: Theme.px(24)
+                                    sourceSize.width: Theme.px(48)
+                                    sourceSize.height: Theme.px(48)
                                     source: window.iconOf(modelData)
                                     asynchronous: true
                                 }
@@ -262,7 +262,7 @@ Scope {
                     bottom: parent.bottom
                     left: parent.left
                     right: parent.right
-                    margins: 40
+                    margins: Theme.px(40)
                 }
                 opacity: backdrop.opacity / 0.92
 
@@ -276,7 +276,7 @@ Scope {
                     readonly property real cellHeight: (area.height - spacing * (rowCount - 1)) / rowCount
 
                     anchors.centerIn: parent
-                    spacing: 24
+                    spacing: Theme.px(24)
 
                     Repeater {
                         model: window.windows
@@ -286,9 +286,9 @@ Scope {
 
                             required property var modelData
                             required property int index
-                            readonly property var size: modelData.lastIpcObject?.size ?? [16, 10]
+                            readonly property var size: modelData.lastIpcObject?.size ?? [16, 10] // unscaled: the window's own size in Hyprland
                             // The window's shape, fitted to the cell below a title line.
-                            readonly property real scale: Math.min(grid.cellWidth / Math.max(1, size[0]), (grid.cellHeight - 28) / Math.max(1, size[1]), 1)
+                            readonly property real fit: Math.min(grid.cellWidth / Math.max(1, size[0]), (grid.cellHeight - Theme.px(28)) / Math.max(1, size[1]), 1)
 
                             width: grid.cellWidth
                             height: grid.cellHeight
@@ -298,8 +298,8 @@ Scope {
 
                                 readonly property bool chosen: window.selected === cell.index || hover.containsMouse
 
-                                width: Math.max(80, cell.size[0] * cell.scale)
-                                height: Math.max(50, cell.size[1] * cell.scale) + 28
+                                width: Math.max(Theme.px(80), cell.size[0] * cell.fit)
+                                height: Math.max(Theme.px(50), cell.size[1] * cell.fit) + Theme.px(28)
                                 x: (cell.width - width) / 2
                                 y: (cell.height - height) / 2
                                 // Dimmed while a small copy of it is dragged.
@@ -312,7 +312,7 @@ Scope {
                                         right: parent.right
                                         top: parent.top
                                         bottom: titleRow.top
-                                        bottomMargin: 6
+                                        bottomMargin: Theme.px(6)
                                     }
                                     radius: Theme.radius
                                     color: Theme.surface
@@ -323,7 +323,7 @@ Scope {
                                     ScreencopyView {
                                         anchors {
                                             fill: parent
-                                            margins: tile.chosen ? 2 : 0
+                                            margins: tile.chosen ? Theme.px(2) : 0
                                         }
                                         captureSource: cell.modelData.wayland
                                         live: true
@@ -337,21 +337,21 @@ Scope {
                                         horizontalCenter: parent.horizontalCenter
                                     }
                                     width: Math.min(implicitWidth, parent.width)
-                                    spacing: 6
+                                    spacing: Theme.px(6)
 
                                     Image {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        width: 18
-                                        height: 18
-                                        sourceSize.width: 36
-                                        sourceSize.height: 36
+                                        width: Theme.px(18)
+                                        height: Theme.px(18)
+                                        sourceSize.width: Theme.px(36)
+                                        sourceSize.height: Theme.px(36)
                                         source: window.iconOf(cell.modelData)
                                         asynchronous: true
                                     }
 
                                     Label {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        width: Math.min(implicitWidth, tile.width - 24)
+                                        width: Math.min(implicitWidth, tile.width - Theme.px(24))
                                         text: cell.modelData.title
                                         elide: Text.ElideRight
                                         color: tile.chosen ? Theme.foreground : Theme.muted
@@ -391,8 +391,8 @@ Scope {
                                 visible: dragged
                                 onDraggedChanged: window.dragCopies += dragged ? 1 : -1
                                 z: 10
-                                width: 180
-                                height: Math.min(140, width * cell.size[1] / Math.max(1, cell.size[0]))
+                                width: Theme.px(180)
+                                height: Math.min(Theme.px(140), width * cell.size[1] / Math.max(1, cell.size[0]))
 
                                 Drag.active: hover.drag.active
                                 Drag.keys: ["hyprdora-window"]
@@ -410,7 +410,7 @@ Scope {
                                     ScreencopyView {
                                         anchors {
                                             fill: parent
-                                            margins: 2
+                                            margins: Theme.px(2)
                                         }
                                         captureSource: proxy.visible ? cell.modelData.wayland : null
                                         live: true

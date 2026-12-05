@@ -22,9 +22,9 @@ Column {
 
     readonly property bool open: network.security === QsNet.WifiSecurityType.Open || network.security === QsNet.WifiSecurityType.Owe
 
-    spacing: 6
-    topPadding: 6
-    bottomPadding: 6
+    spacing: Theme.px(6)
+    topPadding: Theme.px(6)
+    bottomPadding: Theme.px(6)
 
     /**
      * Escapes a value of the Wi-Fi QR format, where \ ; , : and " are special.
@@ -129,7 +129,7 @@ Column {
     Image {
         anchors.horizontalCenter: parent.horizontalCenter
         visible: root.code !== ""
-        readonly property int size: root.modules > 0 ? Math.floor(180 / root.modules) * root.modules : 0
+        readonly property int size: root.modules > 0 ? Math.floor(Theme.px(180) / root.modules) * root.modules : 0
         width: size
         height: size
         sourceSize: Qt.size(size, size)

@@ -9,7 +9,7 @@ Column {
     // ActionCenter gives this page focus because it handles the keyboard.
     readonly property bool wantsFocus: true
 
-    spacing: 2
+    spacing: Theme.px(2)
 
     Component.onCompleted: Session.resetSelection()
     Component.onDestruction: Session.cancelConfirm()
@@ -57,7 +57,7 @@ Column {
             readonly property bool confirming: Session.confirmAction?.id === modelData.id
 
             width: page.width
-            height: 44
+            height: Theme.px(44)
             radius: Theme.radius
             color: selected || confirming ? Theme.surface : "transparent"
 
@@ -71,10 +71,10 @@ Column {
                 id: rowIcon
                 anchors {
                     left: parent.left
-                    leftMargin: 10
+                    leftMargin: Theme.px(10)
                     verticalCenter: parent.verticalCenter
                 }
-                width: 24
+                width: Theme.px(24)
                 text: row.modelData.icon
                 color: row.selected || row.confirming ? Theme.accent : Theme.foreground
             }
@@ -83,8 +83,8 @@ Column {
                 anchors {
                     left: rowIcon.right
                     right: keyHint.left
-                    leftMargin: 10
-                    rightMargin: 8
+                    leftMargin: Theme.px(10)
+                    rightMargin: Theme.px(8)
                     verticalCenter: parent.verticalCenter
                 }
                 text: row.modelData.label
@@ -96,7 +96,7 @@ Column {
                 id: keyHint
                 anchors {
                     right: parent.right
-                    rightMargin: 12
+                    rightMargin: Theme.px(12)
                     verticalCenter: parent.verticalCenter
                 }
                 text: row.modelData.key.toUpperCase()
@@ -118,14 +118,14 @@ Column {
     // The confirmation sits below the list so the view changes as little as possible.
     Item {
         width: parent.width
-        height: 8
+        height: Theme.px(8)
         visible: Session.confirmAction !== null
     }
 
     Rectangle {
         width: parent.width
         visible: Session.confirmAction !== null
-        height: confirmLayout.implicitHeight + 24
+        height: confirmLayout.implicitHeight + Theme.px(24)
         radius: Theme.radius
         color: Theme.surface
 
@@ -135,9 +135,9 @@ Column {
                 left: parent.left
                 right: parent.right
                 top: parent.top
-                margins: 12
+                margins: Theme.px(12)
             }
-            spacing: 6
+            spacing: Theme.px(6)
 
             Label {
                 width: parent.width
@@ -147,7 +147,7 @@ Column {
 
             Label {
                 width: parent.width
-                bottomPadding: 6
+                bottomPadding: Theme.px(6)
                 wrapMode: Text.Wrap
                 color: Theme.muted
                 text: I18n.t("power.confirmWarning")
@@ -155,7 +155,7 @@ Column {
 
             Row {
                 anchors.right: parent.right
-                spacing: 6
+                spacing: Theme.px(6)
 
                 ConfirmButton {
                     text: I18n.t("common.cancel")

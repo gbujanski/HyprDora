@@ -58,7 +58,7 @@ Column {
         search.clear();
     }
 
-    spacing: 2
+    spacing: Theme.px(2)
     Component.onCompleted: Input.loadCatalog()
 
     SectionTitle {
@@ -82,7 +82,7 @@ Column {
 
             trailing: Row {
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
+                spacing: Theme.px(2)
 
                 IconButton {
                     visible: layoutRow.index > 0
@@ -103,7 +103,7 @@ Column {
 
     Item {
         width: root.width
-        height: 8
+        height: Theme.px(8)
     }
 
     TextButton {
@@ -144,7 +144,7 @@ Column {
     }
 
     SectionTitle {
-        topPadding: 10
+        topPadding: Theme.px(10)
         text: I18n.t("keyboard.typing")
     }
 

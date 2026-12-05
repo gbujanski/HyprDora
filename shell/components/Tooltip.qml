@@ -32,12 +32,12 @@ Scope {
             anchor.item: root.target
             anchor.edges: Edges.Bottom
             anchor.gravity: Edges.Bottom
-            anchor.margins.bottom: -4
+            anchor.margins.bottom: -Theme.px(4)
             anchor.adjustment: PopupAdjustment.Slide
             visible: true
             color: "transparent"
-            implicitWidth: label.implicitWidth + 16
-            implicitHeight: label.implicitHeight + 10
+            implicitWidth: label.implicitWidth + Theme.px(16)
+            implicitHeight: label.implicitHeight + Theme.px(10)
 
             Rectangle {
                 anchors.fill: parent

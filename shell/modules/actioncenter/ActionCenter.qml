@@ -26,7 +26,7 @@ BarPanel {
         Item {
             id: layout
 
-            readonly property int headerSpace: header.visible ? header.height + 10 : 0
+            readonly property int headerSpace: header.visible ? header.height + Theme.px(10) : 0
             readonly property real contentHeight: headerSpace + flick.contentHeight
 
             implicitHeight: contentHeight
@@ -47,7 +47,7 @@ BarPanel {
                 id: header
 
                 visible: Panels.actionCenterPage !== "main"
-                spacing: 6
+                spacing: Theme.px(6)
 
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter

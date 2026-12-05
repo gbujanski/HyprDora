@@ -14,8 +14,8 @@ import qs.config
 // accessibility.lua in the user's Hyprland folder for the next session, as animations.lua is; a change
 // applies at once with only what changed, so nothing else is set again.
 //
-// The text size scales the whole shell, which shell-start reads at the shell's start, so a change restarts
-// it; GTK applications get it as their text scaling.
+// The text size scales the whole shell at once, through Theme's scale; GTK applications get it as their
+// text scaling.
 Singleton {
     id: root
 
@@ -74,17 +74,7 @@ Singleton {
         }
         function onTextScaleChanged() {
             root.applyGtk();
-            if (Number(Quickshell.env("QT_SCALE_FACTOR") || 1) !== Settings.textScale && !Quickshell.env("HYPRDORA_SHELL"))
-                Qt.callLater(root.restartShell);
         }
-    }
-
-    /**
-     * Restarts the shell, so Qt's scale follows the text size. It is called once Settings.set has returned,
-     * after the settings file is written, as shell-start reads the size from there.
-     */
-    function restartShell() {
-        Quickshell.execDetached(["systemctl", "--user", "restart", "hyprdora-shell.service"]);
     }
 
     Component.onCompleted: applyGtk()

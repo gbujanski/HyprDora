@@ -10,7 +10,7 @@ Rectangle {
 
     signal selected(var value)
 
-    implicitHeight: 38
+    implicitHeight: Theme.px(38)
     radius: Theme.radius
     color: Theme.surface
 
@@ -19,10 +19,10 @@ Rectangle {
 
         anchors {
             fill: parent
-            margins: 3
+            margins: Theme.px(3)
         }
         // A gap keeps the hover of one option from touching the selected one.
-        spacing: 3
+        spacing: Theme.px(3)
 
         readonly property real available: width - spacing * (root.options.length - 1)
         // Sum of the widths the options need; each one gets that, plus an equal share of what is left.
@@ -45,7 +45,7 @@ Rectangle {
                 readonly property bool isEnabled: modelData.enabled ?? true
 
                 // Icon, gap, text and a margin of 10 on each side; shrinks proportionally when space runs out.
-                readonly property real needed: (segment.modelData.icon ? 18 : 0) + label.implicitWidth + 20
+                readonly property real needed: (segment.modelData.icon ? Theme.px(18) : 0) + label.implicitWidth + Theme.px(20)
                 width: segments.needed <= segments.available ? needed + (segments.available - segments.needed) / root.options.length : needed * segments.available / segments.needed
                 height: parent.height
                 radius: Theme.radius - 1
@@ -60,8 +60,8 @@ Rectangle {
                 Row {
                     anchors.centerIn: parent
                     // Room for the content, with a margin on both sides.
-                    width: Math.min(implicitWidth, segment.width - 16)
-                    spacing: 4
+                    width: Math.min(implicitWidth, segment.width - Theme.px(16))
+                    spacing: Theme.px(4)
 
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
@@ -75,7 +75,7 @@ Rectangle {
                         id: label
                         anchors.verticalCenter: parent.verticalCenter
                         // Room for the icon only when the option has one.
-                        width: Math.min(implicitWidth, segment.width - 16 - (segment.modelData.icon ? 18 : 0))
+                        width: Math.min(implicitWidth, segment.width - Theme.px(16) - (segment.modelData.icon ? Theme.px(18) : 0))
                         elide: Text.ElideRight
                         text: segment.modelData.label
                         font.pixelSize: Theme.fontSizeSmall + 1

@@ -83,7 +83,7 @@ Column {
         }));
     }
 
-    spacing: 2
+    spacing: Theme.px(2)
 
     SwitchRow {
         width: root.width
@@ -102,11 +102,11 @@ Column {
             required property var modelData
 
             width: root.width
-            spacing: 2
+            spacing: Theme.px(2)
 
             SectionTitle {
                 visible: section.modelData.title !== ""
-                topPadding: 8
+                topPadding: Theme.px(8)
                 text: section.modelData.title
             }
 
@@ -144,10 +144,10 @@ Column {
     Column {
         width: root.width
         visible: Brightness.keyboard.available
-        spacing: 2
+        spacing: Theme.px(2)
 
         SectionTitle {
-            topPadding: 8
+            topPadding: Theme.px(8)
             text: I18n.t("idle.keyboard")
         }
 
@@ -175,12 +175,12 @@ Column {
     Column {
         width: root.width
         visible: Power.hasBattery
-        spacing: 2
+        spacing: Theme.px(2)
 
         Component.onCompleted: Lid.refresh()
 
         SectionTitle {
-            topPadding: 8
+            topPadding: Theme.px(8)
             text: I18n.t("lid.title")
         }
 

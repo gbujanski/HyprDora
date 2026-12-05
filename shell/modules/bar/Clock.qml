@@ -32,7 +32,7 @@ BarButton {
     Label {
         anchors.verticalCenter: parent.verticalCenter
         // A wider gap after the temperature than between the icon and the temperature.
-        leftPadding: Weather.available ? 8 : 0
+        leftPadding: Weather.available ? Theme.px(8) : 0
         text: `${clock.date.toLocaleString(I18n.locale, "ddd d MMM")}   ${I18n.time(clock.date)}`
         color: root.contentColor
     }

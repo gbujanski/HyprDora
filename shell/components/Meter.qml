@@ -14,7 +14,7 @@ Rectangle {
         return v >= 0.9 ? Theme.error : v >= 0.75 ? Theme.warning : Theme.accent;
     }
 
-    implicitHeight: 4
+    implicitHeight: Theme.px(4)
     radius: height / 2
     color: Theme.surface
 

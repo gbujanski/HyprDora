@@ -13,7 +13,7 @@ BarPanel {
     name: "launcher"
     side: "center"
     topMargin: Math.round((window?.height ?? 0) * 0.18)
-    panelWidth: Math.min(620, (window?.width ?? 620) - 2 * Theme.panelMargin)
+    panelWidth: Math.min(Theme.px(620), (window?.width ?? Theme.px(620)) - 2 * Theme.panelMargin)
     padding: 0
     // Typing must reach the search field at once, and the launcher sits over the bar's area too.
     exclusiveKeyboard: true
@@ -23,7 +23,7 @@ BarPanel {
         Item {
             id: launcher
 
-            readonly property int rowHeight: 48
+            readonly property int rowHeight: Theme.px(48)
             readonly property int visibleRows: 8
             readonly property bool clipboardMode: Panels.launcherMode === "clipboard"
             readonly property var rows: clipboardMode ? Launcher.searchClipboard(search.text) : Launcher.search(search.text)
@@ -47,7 +47,7 @@ BarPanel {
                 search.forceActiveFocus();
             }
 
-            implicitHeight: field.height + (list.count > 0 ? Math.min(list.count, visibleRows) * rowHeight + 16 : empty.implicitHeight + 24) + 12
+            implicitHeight: field.height + (list.count > 0 ? Math.min(list.count, visibleRows) * rowHeight + Theme.px(16) : empty.implicitHeight + Theme.px(24)) + Theme.px(12)
 
             onClipboardModeChanged: {
                 search.text = "";
@@ -62,15 +62,15 @@ BarPanel {
                     top: parent.top
                     left: parent.left
                     right: parent.right
-                    margins: 6
+                    margins: Theme.px(6)
                 }
-                height: 52
+                height: Theme.px(52)
 
                 Icon {
                     id: searchIcon
                     anchors {
                         left: parent.left
-                        leftMargin: 14
+                        leftMargin: Theme.px(14)
                         verticalCenter: parent.verticalCenter
                     }
                     text: launcher.clipboardMode ? Icons.clipboard : Icons.search
@@ -84,8 +84,8 @@ BarPanel {
                     anchors {
                         left: searchIcon.right
                         right: parent.right
-                        leftMargin: 12
-                        rightMargin: 14
+                        leftMargin: Theme.px(12)
+                        rightMargin: Theme.px(14)
                         verticalCenter: parent.verticalCenter
                     }
                     color: Theme.foreground
@@ -157,7 +157,7 @@ BarPanel {
                 id: empty
                 anchors {
                     top: field.bottom
-                    topMargin: 18
+                    topMargin: Theme.px(18)
                     horizontalCenter: parent.horizontalCenter
                 }
                 visible: list.count === 0
@@ -173,7 +173,7 @@ BarPanel {
                     bottom: parent.bottom
                     left: parent.left
                     right: parent.right
-                    margins: 8
+                    margins: Theme.px(8)
                 }
                 clip: true
                 model: launcher.rows
@@ -197,11 +197,11 @@ BarPanel {
                         id: rowIcon
                         anchors {
                             left: parent.left
-                            leftMargin: 10
+                            leftMargin: Theme.px(10)
                             verticalCenter: parent.verticalCenter
                         }
-                        width: 32
-                        height: 32
+                        width: Theme.px(32)
+                        height: Theme.px(32)
 
                         // An application's icon, or a file's by its type, as the icon theme names types.
                         IconImage {
@@ -229,8 +229,8 @@ BarPanel {
                         anchors {
                             left: rowIcon.right
                             right: parent.right
-                            leftMargin: 12
-                            rightMargin: 12
+                            leftMargin: Theme.px(12)
+                            rightMargin: Theme.px(12)
                             verticalCenter: parent.verticalCenter
                         }
                         spacing: 1

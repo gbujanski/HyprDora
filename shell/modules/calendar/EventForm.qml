@@ -10,7 +10,7 @@ Column {
 
     required property var day
     // Height the fields may take before they scroll.
-    property real maxFieldsHeight: 100000
+    property real maxFieldsHeight: Theme.px(100000)
     // Height of the buttons, with the gap above them.
     readonly property real buttonsHeight: formButtons.height + spacing
 
@@ -158,7 +158,7 @@ Column {
         });
     }
 
-    spacing: 6
+    spacing: Theme.px(6)
 
     ScrollArea {
         id: formView
@@ -170,7 +170,7 @@ Column {
         Column {
             id: formFields
             width: formView.usableWidth
-            spacing: 8
+            spacing: Theme.px(8)
 
             TextField {
                 width: parent.width
@@ -185,7 +185,7 @@ Column {
 
             Item {
                 width: parent.width
-                height: 30
+                height: Theme.px(30)
 
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
@@ -205,10 +205,10 @@ Column {
 
             Row {
                 visible: !root.allDay
-                spacing: 18
+                spacing: Theme.px(18)
 
                 Row {
-                    spacing: 8
+                    spacing: Theme.px(8)
 
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
@@ -229,7 +229,7 @@ Column {
                 }
 
                 Row {
-                    spacing: 8
+                    spacing: Theme.px(8)
 
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
@@ -248,7 +248,7 @@ Column {
 
             Item {
                 width: parent.width
-                height: 30
+                height: Theme.px(30)
 
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
@@ -302,8 +302,8 @@ Column {
                         anchors {
                             left: amount.right
                             right: removeReminder.left
-                            leftMargin: 8
-                            rightMargin: 4
+                            leftMargin: Theme.px(8)
+                            rightMargin: Theme.px(4)
                             verticalCenter: parent.verticalCenter
                         }
                         options: root.units
@@ -347,7 +347,7 @@ Column {
 
             Item {
                 width: parent.width
-                height: 30
+                height: Theme.px(30)
                 visible: root.repeat !== ""
 
                 Label {
@@ -398,7 +398,7 @@ Column {
             // A few lines of description, without the look of a big text box.
             Rectangle {
                 width: parent.width
-                height: Math.max(34, Math.min(descriptionEdit.contentHeight + 16, 90))
+                height: Math.max(Theme.px(34), Math.min(descriptionEdit.contentHeight + Theme.px(16), Theme.px(90)))
                 radius: Theme.radius
                 color: Theme.surface
                 border.width: 1
@@ -409,10 +409,10 @@ Column {
                     roomForBar: true
                     anchors {
                         fill: parent
-                        leftMargin: 10
-                        rightMargin: 8
-                        topMargin: 8
-                        bottomMargin: 8
+                        leftMargin: Theme.px(10)
+                        rightMargin: Theme.px(8)
+                        topMargin: Theme.px(8)
+                        bottomMargin: Theme.px(8)
                     }
                     contentHeight: descriptionEdit.contentHeight
 
@@ -456,7 +456,7 @@ Column {
     Column {
         id: formButtons
         width: root.width
-        spacing: 8
+        spacing: Theme.px(8)
 
         ErrorBanner {
             width: parent.width
@@ -465,7 +465,7 @@ Column {
 
         Row {
             anchors.right: parent.right
-            spacing: 6
+            spacing: Theme.px(6)
 
             Spinner {
                 anchors.verticalCenter: parent.verticalCenter

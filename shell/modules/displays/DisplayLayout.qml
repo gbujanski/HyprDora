@@ -11,11 +11,11 @@ Rectangle {
     readonly property var screens: Displays.activeDraft
     readonly property real boundsWidth: Math.max(1, ...screens.map(m => m.x + Geometry.logicalWidth(m)))
     readonly property real boundsHeight: Math.max(1, ...screens.map(m => m.y + Geometry.logicalHeight(m)))
-    readonly property real factor: Math.min((width - 24) / boundsWidth, (height - 24) / boundsHeight)
+    readonly property real factor: Math.min((width - Theme.px(24)) / boundsWidth, (height - Theme.px(24)) / boundsHeight)
     readonly property real offsetX: (width - boundsWidth * factor) / 2
     readonly property real offsetY: (height - boundsHeight * factor) / 2
 
-    implicitHeight: 150
+    implicitHeight: Theme.px(150)
     radius: Theme.radius
     color: Theme.surface
 
@@ -45,7 +45,7 @@ Rectangle {
             Label {
                 anchors {
                     fill: parent
-                    margins: 4
+                    margins: Theme.px(4)
                 }
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap

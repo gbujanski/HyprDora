@@ -10,7 +10,7 @@ Expandable {
 
     required property var task
     property int depth: 0
-    readonly property int indent: 18
+    readonly property int indent: Theme.px(18)
     // Whether the list name shows, with more than one list.
     property bool showList: Tasks.lists.length > 1
 
@@ -46,7 +46,7 @@ Expandable {
 
     header: Rectangle {
         width: root.width
-        height: Math.max(36, texts.implicitHeight + 10)
+        height: Math.max(Theme.px(36), texts.implicitHeight + Theme.px(10))
         radius: Theme.radius
         color: root.expanded || rowArea.containsMouse ? Theme.surface : "transparent"
 
@@ -63,12 +63,12 @@ Expandable {
             id: tick
             anchors {
                 left: parent.left
-                leftMargin: 6
+                leftMargin: Theme.px(6)
                 verticalCenter: parent.verticalCenter
             }
-            width: 18
-            height: 18
-            radius: 9
+            width: Theme.px(18)
+            height: Theme.px(18)
+            radius: Theme.px(9)
             color: tickArea.containsMouse ? Theme.accentSoft : "transparent"
             border.width: 1.5
             border.color: root.task.color || Theme.accent
@@ -78,13 +78,13 @@ Expandable {
                 visible: tickArea.containsMouse
                 text: Icons.check
                 color: Theme.accent
-                font.pixelSize: 13
+                font.pixelSize: Theme.px(13)
             }
 
             MouseArea {
                 id: tickArea
                 anchors.fill: parent
-                anchors.margins: -4
+                anchors.margins: -Theme.px(4)
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Tasks.complete(root.task)
@@ -96,8 +96,8 @@ Expandable {
             anchors {
                 left: tick.right
                 right: parent.right
-                leftMargin: 10
-                rightMargin: 6
+                leftMargin: Theme.px(10)
+                rightMargin: Theme.px(6)
                 verticalCenter: parent.verticalCenter
             }
             spacing: 1
@@ -122,12 +122,12 @@ Expandable {
     // The notes, then the list and Edit.
     Column {
         width: root.contentWidth
-        spacing: 6
+        spacing: Theme.px(6)
 
         Label {
             width: parent.width
-            leftPadding: 6
-            rightPadding: 6
+            leftPadding: Theme.px(6)
+            rightPadding: Theme.px(6)
             text: root.task.description !== "" ? root.task.description : I18n.t("tasks.noNotes")
             color: root.task.description !== "" ? Theme.foreground : Theme.dim
             font.pixelSize: Theme.fontSizeSmall
@@ -141,7 +141,7 @@ Expandable {
             Label {
                 anchors {
                     left: parent.left
-                    leftMargin: 6
+                    leftMargin: Theme.px(6)
                     verticalCenter: parent.verticalCenter
                 }
                 text: root.task.listName

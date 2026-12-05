@@ -83,7 +83,7 @@ Column {
         });
     }
 
-    spacing: 2
+    spacing: Theme.px(2)
 
     Connections {
         target: Updates
@@ -139,14 +139,14 @@ Column {
     Column {
         width: root.width
         visible: root.pendingPause !== null
-        spacing: 10
-        topPadding: 6
-        bottomPadding: 6
+        spacing: Theme.px(10)
+        topPadding: Theme.px(6)
+        bottomPadding: Theme.px(6)
 
         Label {
             width: parent.width
-            leftPadding: 8
-            rightPadding: 8
+            leftPadding: Theme.px(8)
+            rightPadding: Theme.px(8)
             // "Until restart, nothing will look for updates…"
             text: root.pendingPause === null ? "" : I18n.t("updates.settings.pauseWarning", {
                 time: root.pauseLabel(root.pendingPause)
@@ -157,7 +157,7 @@ Column {
 
         Row {
             anchors.right: parent.right
-            spacing: 6
+            spacing: Theme.px(6)
 
             ConfirmButton {
                 text: I18n.t("common.cancel")

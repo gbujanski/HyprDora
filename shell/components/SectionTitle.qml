@@ -10,10 +10,10 @@ Label {
     color: Theme.muted
     font.pixelSize: Theme.fontSizeSmall
     font.weight: Font.DemiBold
-    bottomPadding: 2
+    bottomPadding: Theme.px(2)
 
     Spinner {
-        x: root.leftPadding + root.contentWidth + 6
+        x: root.leftPadding + root.contentWidth + Theme.px(6)
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: -root.bottomPadding / 2
         running: root.busy

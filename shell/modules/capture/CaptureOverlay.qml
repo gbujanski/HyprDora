@@ -95,8 +95,8 @@ Variants {
                     required property var modelData
                     x: window.target.x + window.target.width * modelData[0] - width / 2
                     y: window.target.y + window.target.height * modelData[1] - height / 2
-                    width: 8
-                    height: 8
+                    width: Theme.px(8)
+                    height: Theme.px(8)
                     radius: Theme.radiusTiny
                     color: Theme.accent
                 }
@@ -112,7 +112,7 @@ Variants {
                 property int hoverShape: Qt.CrossCursor
                 readonly property bool isArea: Capture.mode === "area"
                 // Distance from an edge, on either side, that still grabs it.
-                readonly property int grab: 10
+                readonly property int grabMargin: Theme.px(10)
 
                 /**
                  * Returns which edges of the area are under the pointer.
@@ -124,9 +124,9 @@ Variants {
                     const t = window.target;
                     if (!isArea || !t)
                         return null;
-                    const near = (value, edge) => Math.abs(value - edge) <= grab;
-                    const withinX = x >= t.x - grab && x <= t.x + t.width + grab;
-                    const withinY = y >= t.y - grab && y <= t.y + t.height + grab;
+                    const near = (value, edge) => Math.abs(value - edge) <= grabMargin;
+                    const withinX = x >= t.x - grabMargin && x <= t.x + t.width + grabMargin;
+                    const withinY = y >= t.y - grabMargin && y <= t.y + t.height + grabMargin;
                     const found = {
                         left: withinY && near(x, t.x),
                         right: withinY && near(x, t.x + t.width),
@@ -216,12 +216,12 @@ Variants {
             Rectangle {
                 anchors {
                     bottom: parent.bottom
-                    bottomMargin: 40
+                    bottomMargin: Theme.px(40)
                     horizontalCenter: parent.horizontalCenter
                 }
                 visible: window.hasToolbar
-                width: toolbar.implicitWidth + 16
-                height: toolbar.implicitHeight + 16
+                width: toolbar.implicitWidth + Theme.px(16)
+                height: toolbar.implicitHeight + Theme.px(16)
                 radius: Theme.panelRadius
                 color: Theme.background
                 border.width: 1
@@ -237,10 +237,10 @@ Variants {
                     id: toolbar
 
                     anchors.centerIn: parent
-                    spacing: 8
+                    spacing: Theme.px(8)
 
                     SegmentedControl {
-                        width: 360
+                        width: Theme.px(360)
                         anchors.verticalCenter: parent.verticalCenter
                         currentValue: Capture.mode
                         options: [
@@ -264,7 +264,7 @@ Variants {
                     }
 
                     SegmentedControl {
-                        width: 240
+                        width: Theme.px(240)
                         anchors.verticalCenter: parent.verticalCenter
                         currentValue: Capture.kind
                         options: [

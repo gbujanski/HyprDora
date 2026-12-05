@@ -51,7 +51,7 @@ Column {
         MouseArea {
             id: upArea
             anchors.fill: parent
-            anchors.margins: -4
+            anchors.margins: -Theme.px(4)
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: root.set(root.value + 1)
@@ -69,7 +69,7 @@ Column {
             text = Qt.binding(() => root.shown(root.value));
         }
 
-        width: root.digits * 13
+        width: root.digits * Theme.px(13)
         horizontalAlignment: Text.AlignHCenter
         text: root.shown(root.value)
         color: Theme.foreground
@@ -138,7 +138,7 @@ Column {
         MouseArea {
             id: downArea
             anchors.fill: parent
-            anchors.margins: -4
+            anchors.margins: -Theme.px(4)
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: root.set(root.value - 1)

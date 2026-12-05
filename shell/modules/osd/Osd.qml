@@ -134,10 +134,10 @@ Scope {
         PanelWindow {
             screen: Panels.focusedScreen()
             anchors.bottom: true
-            margins.bottom: 72
+            margins.bottom: Theme.px(72)
             exclusionMode: ExclusionMode.Ignore
-            implicitWidth: 300
-            implicitHeight: 52
+            implicitWidth: Theme.px(300)
+            implicitHeight: Theme.px(52)
             color: "transparent"
             // An empty mask lets clicks through to windows below.
             mask: Region {}
@@ -169,7 +169,7 @@ Scope {
                     id: osdIcon
                     anchors {
                         left: parent.left
-                        leftMargin: 18
+                        leftMargin: Theme.px(18)
                         verticalCenter: parent.verticalCenter
                     }
                     text: root.icon
@@ -181,12 +181,12 @@ Scope {
                     anchors {
                         left: osdIcon.right
                         right: valueLabel.left
-                        leftMargin: 12
-                        rightMargin: 12
+                        leftMargin: Theme.px(12)
+                        rightMargin: Theme.px(12)
                         verticalCenter: parent.verticalCenter
                     }
                     visible: root.showBar
-                    height: 6
+                    height: Theme.px(6)
                     radius: height / 2
                     color: Theme.surface
 
@@ -208,9 +208,9 @@ Scope {
                     id: valueLabel
                     anchors {
                         right: root.showBar ? parent.right : undefined
-                        rightMargin: 18
+                        rightMargin: Theme.px(18)
                         left: root.showBar ? undefined : osdIcon.right
-                        leftMargin: 12
+                        leftMargin: Theme.px(12)
                         verticalCenter: parent.verticalCenter
                     }
                     text: root.title

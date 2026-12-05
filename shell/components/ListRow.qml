@@ -14,7 +14,7 @@ ItemRow {
 
     trailing: Icon {
         anchors.verticalCenter: parent.verticalCenter
-        rightPadding: 6
+        rightPadding: Theme.px(6)
         text: root.selected ? Icons.check : root.trailingIcon
         color: root.selected ? Theme.accent : Theme.muted
     }

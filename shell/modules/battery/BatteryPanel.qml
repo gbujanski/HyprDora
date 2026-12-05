@@ -13,12 +13,12 @@ BarPanel {
         Column {
             id: content
 
-            spacing: 12
+            spacing: Theme.px(12)
 
             Row {
                 width: parent.width
                 visible: Power.hasBattery
-                spacing: 12
+                spacing: Theme.px(12)
 
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
@@ -29,8 +29,8 @@ BarPanel {
 
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 46
-                    spacing: 2
+                    width: parent.width - Theme.px(46)
+                    spacing: Theme.px(2)
 
                     Title {
                         text: `${Math.round(Power.level * 100)}%`

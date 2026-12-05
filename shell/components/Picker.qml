@@ -25,7 +25,7 @@ Scope {
             anchor.item: root.anchorItem
             anchor.edges: Edges.Bottom
             anchor.gravity: Edges.Bottom
-            anchor.margins.bottom: -4
+            anchor.margins.bottom: -Theme.px(4)
             anchor.adjustment: PopupAdjustment.Flip | PopupAdjustment.Slide
             visible: true
             color: "transparent"

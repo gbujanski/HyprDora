@@ -138,8 +138,8 @@ Scope {
                 Keys.onEscapePressed: Panels.close(root.name)
 
                 transform: Translate {
-                    x: root.slideSideways && !window.shown ? 16 : 0
-                    y: !root.slideSideways && !window.shown ? -12 : 0
+                    x: root.slideSideways && !window.shown ? Theme.px(16) : 0
+                    y: !root.slideSideways && !window.shown ? -Theme.px(12) : 0
                     Behavior on x {
                         NumberAnimation {
                             duration: Theme.animPanel

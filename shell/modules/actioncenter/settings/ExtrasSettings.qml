@@ -6,7 +6,7 @@ import qs.services
 // Applications beyond the base system, in the window the welcome screen uses, which the action center would
 // cover, so it closes first.
 Column {
-    spacing: 2
+    spacing: Theme.px(2)
 
     ListRow {
         width: parent.width

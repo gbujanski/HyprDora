@@ -9,7 +9,7 @@ import qs.services
 Column {
     id: root
 
-    spacing: 2
+    spacing: Theme.px(2)
 
     SliderRow {
         width: root.width
@@ -35,8 +35,8 @@ Column {
 
     Label {
         width: root.width
-        leftPadding: 4
-        bottomPadding: 6
+        leftPadding: Theme.px(4)
+        bottomPadding: Theme.px(6)
         visible: Audio.sink !== null
         text: Audio.sink ? Audio.displayName(Audio.sink) : ""
         color: Theme.muted
@@ -58,7 +58,7 @@ Column {
     }
 
     SectionTitle {
-        topPadding: 8
+        topPadding: Theme.px(8)
         text: I18n.t("sound.systemSounds")
     }
 

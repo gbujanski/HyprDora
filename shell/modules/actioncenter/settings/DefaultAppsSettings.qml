@@ -10,7 +10,7 @@ Column {
     // The settings menu, which shows the choices.
     property Item menu: null
 
-    spacing: 2
+    spacing: Theme.px(2)
 
     Component.onCompleted: DefaultApps.refresh()
 

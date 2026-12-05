@@ -13,7 +13,7 @@ BarPanel {
     name: "emoji"
     side: "center"
     topMargin: Math.round((window?.height ?? 0) * 0.18)
-    panelWidth: picker.columns * picker.cell + 28
+    panelWidth: picker.columns * picker.cellSize + Theme.px(28)
     padding: 0
     exclusiveKeyboard: true
     belowBar: false
@@ -22,7 +22,7 @@ BarPanel {
         id: picker
 
         readonly property int columns: 10
-        readonly property int cell: 46
+        readonly property int cellSize: Theme.px(46)
     }
 
     content: Component {
@@ -50,7 +50,7 @@ BarPanel {
                 grid.currentIndex = 0;
             }
 
-            implicitHeight: field.height + tabs.height + 6 * picker.cell + footer.height + 24
+            implicitHeight: field.height + tabs.height + 6 * picker.cellSize + footer.height + Theme.px(24)
 
             Component.onCompleted: {
                 Emoji.load();
@@ -64,15 +64,15 @@ BarPanel {
                     top: parent.top
                     left: parent.left
                     right: parent.right
-                    margins: 6
+                    margins: Theme.px(6)
                 }
-                height: 52
+                height: Theme.px(52)
 
                 Icon {
                     id: searchIcon
                     anchors {
                         left: parent.left
-                        leftMargin: 14
+                        leftMargin: Theme.px(14)
                         verticalCenter: parent.verticalCenter
                     }
                     text: Icons.search
@@ -86,8 +86,8 @@ BarPanel {
                     anchors {
                         left: searchIcon.right
                         right: parent.right
-                        leftMargin: 12
-                        rightMargin: 14
+                        leftMargin: Theme.px(12)
+                        rightMargin: Theme.px(14)
                         verticalCenter: parent.verticalCenter
                     }
                     color: Theme.foreground
@@ -153,7 +153,7 @@ BarPanel {
                     top: field.bottom
                     horizontalCenter: parent.horizontalCenter
                 }
-                height: 40
+                height: Theme.px(40)
                 opacity: search.text.trim() === "" ? 1 : 0.4
 
                 Repeater {
@@ -162,8 +162,8 @@ BarPanel {
                     Rectangle {
                         required property int modelData
 
-                        width: 40
-                        height: 36
+                        width: Theme.px(40)
+                        height: Theme.px(36)
                         radius: Theme.radius
                         color: root.group === modelData && search.text.trim() === "" ? Theme.surface : tabArea.containsMouse ? Theme.surfaceHover : "transparent"
 
@@ -179,7 +179,7 @@ BarPanel {
                             anchors.centerIn: parent
                             visible: parent.modelData >= 0
                             text: ["😀", "👋", "🐻", "🍔", "✈️", "⚽", "💡", "🔣", "🏁"][parent.modelData] ?? ""
-                            font.pixelSize: 20
+                            font.pixelSize: Theme.px(20)
                         }
 
                         MouseArea {
@@ -202,13 +202,13 @@ BarPanel {
 
                 anchors {
                     top: tabs.bottom
-                    topMargin: 4
+                    topMargin: Theme.px(4)
                     horizontalCenter: parent.horizontalCenter
                 }
-                width: picker.columns * picker.cell
-                height: 6 * picker.cell
-                cellWidth: picker.cell
-                cellHeight: picker.cell
+                width: picker.columns * picker.cellSize
+                height: 6 * picker.cellSize
+                cellWidth: picker.cellSize
+                cellHeight: picker.cellSize
                 clip: true
                 model: root.shown
                 boundsBehavior: Flickable.StopAtBounds
@@ -220,15 +220,15 @@ BarPanel {
                     required property var modelData
                     required property int index
 
-                    width: picker.cell - 2
-                    height: picker.cell - 2
+                    width: picker.cellSize - Theme.px(2)
+                    height: picker.cellSize - Theme.px(2)
                     radius: Theme.radius
                     color: GridView.isCurrentItem ? Theme.surface : "transparent"
 
                     Text {
                         anchors.centerIn: parent
                         text: Emoji.shown(cell.modelData)
-                        font.pixelSize: 28
+                        font.pixelSize: Theme.px(28)
                     }
 
                     MouseArea {
@@ -256,11 +256,11 @@ BarPanel {
                     top: grid.bottom
                     left: parent.left
                     right: tones.left
-                    topMargin: 6
-                    leftMargin: 16
-                    rightMargin: 8
+                    topMargin: Theme.px(6)
+                    leftMargin: Theme.px(16)
+                    rightMargin: Theme.px(8)
                 }
-                height: 28
+                height: Theme.px(28)
                 elide: Text.ElideRight
                 color: Theme.muted
                 font.pixelSize: Theme.fontSizeSmall
@@ -274,9 +274,9 @@ BarPanel {
                 anchors {
                     verticalCenter: footer.verticalCenter
                     right: parent.right
-                    rightMargin: 12
+                    rightMargin: Theme.px(12)
                 }
-                spacing: 2
+                spacing: Theme.px(2)
 
                 Repeater {
                     model: ["✋", "✋🏻", "✋🏼", "✋🏽", "✋🏾", "✋🏿"]
@@ -287,8 +287,8 @@ BarPanel {
                         required property string modelData
                         required property int index
 
-                        width: 28
-                        height: 28
+                        width: Theme.px(28)
+                        height: Theme.px(28)
                         radius: Theme.radius
                         color: Settings.emojiSkinTone === index ? Theme.surface : toneArea.containsMouse ? Theme.surfaceHover : "transparent"
                         border.width: Settings.emojiSkinTone === index ? 1 : 0
@@ -297,7 +297,7 @@ BarPanel {
                         Text {
                             anchors.centerIn: parent
                             text: tone.modelData
-                            font.pixelSize: 16
+                            font.pixelSize: Theme.px(16)
                         }
 
                         MouseArea {

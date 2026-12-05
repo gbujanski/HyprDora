@@ -15,7 +15,7 @@ Column {
 
     Item {
         width: parent.width
-        height: 30
+        height: Theme.px(30)
 
         SectionTitle {
             anchors.verticalCenter: parent.verticalCenter

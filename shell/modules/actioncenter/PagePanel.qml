@@ -1,5 +1,6 @@
 import QtQuick
 import qs.components
+import qs.config
 
 // An action center page on its own under its bar icon, such as Wi-Fi's: the same page, without the way back
 // to the action center.
@@ -14,7 +15,7 @@ BarPanel {
         Item {
             id: layout
 
-            implicitHeight: (header.visible ? header.height + 10 : 0) + view.contentHeight
+            implicitHeight: (header.visible ? header.height + Theme.px(10) : 0) + view.contentHeight
             focus: true
 
             Title {
@@ -27,7 +28,7 @@ BarPanel {
                 id: view
                 anchors {
                     top: header.visible ? header.bottom : parent.top
-                    topMargin: header.visible ? 10 : 0
+                    topMargin: header.visible ? Theme.px(10) : 0
                     left: parent.left
                     right: parent.right
                     bottom: parent.bottom

@@ -7,7 +7,7 @@ Rectangle {
     property string text: ""
 
     visible: text !== ""
-    implicitHeight: errorText.implicitHeight + 16
+    implicitHeight: errorText.implicitHeight + Theme.px(16)
     radius: Theme.radius
     color: Theme.surface
     border.width: 1
@@ -17,7 +17,7 @@ Rectangle {
         id: errorIcon
         anchors {
             left: parent.left
-            leftMargin: 10
+            leftMargin: Theme.px(10)
             verticalCenter: parent.verticalCenter
         }
         text: Icons.alert
@@ -29,8 +29,8 @@ Rectangle {
         anchors {
             left: errorIcon.right
             right: parent.right
-            leftMargin: 8
-            rightMargin: 10
+            leftMargin: Theme.px(8)
+            rightMargin: Theme.px(10)
             verticalCenter: parent.verticalCenter
         }
         wrapMode: Text.Wrap
