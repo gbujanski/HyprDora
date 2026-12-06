@@ -406,6 +406,7 @@ Column {
 
                 ScrollArea {
                     id: descriptionFlick
+                    markColor: Theme.surface
                     roomForBar: true
                     anchors {
                         fill: parent

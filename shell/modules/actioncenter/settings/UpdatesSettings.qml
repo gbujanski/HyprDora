@@ -151,9 +151,7 @@ Column {
             wrapMode: Text.WordWrap
         }
 
-        Row {
-            anchors.right: parent.right
-            spacing: Theme.px(6)
+        ActionRow {
 
             ConfirmButton {
                 text: I18n.t("common.cancel")

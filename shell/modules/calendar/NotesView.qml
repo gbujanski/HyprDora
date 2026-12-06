@@ -505,6 +505,7 @@ Item {
 
             ScrollArea {
                 id: noteFlick
+                markColor: Theme.surface
                 roomForBar: true
                 anchors {
                     fill: parent
@@ -627,6 +628,7 @@ Item {
 
                 ScrollArea {
                     id: secretFlick
+                    markColor: Theme.surface
                     roomForBar: true
                     anchors {
                         fill: parent

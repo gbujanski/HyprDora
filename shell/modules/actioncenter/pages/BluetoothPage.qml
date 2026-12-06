@@ -132,9 +132,7 @@ Column {
                 onCancelled: Bluetooth.cancelPairing()
             }
 
-            Row {
-                anchors.right: parent.right
-                spacing: Theme.px(6)
+            ActionRow {
 
                 TextButton {
                     text: page.requestKind === "display" || page.needsInput ? I18n.t("common.cancel") : I18n.t("bluetooth.reject")
