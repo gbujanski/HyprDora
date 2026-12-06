@@ -10,6 +10,11 @@ hl.config({
             natural_scroll = false,
         },
     },
+    -- The swipe goes to the neighbouring workspace by number, empty or not, rather than to the nearest one
+    -- that still exists, so closing the last window on the workspaces below does not strand it.
+    gestures = {
+        workspace_swipe_use_r = true,
+    },
 })
 
 -- Gestures are listed by hand in the shell's shortcut list (services/Shortcuts.qml); keep the two in step.
