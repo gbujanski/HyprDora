@@ -34,9 +34,9 @@ Scope {
     property Component content: null
     property Component beside: null
 
-    // For the contents: whether the panel is shown (false while it fades out), the panel item, the window,
-    // and the height the contents may take.
-    readonly property bool open: Panels.isOpen(name)
+    // For the contents: whether the panel is open on its screen, whether it is shown (false while it fades
+    // out), the panel item, the window, and the height the contents may take.
+    readonly property bool open: Panels.isOpen(name) && Panels.currentScreen === screen
     property bool shown: false
     property Item panel: null
     property var window: null
@@ -55,14 +55,25 @@ Scope {
     // The screen the panel opened on, kept while it fades out, so it does not jump to the next panel's.
     property var screen: null
     onOpenChanged: {
-        if (open)
-            screen = Panels.currentScreen;
-        else
+        if (!open)
             closeDelay.restart();
     }
-    Component.onCompleted: {
-        if (open)
+
+    // Takes the screen Panels names once no window is left on another: a panel moved to another screen fades
+    // out on the old one first, as a layer surface cannot change its screen.
+    function followScreen() {
+        if (Panels.isOpen(name) && Panels.currentScreen !== screen && window === null)
             screen = Panels.currentScreen;
+    }
+    Component.onCompleted: followScreen()
+    Connections {
+        target: Panels
+        function onCurrentChanged() {
+            root.followScreen();
+        }
+        function onCurrentScreenChanged() {
+            root.followScreen();
+        }
     }
 
     // The window outlives closing briefly so the animation can finish.
@@ -90,6 +101,7 @@ Scope {
                     root.panel = null;
                     root.contentItem = null;
                     root.shown = false;
+                    Qt.callLater(root.followScreen);
                 }
             }
             onShownChanged: root.shown = shown
@@ -118,7 +130,9 @@ Scope {
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-                onClicked: Panels.close(root.name)
+                // A window fading out after the panel moved to another screen leaves it open there.
+                onClicked: if (root.open)
+                    Panels.close(root.name)
             }
 
             FocusScope {
@@ -135,7 +149,8 @@ Scope {
                 height: Math.min((loader.item?.implicitHeight ?? 0) + 2 * root.padding, window.height - root.topMargin - Theme.panelMargin)
                 opacity: window.shown ? 1 : 0
 
-                Keys.onEscapePressed: Panels.close(root.name)
+                Keys.onEscapePressed: if (root.open)
+                    Panels.close(root.name)
 
                 transform: Translate {
                     x: root.slideSideways && !window.shown ? Theme.px(16) : 0

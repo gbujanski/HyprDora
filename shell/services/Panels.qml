@@ -30,6 +30,7 @@ Singleton {
     property string calendarTab: "day"
 
     onCurrentChanged: settingsMenuOpen = false
+    onCurrentScreenChanged: settingsMenuOpen = false
     onActionCenterPageChanged: settingsMenuOpen = false
     onSettingsMenuOpenChanged: settingsCategory = ""
 
@@ -75,13 +76,14 @@ Singleton {
     }
 
     /**
-     * Closes a panel if it is open on this screen, otherwise opens it there.
+     * Closes a panel if it is open on this screen, otherwise opens it there. Without a screen, from a
+     * shortcut, it closes the panel wherever it is open, rather than moving it to the screen with the pointer.
      * @param {string} name  panel name
      * @param {ShellScreen} screen  target, or null for the focused screen
      */
     function toggle(name, screen) {
         const target = screen ?? focusedScreen();
-        if (current === name && currentScreen === target)
+        if (current === name && (!screen || currentScreen === target))
             close();
         else
             open(name, target);
@@ -98,13 +100,14 @@ Singleton {
     }
 
     /**
-     * Opens the calendar on a tab, or closes it when it already shows that tab.
+     * Opens the calendar on a tab, or closes it when it already shows that tab on this screen, or anywhere
+     * without a screen.
      * @param {ShellScreen} screen  screen, or null for the focused one
      * @param {string} tab  "day", "tasks" or "notes"
      */
     function toggleCalendar(screen, tab) {
         const target = screen ?? focusedScreen();
-        if (current === "calendar" && currentScreen === target && calendarTab === tab) {
+        if (current === "calendar" && (!screen || currentScreen === target) && calendarTab === tab) {
             close("calendar");
             return;
         }
@@ -113,13 +116,14 @@ Singleton {
     }
 
     /**
-     * Closes the action center if it shows this page on this screen, otherwise shows the page there.
+     * Closes the action center if it shows this page on this screen, or anywhere without a screen, otherwise
+     * shows the page there.
      * @param {ShellScreen} screen  target, or null for the focused screen
      * @param {string} page  page name, main by default
      */
     function toggleActionCenter(screen, page) {
         const target = screen ?? focusedScreen();
-        if (current === "actioncenter" && currentScreen === target && (page || "main") === actionCenterPage)
+        if (current === "actioncenter" && (!screen || currentScreen === target) && (page || "main") === actionCenterPage)
             close();
         else
             openActionCenter(target, page);
