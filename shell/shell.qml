@@ -22,6 +22,7 @@ import qs.modules.updates
 import qs.modules.overview
 import qs.modules.cheatsheet
 import qs.modules.extras
+import qs.components
 import qs.services
 
 ShellRoot {
@@ -57,6 +58,13 @@ ShellRoot {
         model: Quickshell.screens
 
         Bar {}
+    }
+
+    // A click on a screen other than the open panel's closes it.
+    Variants {
+        model: Quickshell.screens
+
+        PanelClickAway {}
     }
 
     ActionCenter {}

@@ -24,7 +24,7 @@ Keeping services apart from modules means a change in how a service gets its dat
 
 **Watching and downloading.** Services never start a watch of their own. A process that prints events (`nmcli monitor`, `udisksctl monitor`, `pactl subscribe`), a watched file or a poll goes through `EventSources`, which runs each source once however many listen, only while someone listens, and ends it with the shell. Downloads on a schedule (weather, updates, calendars) go through `ScheduledTask`, which waits for a network and catches up after waking. [Decision 10](decisions/0010-event-sources-and-scheduled-tasks.md) explains why.
 
-**Panels.** `Panels` knows which panel is open and on which screen; at most one is. Each bar panel is a `BarPanel`, which loads its contents only while open, so closed panels take no memory, and closes on Esc and on a click outside.
+**Panels.** `Panels` knows which panel is open and on which screen; at most one is. Each bar panel is a `BarPanel`, which loads its contents only while open, so closed panels take no memory, and closes on Esc and on a click outside, on any screen.
 
 **IPC.** Keybindings reach the shell through IPC: `qs -c hyprdora ipc call <target> <function>`. Panels open by name through one target, `panel`: `panel toggle sound`, `panel page power` for an action center page, `panel settings displays` for a settings category, `panel launcher clipboard`. No IPC function runs anything as root or returns a secret ([security](security.md)).
 
