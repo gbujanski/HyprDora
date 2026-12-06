@@ -121,10 +121,11 @@ Column {
             }
         }
 
-        TextButton {
-            anchors.right: parent.right
-            text: I18n.t("common.cancel")
-            onClicked: root.choosingZone = false
+        ActionRow {
+            TextButton {
+                text: I18n.t("common.cancel")
+                onClicked: root.choosingZone = false
+            }
         }
     }
 

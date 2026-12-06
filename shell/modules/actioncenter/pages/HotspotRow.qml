@@ -118,9 +118,7 @@ Expandable {
             onCancelled: root.editing = false
         }
 
-        Row {
-            anchors.right: parent.right
-            spacing: Theme.px(6)
+        ActionRow {
 
             TextButton {
                 text: I18n.t("common.cancel")

@@ -40,7 +40,7 @@ Ordered on 2026-12-03, steps 5 to 7 added on 2026-12-06. Each step starts when t
 
 - [x] A sound device's own name kept: a USB microphone showed as "Microphone", as port names were translated for every card rather than only the built-in one
 - [x] A panel open on one monitor closes on a click on another, as a click on its own screen does
-- [ ] Settings that scroll: a row with Apply and Cancel scrolled into view when it appears, and marks at the top and bottom while there is more to scroll to
+- [x] Settings that scroll: a row with Apply and Cancel scrolled into view when it appears, and marks at the top and bottom while there is more to scroll to
 - [ ] The three-finger swipe goes to the previous workspace by number, even an empty one, rather than only between workspaces that still exist, so closing the last window on workspaces 1 and 2 does not strand the swipe on 3
 - [ ] A main screen chosen in the display settings, the external one by default when connected: notifications and the volume overlay show there rather than on the focused screen; the brightness overlay stays on the monitor whose brightness changes
 

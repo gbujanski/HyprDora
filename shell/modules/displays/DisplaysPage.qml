@@ -238,9 +238,7 @@ Column {
         }
     }
 
-    Row {
-        anchors.right: parent.right
-        spacing: Theme.px(6)
+    ActionRow {
         visible: Displays.dirty && !Displays.pending
 
         TextButton {
