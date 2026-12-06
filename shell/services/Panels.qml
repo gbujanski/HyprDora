@@ -98,11 +98,6 @@ Singleton {
     }
 
     /**
-     * Closes the action center if it shows this page on this screen, otherwise shows the page there.
-     * @param {ShellScreen} screen  target, or null for the focused screen
-     * @param {string} page  page name, main by default
-     */
-    /**
      * Opens the calendar on a tab, or closes it when it already shows that tab.
      * @param {ShellScreen} screen  screen, or null for the focused one
      * @param {string} tab  "day", "tasks" or "notes"
@@ -117,6 +112,11 @@ Singleton {
         open("calendar", target);
     }
 
+    /**
+     * Closes the action center if it shows this page on this screen, otherwise shows the page there.
+     * @param {ShellScreen} screen  target, or null for the focused screen
+     * @param {string} page  page name, main by default
+     */
     function toggleActionCenter(screen, page) {
         const target = screen ?? focusedScreen();
         if (current === "actioncenter" && currentScreen === target && (page || "main") === actionCenterPage)
