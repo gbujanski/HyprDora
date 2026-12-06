@@ -52,7 +52,7 @@ Run through the sections related to a change.
 
 **Administrator prompt:** a `pkexec` command and a software install show the prompt; a wrong password says so; Esc cancels.
 
-**Displays (external monitor needed):** the bar icon appears; presets, drag to a corner and to the center of an edge, 15-second automatic revert, Keep and Revert, unplugging the active screen, layout survives a new session.
+**Displays (external monitor needed):** the bar icon appears; presets, drag to a corner and to the center of an edge, 15-second automatic revert, Keep and Revert, unplugging the active screen, layout survives a new session; notifications and the volume indicator on the main screen, an external one unless another is chosen, the brightness indicator on the monitor it changes.
 
 **Battery and brightness:** low and critical warnings; 0% stays readable; keys and slider agree; power profiles from the battery panel.
 
