@@ -337,6 +337,8 @@
   "displays.internalOnly": "Laptop only",
   "displays.keep": "Keep (Enter)",
   "displays.laptopScreen": "Laptop screen",
+  "displays.mainScreen": "Main screen",
+  "displays.mainScreenAutomatic": "Automatic",
   "displays.mirror": "Mirror",
   "displays.mirrorOf": "Mirror of {screen}",
   "displays.refresh": "Refresh rate",

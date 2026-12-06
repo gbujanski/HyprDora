@@ -11,7 +11,7 @@ Scope {
         active: Notifications.popups.length > 0 && !Panels.isOpen("actioncenter") && !Panels.isOpen("notifications")
 
         PanelWindow {
-            screen: Panels.focusedScreen()
+            screen: Displays.mainScreen
             anchors {
                 top: true
                 right: true

@@ -71,6 +71,13 @@ Scope {
         }
         return "";
     }
+    // The brightness indicator shows on the monitor it changes: an external one by its connector, the laptop's own
+    // backlight on the laptop screen, or the main screen while that screen is off.
+    readonly property var brightnessScreen: {
+        const connector = Brightness.stepped?.connector;
+        const changed = Quickshell.screens.find(s => connector ? s.name === connector : Displays.isInternal(s));
+        return changed ?? Displays.mainScreen;
+    }
     readonly property bool showBar: kind !== "microphone" && kind !== "layout" && kind !== "touchpad" && kind !== "copied"
 
     /**
@@ -132,7 +139,7 @@ Scope {
         active: root.shown || fadeDelay.running
 
         PanelWindow {
-            screen: Panels.focusedScreen()
+            screen: root.kind === "display" ? root.brightnessScreen : Displays.mainScreen
             anchors.bottom: true
             margins.bottom: Theme.px(72)
             exclusionMode: ExclusionMode.Ignore

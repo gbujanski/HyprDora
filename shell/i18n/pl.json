@@ -337,6 +337,8 @@
   "displays.internalOnly": "Tylko laptop",
   "displays.keep": "Zachowaj (Enter)",
   "displays.laptopScreen": "Ekran laptopa",
+  "displays.mainScreen": "Ekran główny",
+  "displays.mainScreenAutomatic": "Automatycznie",
   "displays.mirror": "Kopia ekranu",
   "displays.mirrorOf": "Kopia ekranu {screen}",
   "displays.refresh": "Odświeżanie",

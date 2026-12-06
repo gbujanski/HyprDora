@@ -65,6 +65,8 @@ Singleton {
     readonly property string theme: overrides.theme ?? "dark"
     // The wallpaper's path; left out, HyprDora's default. Wallpaper shows it and keeps it.
     readonly property string wallpaper: typeof overrides.wallpaper === "string" ? overrides.wallpaper : ""
+    // The main screen: a monitor's description, or its connector name when it has none; "" picks one.
+    readonly property string mainScreen: typeof overrides.mainScreen === "string" ? overrides.mainScreen : ""
     // Whether applications may have the location, through HyprDora's Geoclue agent; off until turned on.
     readonly property bool location: overrides.location === true
     // Whether the time zone follows the location, which it needs on as well.

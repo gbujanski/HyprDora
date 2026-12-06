@@ -21,6 +21,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - A Wi-Fi hotspot on the Wi-Fi page, sharing a cable's or a phone's connection: named after the computer, with a random password, both changeable, and a QR code for a phone to join
 - App permissions in the settings: for each Flatpak application the camera, the location, its notifications and running in the background, and its sound with the microphone, all devices and folders, each of which can be taken away
 - An automatic time zone under Date and time, which follows the computer when it travels and says so in a notification; it needs the location, which has its own switch under App permissions
+- A main screen in the display settings, an external monitor unless another is chosen: notifications and the volume, keyboard and microphone indicators show there, the brightness indicator on the monitor it changes
 
 ### Changed
 

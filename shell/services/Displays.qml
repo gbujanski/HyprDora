@@ -45,6 +45,14 @@ Singleton {
     readonly property var selected: draft.find(m => m.name === selectedName) ?? draft[0] ?? null
     readonly property var activeDraft: draft.filter(m => m.enabled && !m.mirrorOf)
     readonly property bool hasExternal: monitors.some(m => !isInternal(m))
+    // Where notifications and the indicator show: the screen chosen in the display settings while it is on and not
+    // a mirror, else the leftmost external monitor, else any.
+    readonly property var mainScreen: {
+        const shown = Quickshell.screens.filter(s => !monitors.find(m => m.name === s.name)?.mirrorOf);
+        const chosen = monitors.find(m => monitorId(m) === Settings.mainScreen)?.name;
+        const externals = shown.filter(s => !isInternal(s)).sort((a, b) => a.x - b.x || a.y - b.y);
+        return shown.find(s => s.name === chosen) ?? externals[0] ?? shown[0] ?? Quickshell.screens[0] ?? null;
+    }
     readonly property bool dirty: JSON.stringify(draft.map(rule)) !== JSON.stringify(monitors.map(rule))
 
     /**
@@ -57,6 +65,16 @@ Singleton {
     }
 
     /**
+     * Returns what names a monitor across sessions: its description, which stays with the monitor whatever port it is
+     * plugged into, or its connector name when it has none.
+     * @param {object} monitor  monitor entry
+     * @returns {string}
+     */
+    function monitorId(monitor) {
+        return monitor.description || monitor.name;
+    }
+
+    /**
      * Returns a readable monitor name.
      * @param {object} monitor  monitor entry
      * @returns {string}
@@ -64,7 +82,7 @@ Singleton {
     function displayName(monitor) {
         if (isInternal(monitor))
             return I18n.t("displays.laptopScreen");
-        return monitor.description || monitor.name;
+        return monitorId(monitor);
     }
 
     /**
@@ -740,6 +758,7 @@ Singleton {
                 secondsLeft: root.secondsLeft,
                 dirty: root.dirty,
                 selected: root.selectedName,
+                mainScreen: root.mainScreen?.name ?? "",
                 error: root.errorMessage,
                 rules: root.monitors.map(root.rule),
                 draft: root.draft.map(root.rule),

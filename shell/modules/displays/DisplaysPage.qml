@@ -48,6 +48,17 @@ Column {
                 }));
     }
 
+    // Screens that can be the main one, after the choice that leaves it to the shell.
+    readonly property var mainScreens: [
+        {
+            value: "",
+            label: I18n.t("displays.mainScreenAutomatic")
+        }
+    ].concat(Displays.monitors.filter(m => m.enabled && !m.mirrorOf).map(m => ({
+                value: Displays.monitorId(m),
+                label: Displays.displayName(m)
+            })))
+
     function closestRefresh(width, height) {
         const rates = monitor.modes.filter(m => m.width === width && m.height === height).map(m => m.refresh);
         return rates.length > 0 ? rates[0] : monitor.refresh;
@@ -142,6 +153,15 @@ Column {
                 selected: Displays.selected?.name === modelData.name
                 onClicked: Displays.select(modelData.name)
             }
+        }
+
+        // Saved at once, apart from the layout's Apply: it moves nothing on the screens.
+        Dropdown {
+            width: parent.width
+            title: I18n.t("displays.mainScreen")
+            options: page.mainScreens
+            currentValue: page.mainScreens.some(o => o.value === Settings.mainScreen) ? Settings.mainScreen : ""
+            onSelected: value => Settings.set("mainScreen", value || undefined)
         }
     }
 
