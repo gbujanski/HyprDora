@@ -11,7 +11,7 @@
 #            ipc ARGS      the shell's IPC, as in `ipc panel open sound`
 #            exec CMD      a command started in its Hyprland session
 #            mon CMD       a command to QEMU's monitor, such as `info status` or `savevm before`
-#            keys TEXT     types letters, digits and dashes, then Enter, such as the disk passphrase at boot
+#            keys TEXT     types TEXT and Enter on its serial console, such as the disk passphrase at boot
 #            shot NAME     its screen as build/vm/KIND/shots/NAME.png; with GL=1, taken in the session
 #            click X Y     a left click at X Y
 # GL=1 with run or bare gives it a GPU through the host's (virgl). QEMU runs under a hard memory limit,
@@ -153,23 +153,31 @@ install)
 run)
     echo run >"$W/mode"
     qemu -netdev "user,id=n0,hostfwd=tcp:127.0.0.1:$PORT-:22" -device virtio-net-pci,netdev=n0 \
-        -serial "file:$W/run.log" ;;
+        -chardev "socket,id=ser0,path=$W/serial.sock,server=on,wait=off,logfile=$W/run.log" \
+        -serial chardev:ser0 ;;
 bare)
     # The guest's systemd-ssh-generator listens on vsock; the root port takes a card added later.
     echo bare >"$W/mode"
     qemu -nic none -device "vhost-vsock-pci,guest-cid=$CID" -device pcie-root-port,id=rp1,chassis=1 \
-        -serial "file:$W/run.log" ;;
+        -chardev "socket,id=ser0,path=$W/serial.sock,server=on,wait=off,logfile=$W/run.log" \
+        -serial chardev:ser0 ;;
 ssh) guest "$@" ;;
 ipc) guest "$SESSION; qs ipc --pid \$(pgrep -x hyprdora-shell) call $*" ;;
 exec) guest "$SESSION; hyprctl dispatch 'hl.dsp.exec_cmd(\"$*\")'" ;;
 mon) monitor "$*" ;;
 keys)
-    for ((i = 0; i < ${#1}; i++)); do
-        c=${1:i:1}
-        [ "$c" = - ] && c=minus
-        monitor "sendkey $c" >/dev/null
-    done
-    monitor "sendkey ret" >/dev/null ;;
+    # The serial console: the installer keeps it on the kernel's command line, so the system asks there.
+    python3 -I - "$W/serial.sock" "$1" <<'PY'
+import socket, sys, time
+s = socket.socket(socket.AF_UNIX)
+s.connect(sys.argv[1])
+# One character at a time: sent at once, some are lost before the console reads them.
+for c in sys.argv[2] + "\r":
+    s.sendall(c.encode())
+    time.sleep(0.1)
+s.close()
+PY
+    ;;
 shot)
     mkdir -p "$W/shots"
     if [ -n "${GL:-}" ]; then
