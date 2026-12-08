@@ -20,6 +20,17 @@ tools/nested-test.sh sound /tmp/sound.sh
 
 In the test file, `q` calls the nested shell's IPC, `W` types or presses keys with `wtype`, and `$T` is the result folder. Wi-Fi, Bluetooth, sound, drives and brightness act on the real hardware.
 
+## Test machines
+
+`tools/vm.sh KIND COMMAND` installs and runs a whole system in QEMU, for what a nested session cannot show: an install from COPR on a minimal Fedora (`copr`), from the ISO (`iso`), or onto an encrypted disk with Secure Boot and a TPM (`enc`); a computer with no network card (`bare`). The install answers the installer's questions itself; the disk and logs stay in `build/vm/KIND`. Its header lists the commands: SSH, the shell's IPC, QEMU's monitor, screenshots and clicks.
+
+```bash
+tools/vm.sh iso install     # after make iso
+tools/vm.sh iso run &
+tools/vm.sh iso ipc panel open wifi
+tools/vm.sh iso shot wifi
+```
+
 ## Manual checklist
 
 Run through the sections related to a change.
