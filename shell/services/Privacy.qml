@@ -17,11 +17,26 @@ Singleton {
     readonly property var microphoneApps: appNames(microphoneStreams)
     readonly property bool microphoneInUse: microphoneStreams.length > 0
 
-    property var cameraApps: []
+    // Applications' video streams, each linked from the source it takes: a camera, or a screen shared
+    // through the portal. Quickshell does not count an application's video stream as a stream, so it is
+    // known by its class. Only links whose picture flows count, and only once the source's properties
+    // have arrived, so a camera is not taken for a screen meanwhile.
+    readonly property var videoSourceLinks: Pipewire.linkGroups.values.filter(g => g.source?.type === PwNodeType.VideoSource)
+    readonly property var videoStreamLinks: videoSourceLinks.filter(g => g.state === PwLinkState.Active && g.source.ready && g.target?.properties?.["media.class"] === "Stream/Input/Video")
+
+    // Applications that take a camera through PipeWire.
+    readonly property var cameraStreams: videoStreamLinks.filter(g => isCamera(g.source)).map(g => g.target)
+    // Applications that hold a camera device themselves, such as browsers.
+    property var cameraHolders: []
+    readonly property var cameraApps: {
+        const names = appNames(cameraStreams);
+        const known = names.map(n => n.toLowerCase());
+        // A process name is the program's, in lower case, so an application found both ways shows once.
+        return names.concat(cameraHolders.filter(n => !known.includes(n.toLowerCase())));
+    }
     readonly property bool cameraInUse: cameraApps.length > 0
 
-    // Screen sharing through the portal reaches applications as a PipeWire video stream.
-    readonly property var screenApps: appNames(Pipewire.nodes.values.filter(n => n.isStream && n.properties?.["media.class"] === "Stream/Input/Video"))
+    readonly property var screenApps: appNames(videoStreamLinks.filter(g => !isCamera(g.source)).map(g => g.target))
     // The shell's own recording has its own indicator, and brief captures such as screenshots are ignored.
     // Hyprland says only whether a capture is of a monitor or of a window, not who makes it, so the window
     // previews of the shell's overview are counted out: a window capture shows only when there are more of
@@ -51,6 +66,17 @@ Singleton {
     }
 
     /**
+     * Whether a PipeWire video source is a camera: a device, or one that says it is a camera, rather than
+     * the portal's screen.
+     * @param {PwNode} node  a video source
+     * @returns {bool} whether it is a camera
+     */
+    function isCamera(node) {
+        const props = node.properties ?? {};
+        return props["media.role"] === "Camera" || ["v4l2", "libcamera"].includes(props["device.api"]) || ["api.v4l2.source", "api.libcamera.source"].includes(props["factory.name"]);
+    }
+
+    /**
      * Returns the distinct application names of PipeWire nodes.
      * @param {list} nodes  stream nodes
      * @returns {list} names
@@ -60,9 +86,10 @@ Singleton {
         return [...new Set(names.filter(Boolean))];
     }
 
-    // Stream properties, such as the application name, arrive only for tracked nodes.
+    // Node properties, such as the application name or a camera's role, and the state of a link arrive
+    // only for tracked objects.
     PwObjectTracker {
-        objects: Pipewire.nodes.values.filter(n => n.isStream)
+        objects: Pipewire.nodes.values.filter(n => n.isStream || n.type === PwNodeType.VideoSource).concat(root.videoSourceLinks, root.videoSourceLinks.map(g => g.target))
     }
 
     Connections {
@@ -92,8 +119,11 @@ Singleton {
         onTriggered: done = true
     }
 
-    // Browsers open the camera directly rather than through PipeWire, so who holds its device is checked at
-    // start and whenever a camera is opened, closed or plugged in.
+    // Applications that take the camera directly, as browsers do, are known only by holding its device:
+    // Linux says who has a camera open, not whether pictures flow. PipeWire's own processes are the
+    // exception, as PipeWire says itself whether pictures flow through it (cameraStreams), while it keeps
+    // a camera open for as long as it offers it. Who holds a device is checked at start and whenever a
+    // camera is opened, closed or plugged in.
     EventSubscription {
         stream: "camera"
         onEvent: cameraDelay.restart()
@@ -112,10 +142,12 @@ Singleton {
 
     Process {
         id: cameraCheck
-        // Prints the name of every process that holds a camera device.
-        command: ["sh", "-c", "for pid in $(fuser /dev/video* 2>/dev/null); do cat /proc/$pid/comm; done"]
+        // Prints the name of every process that holds a camera device, except PipeWire's, known by its
+        // services' cgroups, which a sandboxed application cannot join, rather than by a name any process
+        // can take.
+        command: ["sh", "-c", "for pid in $(fuser /dev/video* 2>/dev/null); do case $(cat /proc/$pid/cgroup 2>/dev/null) in */session.slice/pipewire.service | */session.slice/wireplumber.service) continue ;; esac; cat /proc/$pid/comm 2>/dev/null; done"]
         stdout: StdioCollector {
-            onStreamFinished: root.cameraApps = [...new Set(text.split("\n").filter(Boolean))]
+            onStreamFinished: root.cameraHolders = [...new Set(text.split("\n").filter(Boolean))]
         }
     }
 
