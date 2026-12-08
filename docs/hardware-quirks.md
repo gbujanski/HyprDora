@@ -74,7 +74,7 @@ Findings from testing on real hardware. Each one explains code that may otherwis
 ## Privacy indicators
 
 - Hyprland sends a `screencast` event for every screen capture, including the shell's own recording and a `grim` screenshot. The screen indicator therefore waits a second and ignores the shell's own recording.
-- Browsers open the camera directly rather than through PipeWire, so the camera indicator watches `/dev/video*` being opened and closed with `inotifywait`, and asks `fuser` who holds it only then. A camera plugged in later is noticed through `udevadm monitor`, which restarts the watch.
+- The camera indicator shows while an application takes the camera. Through PipeWire, that is while its video stream has an active link from a camera: a source with the role `Camera`, or one made by PipeWire's `v4l2` or `libcamera` factory. A stream linked from any other video source, the portal's, shares the screen. Quickshell does not count an application's video stream as a stream, so it is known by its class, `Stream/Input/Video`. Directly, as browsers take it, Linux says only who holds the device, not whether pictures flow, so holding it counts: `inotifywait` reports a camera opened or closed and `fuser` says who holds it. PipeWire and WirePlumber hold a camera for as long as they offer it, and a camera that works through libcamera, such as Intel IPU6 in newer laptops, from the start of the session; as PipeWire's links say whether pictures flow through them, their own holding does not count. They are known by their services' cgroups, which a sandboxed application cannot join, rather than by name, which any process can take. A camera plugged in later is noticed through `udevadm monitor`, which restarts the watch.
 
 ## Input
 

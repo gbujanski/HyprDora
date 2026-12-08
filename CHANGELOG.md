@@ -53,6 +53,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - The shell starts again when NetworkManager comes back after a restart
 - Pairing a Bluetooth device that asks for a code works again after the Bluetooth service restarts, without closing the Bluetooth page
 - A keyboard or touchpad name with a quote in it no longer breaks the input settings Hyprland reads
+- The camera indicator no longer shows while WirePlumber merely offers the camera, as on laptops with an Intel IPU6 camera; it names the application that takes the camera through PipeWire, and the screen indicator names the application that shares the screen
 
 ### Security
 
