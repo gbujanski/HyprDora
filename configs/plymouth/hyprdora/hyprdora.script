@@ -223,12 +223,27 @@ fun root_mounted_now() {
     global.root_mounted = 1;
 }
 
+# systemd-cryptsetup asks "Please enter passphrase for disk MODEL (luks-UUID):", too long for the space
+# right of the prompt; with one encrypted disk its name adds nothing. Any other question is cut to fit.
+fun question_text(s) {
+    if (starts_with(s, "Please enter passphrase for disk "))
+        return "disk password";
+    local.room = Window.GetWidth() - global.field.x - 20;
+    local.length = String(s).Length();
+    local.width = dim_text(s).GetWidth();
+    if (local.width <= local.room)
+        return s;
+    # Monospace: every character is as wide as the next.
+    local.fits = Math.Int(local.room / (local.width / local.length)) - 3;
+    return String(s).SubString(0, local.fits) + "...";
+}
+
 fun display_password(prompt_text, bullets) {
     global.password.active = 1;
     global.password.bullets = bullets;
     if (prompt_text != global.password.prompt) {
         global.password.prompt = prompt_text;
-        global.question.image = dim_text(prompt_text);
+        global.question.image = dim_text(question_text(prompt_text));
         global.question.sprite = Sprite(global.question.image);
         global.question.sprite.SetPosition(global.field.x, global.prompt.y + global.line_height * 2, 10);
     }
