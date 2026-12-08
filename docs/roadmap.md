@@ -46,12 +46,12 @@ Ordered on 2026-12-03, steps 5 to 7 added on 2026-12-06. Each step starts when t
 
 ### 6. Sound on the author's MacBook
 
-Each needs the device plugged in while PipeWire is read, so one session with the author.
+Tried on 2026-12-08 with each device plugged in.
 
-- [ ] Headphones in the jack not detected, nor the headset's microphone: whether the jack reports them at all (the codec's `model=` option, a fix for that laptop only) or the shell misses them; a choice between speakers and headphones in the sound panel where a card has both
-- [ ] A USB headset dongle not detected: the kernel, PipeWire or the shell
-- [ ] Bluetooth audio breaking up under full CPU load, although PipeWire already runs in real time: `bluetoothd`, the buffer size for Bluetooth codecs or thermal throttling
-- [ ] Bluetooth headphones' battery, which the shell shows only when BlueZ knows it: whether the author's headphones report it, through HFP or only with BlueZ's experimental features (*the author's decision*)
+- [x] Headphones in the jack: the codec reports them only while awake, so with the HDA driver's power saving a plug or unplug in silence goes unnoticed until something plays; with `power_save=0` every change arrives and PipeWire switches by itself. Left as it is, by the author's choice. The headset's microphone is switched off by the kernel's fix for that MacBook, its pin marked unconnected, so neither PipeWire nor the shell can see it. No choice between speakers and headphones in the panel: the switch is automatic
+- [x] A USB headset dongle: the kernel and PipeWire find it, and the microphone becomes the default, but the output does not, as WirePlumber makes a device default only once it has been chosen (see the notification under Features)
+- [x] Bluetooth audio under full CPU load, tried twice for a minute: no break, no PipeWire error. The package reached 104 °C, next to the point where the processor slows itself down, which longer heavy work would cross; that is the likely cause, and nothing HyprDora can change
+- [x] Bluetooth headphones' battery: the author's headphones report it to BlueZ without its experimental features
 
 ### 7. Missing hardware
 
@@ -68,6 +68,7 @@ Each needs the device plugged in while PipeWire is read, so one session with the
 - [ ] Text from the screen: part of the screen to text in the clipboard, next to screenshots (`tesseract`: *the author's decision*)
 - [ ] Accessibility beyond the magnifier: high contrast, sticky keys, an on-screen keyboard (*the author's decision*)
 - [ ] Recording shortcuts in a nested session: there `SUPER` binds are `ALT`, or `CTRL` where `ALT` is taken, and recording does not map them back, so `CTRL + ALT + 8` is saved as `SUPER + CTRL + 8`; a combination with both `CTRL` and `ALT` gets `CTRL` twice in `hypr/lib/binds.lua`
+- [ ] A notification asking whether to switch to a sound device just connected, closing by itself after 10 seconds: WirePlumber makes a device default only once it has been chosen, so a new USB headset stays silent until picked in the panel
 - [ ] The laptop as the phone's hands-free set (Bluetooth HFP): PipeWire's `hfp_hf` role and telephony service, off by default. Doubtful on the MacBook, where SCO audio on Broadcom chips is troublesome
 
 ### 9. Low priority, while HyprDora has one user
