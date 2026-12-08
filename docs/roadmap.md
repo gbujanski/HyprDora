@@ -55,7 +55,11 @@ Tried on 2026-12-08 with each device plugged in.
 
 ### 7. Missing hardware
 
-- [ ] No Wi-Fi, wired or Bluetooth device, tried in the VM: what the shell shows and that nothing runs in vain; one plugged in while the session runs is picked up
+Tried on 2026-12-08 in the VM with no network card, a card and a Wi-Fi radio (`mac80211_hwsim`) added while the session ran, and a virtual Bluetooth controller (`btvirt`).
+
+- [x] No Wi-Fi card: the tile and the page said Wi-Fi was on and searched for ever; they now say there is no adapter, as Bluetooth's do, and the bar has no Wi-Fi icon. A card or a cable added later is picked up at once, and the weather comes as soon as there is a connection
+- [x] Nothing runs in vain without them: `bluetoothd` and `wpa_supplicant` do not start, and the idle shell used one tick of the processor in a minute, starting nothing beside its long-running monitors
+- [x] A Bluetooth controller added later is seen only after logging in again when there was none at login: Quickshell asks BlueZ for its objects once, when the shell starts, and BlueZ runs only with a controller. A controller added and removed while BlueZ runs is followed. Left to Quickshell, by the author's choice
 
 ### 8. Features
 
@@ -64,11 +68,11 @@ Tried on 2026-12-08 with each device plugged in.
 - [x] The shell's sizes from one scale, changed live: fonts and fixed sizes derived from the text size in the theme, so a new text size applies without a restart. A `QT_SCALE_FACTOR` the session sets multiplies with it: one is the screen's density, the other a choice of how large to read
 - [x] An automatic time zone by location: the portal backend as the user's Geoclue agent, with one switch for the location that starts off, and the zone from Open-Meteo, which knows the zones' borders ([decision 14](decisions/0014-location-and-time-zone.md))
 - [ ] A proxy server for the system: manual or from a configuration address
+- [ ] A notification asking whether to switch to a sound device just connected, closing by itself after 10 seconds: WirePlumber makes a device default only once it has been chosen, so a new USB headset stays silent until picked in the panel
 - [ ] Finding files by name as a launcher mode (an index may need a package: *the author's decision*)
 - [ ] Text from the screen: part of the screen to text in the clipboard, next to screenshots (`tesseract`: *the author's decision*)
 - [ ] Accessibility beyond the magnifier: high contrast, sticky keys, an on-screen keyboard (*the author's decision*)
 - [ ] Recording shortcuts in a nested session: there `SUPER` binds are `ALT`, or `CTRL` where `ALT` is taken, and recording does not map them back, so `CTRL + ALT + 8` is saved as `SUPER + CTRL + 8`; a combination with both `CTRL` and `ALT` gets `CTRL` twice in `hypr/lib/binds.lua`
-- [ ] A notification asking whether to switch to a sound device just connected, closing by itself after 10 seconds: WirePlumber makes a device default only once it has been chosen, so a new USB headset stays silent until picked in the panel
 - [ ] The laptop as the phone's hands-free set (Bluetooth HFP): PipeWire's `hfp_hf` role and telephony service, off by default. Doubtful on the MacBook, where SCO audio on Broadcom chips is troublesome
 
 ### 9. Low priority, while HyprDora has one user

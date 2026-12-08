@@ -62,8 +62,8 @@ Column {
 
         Label {
             anchors.verticalCenter: parent.verticalCenter
-            text: !Network.hardwareEnabled ? I18n.t("wifi.hardwareBlocked") : "Wi-Fi"
-            color: Network.hardwareEnabled ? Theme.foreground : Theme.warning
+            text: !Network.hasDevice ? I18n.t("wifi.noAdapterLong") : !Network.hardwareEnabled ? I18n.t("wifi.hardwareBlocked") : "Wi-Fi"
+            color: Network.available ? Theme.foreground : Theme.warning
             font.weight: Font.Medium
         }
 
@@ -72,8 +72,8 @@ Column {
                 right: parent.right
                 verticalCenter: parent.verticalCenter
             }
-            checked: Network.wifiEnabled
-            active: Network.hardwareEnabled
+            checked: Network.available && Network.wifiEnabled
+            active: Network.available
             onToggled: Network.setWifiEnabled(!Network.wifiEnabled)
         }
     }
@@ -151,7 +151,7 @@ Column {
     Column {
         width: parent.width
         spacing: Theme.px(2)
-        visible: Network.wifiEnabled && !Network.hotspotActive
+        visible: Network.hasDevice && Network.wifiEnabled && !Network.hotspotActive
 
         SectionTitle {
             text: I18n.t("section.networks")
@@ -192,7 +192,7 @@ Column {
     Column {
         width: parent.width
         spacing: Theme.px(2)
-        visible: Network.wifiEnabled
+        visible: Network.hasDevice && Network.wifiEnabled
 
         ErrorBanner {
             width: parent.width

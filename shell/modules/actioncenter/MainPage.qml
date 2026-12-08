@@ -24,8 +24,8 @@ Column {
             icon: Network.statusIcon
             title: "Wi-Fi"
             subtitle: Network.summary
-            active: Network.wifiEnabled
-            enabledTile: Network.hardwareEnabled
+            active: Network.available && Network.wifiEnabled
+            enabledTile: Network.available
             onToggled: Network.setWifiEnabled(!Network.wifiEnabled)
             onOpened: Panels.actionCenterPage = "wifi"
         }

@@ -139,6 +139,7 @@ Row {
 
     BarButton {
         anchors.verticalCenter: parent.verticalCenter
+        visible: Network.hasDevice
         icon: Network.statusIcon
         contentColor: root.opened("wifi") ? Theme.accent : Network.connected ? Theme.foreground : Theme.muted
         tooltip: Network.statusTooltip

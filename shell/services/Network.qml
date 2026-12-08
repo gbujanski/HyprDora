@@ -11,10 +11,13 @@ ConnectionService {
     id: root
 
     readonly property var wifiDevice: QsNet.Networking.devices.values.find(d => d.type === QsNet.DeviceType.Wifi) ?? null
+    readonly property bool hasDevice: wifiDevice !== null
     readonly property var activeNetwork: wifiDevice?.networks.values.find(n => n.connected) ?? null
 
     readonly property bool wifiEnabled: QsNet.Networking.wifiEnabled
     readonly property bool hardwareEnabled: QsNet.Networking.wifiHardwareEnabled
+    // A card that can be switched on: there and not blocked by a hardware switch.
+    readonly property bool available: hasDevice && hardwareEnabled
     readonly property bool connected: activeNetwork !== null
     readonly property string ssid: activeNetwork?.name ?? ""
     readonly property real signal: activeNetwork?.signalStrength ?? 0
@@ -23,6 +26,7 @@ ConnectionService {
 
     // The state in one line, an icon and a tooltip, for the bar and the action center's tile.
     stateBusy: busySsid !== ""
+    missingText: hasDevice ? "" : I18n.t("wifi.noAdapter")
     stateBlocked: !hardwareEnabled
     blockedText: I18n.t("wifi.tile.blocked")
     stateOn: wifiEnabled
@@ -437,6 +441,7 @@ ConnectionService {
 
         function describe(): string {
             return JSON.stringify({
+                device: root.hasDevice,
                 enabled: root.wifiEnabled,
                 hardware: root.hardwareEnabled,
                 ssid: root.ssid,
