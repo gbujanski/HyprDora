@@ -7,12 +7,12 @@ Items marked *the author's decision* need a new package or another choice, laid 
 ## Goals
 
 - One product in one repository: the shell, the Hyprland config, the packages in COPR and an ISO to build oneself. A project to show on GitHub, not a distribution to promote.
-- Machines: a MacBook Air 7,2 (Intel, Broadcom `wl`) is the only one HyprDora is tried on. NVIDIA and AMD drivers are still detected automatically, but untested since the other machines left on 2026-12-06.
+- Machines: a Dell Latitude 7340 (Intel Raptor Lake, IPU6 camera) is the main one since 2026-12-08, and a MacBook Air 7,2 (Intel, Broadcom `wl`) is tried now and then. NVIDIA and AMD drivers are still detected automatically, but untested since the other machines left on 2026-12-06.
 - The ISO never wipes a disk on its own: partitioning and the user account are set in the installer, everything else is automatic.
 
 ## In this order
 
-Ordered on 2026-12-03, steps 5 to 7 added on 2026-12-06. Each step starts when the one before it is committed.
+Ordered on 2026-12-03, steps 5 to 7 added on 2026-12-06, step 8 on 2026-12-08. Each step starts when the one before it is committed.
 
 ### 1. Memory
 
@@ -61,7 +61,17 @@ Tried on 2026-12-08 in the VM with no network card, a card and a Wi-Fi radio (`m
 - [x] Nothing runs in vain without them: `bluetoothd` and `wpa_supplicant` do not start, and the idle shell used one tick of the processor in a minute, starting nothing beside its long-running monitors
 - [x] A Bluetooth controller added later is seen only after logging in again when there was none at login: Quickshell asks BlueZ for its objects once, when the shell starts, and BlueZ runs only with a controller. A controller added and removed while BlueZ runs is followed. Left to Quickshell, by the author's choice
 
-### 8. Features
+### 8. The Dell Latitude 7340
+
+Before the features, as the author uses this laptop every day. Checked on 2026-12-08: graphics, Wi-Fi, Bluetooth, sound, Thunderbolt and the colour camera work; the infrared camera (Himax HM1092) has no driver in the kernel yet.
+
+- [ ] Firmware on a system installed from COPR: on a minimal Fedora without the `hardware-support` group, `dnf install hyprdora` leaves out the Wi-Fi card's firmware, so there is no Wi-Fi. A line in `installation.md` or `Recommends:` in the package (*the author's decision*)
+- [ ] A keyboard light with few levels, here three (`max_brightness` 2): the slider rounds to the nearest level, so its first quarter does nothing; the wheel and the keys step by 5 and 10 percent, which from off rounds back to off; and the laptop's own key changes the light in the firmware, which the shell does not see, as the kernel reports it through `brightness_hw_changed` rather than `brightness`. A slider that stops at each level, steps of one level, and the shell following the key
+- [ ] Automatic screen brightness from the ambient light sensor, which works (`iio:device0 als`) and nothing reads (`iio-sensor-proxy`: *the author's decision*)
+- [ ] The LTE modem (Intel XMM7560, `iosm`), tried with a SIM card in a session with the author: whether ModemManager sees it (*the author's decision*) and whether it needs an FCC unlock at each start, which is poorly supported for this modem; then what the shell could show
+- [ ] The fingerprint reader (Broadcom ControlVault 3, `0a5c:5843`), which only Broadcom's closed driver for libfprint supports: tried on the author's laptop alone, and dropped if enrolling or reading proves unreliable, as others report
+
+### 9. Features
 
 - [x] Wi-Fi hotspot with a QR code to join: named after the computer with a random password, both changeable, WPA2 with AES; it leaves the Wi-Fi network meanwhile, as the card holds one or the other
 - [x] Flatpak applications' permissions in the settings: for each application the camera, the location, notifications and running in the background, then sound with the microphone, all devices and folders, which its installation grants and which can be taken away. The microphone has no permission of its own that anything enforces, so it goes with sound
@@ -75,7 +85,7 @@ Tried on 2026-12-08 in the VM with no network card, a card and a Wi-Fi radio (`m
 - [ ] Recording shortcuts in a nested session: there `SUPER` binds are `ALT`, or `CTRL` where `ALT` is taken, and recording does not map them back, so `CTRL + ALT + 8` is saved as `SUPER + CTRL + 8`; a combination with both `CTRL` and `ALT` gets `CTRL` twice in `hypr/lib/binds.lua`
 - [ ] The laptop as the phone's hands-free set (Bluetooth HFP): PipeWire's `hfp_hf` role and telephony service, off by default. Doubtful on the MacBook, where SCO audio on Broadcom chips is troublesome
 
-### 9. Low priority, while HyprDora has one user
+### 10. Low priority, while HyprDora has one user
 
 - [ ] Fedora 45 as a second chroot in the same COPR project, no second branch: `.packit.yaml`, files copied from Fedora in one folder per release, `%if 0%{?fedora}` for differences, CI for both, an upgrade tried in the VM, and the manual upgrade in `installation.md`. Until then a system upgraded to 45 gets no HyprDora updates. Fedora 44's support ends on 2027-06-02, so this is done by April 2027 whatever else waits
 - [ ] Upgrading to a new Fedora release from the shell, as GNOME Software does, installed at restart with the update screen; after Fedora 45
