@@ -14,6 +14,10 @@
 
 **Priority: low. Cause unknown.** Earbuds returned this error once, and the next attempt succeeded. If it returns, save the `bluetoothd` logs from that moment.
 
+### Browsers do not find an Intel IPU6 camera
+
+**Priority: low, left as is for now.** On laptops with an Intel IPU6 camera, such as the Dell Latitude 7340, the camera works only through PipeWire, whose libcamera turns the sensor's raw picture into an image. Browsers from Flathub look for cameras in `/dev/video*` by default and take the IPU6's raw input there, so a page reports the camera in use or finds none, and the browser holds the device until it quits. Zen and other Firefox-based browsers work once `media.webrtc.camera.allow-pipewire` is `true` in `about:config`, followed by a restart; the setting stays in the browser's profile. Chrome needs `chrome://flags/#enable-webrtc-pipewire-camera`, which is reported to give a black picture in some cases. Fedora's own Firefox package uses PipeWire for the camera by default. HyprDora could set these for browsers on computers with an IPU6 camera, but that changes other programs' settings and can hide other cameras, such as a virtual one, from them.
+
 ## Limitations
 
 - **Fedora 45:** not supported yet; HyprDora is built for Fedora 44 only. A system upgraded to Fedora 45 gets no HyprDora updates, and one installed from the ISO cannot upgrade, as `hyprdora-release` 44 requires Fedora 44's repositories. Stay on Fedora 44, supported until 2027-05-19, until HyprDora supports 45.
