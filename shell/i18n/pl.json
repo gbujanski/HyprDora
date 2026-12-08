@@ -988,6 +988,8 @@
   "wifi.meteredShort": "taryfowe",
   "wifi.moreOptions": "Więcej opcji",
   "wifi.networkName": "Nazwa sieci",
+  "wifi.noAdapter": "Brak adaptera",
+  "wifi.noAdapterLong": "Brak adaptera Wi-Fi",
   "wifi.notConnected": "Brak połączenia",
   "wifi.off": "Wi-Fi wyłączone",
   "wifi.password": "Hasło",

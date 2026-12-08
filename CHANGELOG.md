@@ -44,6 +44,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - A USB microphone or sound card shows its own name in the sound panel rather than "Microphone" or "Speakers"; the built-in card's devices are called built-in speakers and microphone, and what is plugged into its jack wired headphones and microphone
 - A panel open on one monitor closes on a click on another, as on its own screen, and its button on the other monitor's bar moves it there
 - The three-finger swipe goes to the workspace next by number, even an empty one, so it no longer stops on workspace 3 once the windows on 1 and 2 are closed
+- A computer without a Wi-Fi card says so in the Wi-Fi tile and page, rather than searching for networks for ever, and its bar has no Wi-Fi icon
 - Buttons such as Apply and Cancel that appear in a long page of settings scroll into view rather than staying below the edge, and an arrow at the top or bottom shows there is more to scroll to
 - A panel such as the action center closes when its screen's scale or resolution changes, rather than staying laid out for the old size; the prompt to keep the new settings stays
 - The low-battery warning comes once below each level rather than again every minute or two, and plugging in closes every warning on screen

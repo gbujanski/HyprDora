@@ -982,6 +982,8 @@
   "wifi.meteredShort": "metered",
   "wifi.moreOptions": "More options",
   "wifi.networkName": "Network name",
+  "wifi.noAdapter": "No adapter",
+  "wifi.noAdapterLong": "No Wi-Fi adapter",
   "wifi.notConnected": "Not connected",
   "wifi.off": "Wi-Fi off",
   "wifi.password": "Password",
