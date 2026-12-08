@@ -1,5 +1,11 @@
 # Development
 
+## Requirements
+
+On a new computer, `make deps` installs what `make lint`, `make rpm` and `make install` need: the tools from Fedora, the package's build requirements read from its spec, and StyLua, which Fedora does not package, from its GitHub release into `~/.local/bin`. `make deps-iso` adds what `make iso` needs; the ISO is also built from Fedora's netinstall image in `build/iso/source/`. CI installs its tools with the same targets, so the lists in the `Makefile` stay true. A target whose tool is missing stops at once and names the `make deps` target to run.
+
+`make dev` and `tools/nested-test.sh` run the shell from the repository on a HyprDora system: Hyprland, Quickshell and the other programs come from the installed package.
+
 ## Running the shell
 
 `make dev` starts the shell and the Lua config from the repository in a nested Hyprland window, without touching the running session. Every keybinding uses `ALT` instead of `SUPER` there, because the outer session captures `SUPER`; one that already has `ALT`, such as the magnifier's `SUPER + ALT`, uses `CTRL` instead. For example, `ALT + A` opens the action center.
@@ -122,6 +128,6 @@ The welcome screen, at a user's first HyprDora session and later under Applicati
 
 ## Tools
 
-`make lint` runs `qmllint`, `qmlformat`, `shellcheck`, `ruff` (with its security rules, `ruff.toml`) and `stylua` on the files that exist, and checks the translations; `tools/check-quoting.py` also reports a value written straight into a `sh -c` script or a Lua string in QML ([security](security.md#text-from-outside)), and `tools/check-sizes.py` a size written as a bare number. `make lint-changed` runs the same on the files changed since the last commit, in a second or two, for checks while working. Which QML warnings count is set in `shell/.qmllint.ini`, which `qmlls` reads too, so an editor reports the same as `make lint`: neither can see Quickshell's types or the `qs.*` modules, and the categories that would only report that are off. Set `QT_BIN` if the Qt tools are not in `/usr/lib64/qt6/bin`.
+`make lint` runs `qmllint`, `qmlformat`, `shellcheck`, `ruff` (with its security rules, `ruff.toml`) and `stylua` on the files that exist, and checks the translations; `tools/check-quoting.py` also reports a value written straight into a `sh -c` script or a Lua string in QML ([security](security.md#text-from-outside)), `tools/check-sizes.py` a size written as a bare number, and `tools/check-make-docs.py` a target in `make help` that this page and `AGENTS.md` leave out, a target neither in `make help` nor part of another, or a `make` target the documentation names that does not exist. `make lint-changed` runs the same on the files changed since the last commit, in a second or two, for checks while working. Which QML warnings count is set in `shell/.qmllint.ini`, which `qmlls` reads too, so an editor reports the same as `make lint`: neither can see Quickshell's types or the `qs.*` modules, and the categories that would only report that are off. Set `QT_BIN` if the Qt tools are not in `/usr/lib64/qt6/bin`.
 
-GitHub Actions runs `make lint` and `make rpm` on every push to `dev` and `main` and every pull request (`.github/workflows/ci.yml`), in Fedora 44 containers, and checks the subjects of the commits not yet on `main` with `tools/check-commits.py`, so CI uses the same linters as a local check, and a package that would not build in COPR fails before a release. StyLua comes from its release, pinned by checksum; moving to a new version means changing the version and the checksum there.
+GitHub Actions runs `make lint` and `make rpm` on every push to `dev` and `main` and every pull request (`.github/workflows/ci.yml`), in Fedora 44 containers, and checks the subjects of the commits not yet on `main` with `tools/check-commits.py`, so CI uses the same linters as a local check, and a package that would not build in COPR fails before a release. StyLua comes from its release, pinned by checksum in `tools/install-stylua.sh`; moving to a new version means changing the version and the checksum there.

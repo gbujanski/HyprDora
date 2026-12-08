@@ -12,6 +12,16 @@ ISO_SOURCE ?= $(ISO_DIR)/source/Fedora-Everything-netinst-x86_64-44-1.7.iso
 ISO_OUT ?= $(ISO_DIR)/hyprdora-$(VERSION).iso
 KICKSTART ?= kickstart/hyprdora.ks
 
+# What the targets need from Fedora, installed by make deps here and in CI alike, so the list cannot fall
+# behind; the package's build requirements are read from its spec. StyLua is not packaged in Fedora.
+DEPS_LINT := git-core make findutils diffutils curl unzip python3 qt6-qtdeclarative-devel ShellCheck ruff
+DEPS_RPM := git-core make rpm-build tar gzip findutils sed
+DEPS_ISO := lorax createrepo_c cpio
+SUDO := $(if $(filter 0,$(shell id -u)),,sudo)
+DNF := $(SUDO) dnf -y --setopt=install_weak_deps=False
+STYLUA_DIR ?= $(HOME)/.local/bin
+# A missing tool stops a target at once with what to run, rather than "command not found" halfway.
+need = $(if $(shell command -v $(1) 2>/dev/null),,$(error $(1) is missing: run make $(or $(2),deps)))
 
 QML_FILES := $(shell find shell -name '*.qml' 2>/dev/null)
 SHELL_FILES := $(shell find kickstart configs packaging tools -name '*.sh' 2>/dev/null) bin/hyprdora
@@ -19,9 +29,11 @@ PYTHON_FILES := $(shell find shell/scripts configs/nautilus configs/portal confi
 LUA_FILES := $(shell find hypr configs/nvim -name '*.lua' 2>/dev/null)
 
 .DEFAULT_GOAL := help
-.PHONY: help dev emoji lint lint-changed lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n archive rpm install iso
+.PHONY: help deps deps-lint deps-rpm deps-iso dev emoji lint lint-changed lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make archive rpm install iso
 
 help:
+	@echo "make deps   install what lint, rpm and install need"
+	@echo "make deps-iso  install what iso needs"
 	@echo "make dev    run the shell in a nested Hyprland"
 	@echo "make emoji  write the emoji picker's data (needs unicode-emoji and cldr-emoji-annotation)"
 	@echo "make lint   run all linters on existing files"
@@ -30,7 +42,21 @@ help:
 	@echo "make install  build and install the hyprdora package on this system"
 	@echo "make iso    build the install ISO"
 
-lint: lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n
+# Each part on its own too, as each CI job needs one.
+deps: deps-lint deps-rpm
+
+deps-lint:
+	$(DNF) install $(DEPS_LINT)
+	tools/install-stylua.sh $(STYLUA_DIR)
+
+deps-rpm:
+	$(DNF) install $(DEPS_RPM)
+	$(DNF) builddep packaging/hyprdora.spec
+
+deps-iso:
+	$(DNF) install $(DEPS_ISO)
+
+lint: lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make
 
 # The files changed since the last commit, new ones included, for a quick check while working; make lint
 # before a commit checks them all.
@@ -42,6 +68,7 @@ lint-changed:
 
 lint-qml:
 ifneq ($(QML_FILES),)
+	$(call need,$(QT_BIN)/qmllint)
 	$(QT_BIN)/qmllint $(QML_FILES)
 	@for file in $(QML_FILES); do \
 		$(QT_BIN)/qmlformat "$$file" | diff -u "$$file" - || exit 1; \
@@ -57,11 +84,13 @@ endif
 
 lint-shell:
 ifneq ($(SHELL_FILES),)
+	$(call need,shellcheck)
 	shellcheck $(SHELL_FILES)
 endif
 
 lint-python:
 ifneq ($(PYTHON_FILES),)
+	$(call need,ruff)
 	ruff check $(PYTHON_FILES)
 endif
 
@@ -75,8 +104,14 @@ endif
 lint-i18n:
 	python3 -I tools/check-i18n.py shell/i18n/*.json
 
+# Every target in make help is documented, and every make target the documentation names exists.
+lint-make:
+	python3 -I tools/check-make-docs.py Makefile docs/development.md AGENTS.md -- \
+		$$(find docs .claude -name '*.md') README.md
+
 lint-lua:
 ifneq ($(LUA_FILES),)
+	$(call need,stylua)
 	stylua --check $(LUA_FILES)
 endif
 
@@ -105,7 +140,11 @@ archive:
 	@echo build/rpm/SOURCES/hyprdora-$(VERSION).tar.gz
 
 # Only this build's packages stay, as make iso takes every package here.
+# The spec's build requirements are checked first, as rpmbuild names what is missing but not how to get it.
 rpm: archive
+	$(call need,rpmbuild)
+	@rpmspec -q --buildrequires packaging/hyprdora.spec | xargs -r -d '\n' rpm -q --quiet --whatprovides || \
+		{ echo "The package's build requirements are missing: run make deps" >&2; exit 1; }
 	rm -f $(RPM_DIR)/RPMS/noarch/hyprdora*.rpm
 	rpmbuild -bb --define "_topdir $(RPM_DIR)" --define "fedora $(FEDORA)" --define "snapshot $(SNAPSHOT)" packaging/hyprdora.spec
 	@echo "Packages are in $(RPM_DIR)/RPMS/noarch"
@@ -126,6 +165,13 @@ install: rpm
 	-systemctl --user daemon-reload
 	-systemctl --user try-restart hyprdora-shell.service hyprdora-portal.service
 
+# Checked before the packages build, which takes a while; not when make deps-iso is to install them first.
+ifneq ($(filter iso,$(MAKECMDGOALS)),)
+ifeq ($(filter deps-iso,$(MAKECMDGOALS)),)
+$(call need,mkksiso,deps-iso)
+$(call need,createrepo_c,deps-iso)
+endif
+endif
 iso: rpm
 	rm -rf $(ISO_DIR)/content
 	packaging/iso/build-repo.sh $(KICKSTART) $(RPM_DIR)/RPMS/noarch $(ISO_DIR)/content/hyprdora
