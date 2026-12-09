@@ -6,6 +6,7 @@ Rectangle {
 
     property string icon: ""
     property color iconColor: Theme.foreground
+    property bool iconStruck: false
     property string tooltip: ""
     property bool active: true
     // The background under the pointer; a button on a coloured surface passes a shade of that colour.
@@ -30,6 +31,8 @@ Rectangle {
         anchors.centerIn: parent
         text: root.icon
         color: root.active ? root.iconColor : Theme.dim
+        struck: root.iconStruck
+        strikeGap: area.containsMouse && root.active ? root.hoverColor : Theme.background
     }
 
     MouseArea {

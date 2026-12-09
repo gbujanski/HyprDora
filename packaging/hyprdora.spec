@@ -38,6 +38,9 @@ Requires:       qt6-qtwayland
 # Shell
 Requires:       quickshell
 Requires:       brightnessctl
+# The ambient light sensor, which the built-in screen's brightness follows; it runs only on a computer with
+# a sensor. A dependency rather than a weak one, so the switch cannot go missing without a word.
+Requires:       iio-sensor-proxy
 Requires:       playerctl
 Requires:       adwaita-sans-fonts
 # Emoji in colour, in the emoji picker and in every application.
@@ -393,6 +396,13 @@ fi
 %{_libexecdir}/%{name}/snapshots-without-quota >/dev/null 2>&1 || :
 # The phone finds the computer on a trusted network: KDE Connect's ports in the home zone, once.
 %{_libexecdir}/%{name}/kdeconnect-firewall open >/dev/null 2>&1 || :
+# iio-sensor-proxy starts from its udev rule when a sensor appears, so installed on a running system it would
+# find the light sensor only after a restart: its rules are loaded and the sensors announced again. Light
+# sensors are IIO devices, or hwmon ones on MacBooks. Not in an installer's chroot, where udev does not run.
+if [ -d /run/systemd/system ]; then
+    udevadm control --reload >/dev/null 2>&1 || :
+    udevadm trigger --action=add --subsystem-match=iio --subsystem-match=hwmon >/dev/null 2>&1 || :
+fi
 
 # The text types follow the MIME database, after Fedora's own trigger has rebuilt it (priority 1000000).
 %transfiletriggerin -P 999000 -- %{_datadir}/mime

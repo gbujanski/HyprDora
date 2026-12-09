@@ -42,6 +42,9 @@ Findings from testing on real hardware. Each one explains code that may otherwis
 - `udev` does not report keyboard backlight changes, so the brightness file is watched with inotify, through `EventSources`.
 - A laptop's own key for the keyboard backlight, as on the Dell Latitude 7340, changes it in the firmware; the kernel reports that only through `brightness_hw_changed`, which is watched too.
 - A keyboard backlight with few levels (the Dell's has three, `max_brightness` 2) moves a whole level at a time: its slider stops at each, and a key goes one level on. Dell's light takes a new level through the kernel's queue and answers a read through the firmware, so a read just after a write can return the old level; reads finishing within 250 ms of a write are dropped and the level is read again after.
+- The Dell's ambient light sensor sits behind Intel's sensor hub (`iio:device0`, `als`), and a single read from sysfs takes about 165 ms while the hub wakes it. `iio-sensor-proxy` reads it and reports only changes, about once a second while the light moves.
+- `iio-sensor-proxy` is started by its udev rule when the sensor appears, so installed on a running system it would find nothing until the next start; the package's `%posttrans` reloads the udev rules and announces the IIO and hwmon devices again.
+- Right after a claim `iio-sensor-proxy` reports its last value, 0 if it has measured nothing yet, and a light that has not changed is not reported again: the last value is taken unless it is 0.
 
 ## Audio
 

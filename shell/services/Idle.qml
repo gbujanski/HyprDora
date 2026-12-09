@@ -24,6 +24,8 @@ Singleton {
     }
 
     readonly property bool onBattery: UPower.onBattery
+    // Whether the user is away for the dimming step's time, the screen dimmed unless it was too dark already.
+    readonly property bool dimmed: dimMonitor.isIdle
     // Screen level from before dimming, -1 when not dimmed.
     property real dimmedFrom: -1
     // External monitors' levels from before dimming, by connector.
@@ -66,10 +68,10 @@ Singleton {
         externalsFrom = from;
     }
 
-    /** Restores the brightness from before dimming. */
+    /** Restores the brightness from before dimming, or the built-in screen's for the light by now. */
     function undim() {
         if (dimmedFrom >= 0) {
-            Brightness.display.setLevel(dimmedFrom);
+            Brightness.display.setLevel(AutoBrightness.levelAfterDimming(dimmedFrom));
             dimmedFrom = -1;
         }
         for (const monitor of Brightness.externals) {

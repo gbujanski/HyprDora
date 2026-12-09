@@ -35,6 +35,8 @@ ShellRoot {
     // Tells the portal the location settings, and takes the locations it hands over IPC.
     readonly property var location: Location
     readonly property var idle: Idle
+    // The built-in screen follows the light from the session's start.
+    readonly property var autoBrightness: AutoBrightness
     // The brightness and volume keys call these over IPC, which exists only once they are created.
     readonly property var brightness: Brightness
     readonly property var audio: Audio

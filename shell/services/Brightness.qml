@@ -180,6 +180,8 @@ Singleton {
             if (!target)
                 return;
             target.step(delta);
+            if (target === root.display)
+                AutoBrightness.learn();
             root.stepped = target;
             Indicator.show("display");
         }
