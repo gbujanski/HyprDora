@@ -43,12 +43,17 @@ Singleton {
 
     /** Reads the added printers and searches the network again. */
     function refresh() {
-        if (!listReader.running)
-            listReader.running = true;
+        readAdded();
         if (!printerSearch.running)
             printerSearch.running = true;
         if (!scannerSearch.running)
             scannerSearch.running = true;
+    }
+
+    /** Reads the added printers alone, without searching the network. */
+    function readAdded() {
+        if (!listReader.running)
+            listReader.running = true;
     }
 
     /**

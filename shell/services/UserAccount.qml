@@ -8,7 +8,8 @@ import qs.config
 
 // The user's own account: the full name, kept by AccountsService, which the login screen and other desktops
 // read too and which needs no password to change; and the password, changed through passwd so that PAM checks
-// the current one, judges the new one and gives the keyring the new password too.
+// the current one, judges the new one and gives the keyring the new password too, and the TPM when the disk
+// opens with it at start.
 Singleton {
     id: root
 
@@ -67,6 +68,8 @@ Singleton {
         passwordState = "changing";
         passwordError = "";
         passwordChanger.resultReceived = false;
+        passwordChanger.current = current;
+        passwordChanger.next = next;
         passwordChanger.pendingRequest = JSON.stringify({
             current: current,
             new: next,
@@ -157,6 +160,9 @@ Singleton {
 
         property string pendingRequest: ""
         property bool resultReceived: false
+        // Both passwords, until passwd ends: the TPM takes the new one too when the disk opens with it.
+        property string current: ""
+        property string next: ""
 
         // It ends with the shell, and passwd with it, as the pseudo-terminal closes.
         command: ["setpriv", "--pdeathsig", "TERM", "python3", "-I", Quickshell.shellPath("scripts/change-password.py")]
@@ -179,6 +185,7 @@ Singleton {
                 root.passwordState = result.result === "changed" ? "changed" : "";
                 switch (result.result) {
                 case "changed":
+                    BootUnlock.changePassword(passwordChanger.current, passwordChanger.next);
                     break;
                 case "wrong":
                     root.passwordError = I18n.t("user.passwordWrong");
@@ -200,6 +207,8 @@ Singleton {
         }
 
         onExited: {
+            current = "";
+            next = "";
             if (!resultReceived) {
                 root.passwordState = "";
                 root.passwordError = I18n.t("user.passwordFailed");

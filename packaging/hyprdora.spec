@@ -141,6 +141,8 @@ Requires:       sddm
 # The boot splash: a script theme that draws text.
 Requires:       plymouth-plugin-script
 Requires:       plymouth-plugin-label
+# One password at start: the TPM's guessing limits and its lockout password are set with them.
+Requires:       tpm2-tools
 Requires(post): sddm
 
 # Snapshots
@@ -268,6 +270,9 @@ install -Dpm 755 configs/power/lid-settings.sh %{buildroot}%{_libexecdir}/%{name
 install -Dpm 644 configs/power/org.hyprdora.lid-settings.policy %{buildroot}%{_datadir}/polkit-1/actions/org.hyprdora.lid-settings.policy
 install -Dpm 755 configs/plymouth/boot-theme.sh %{buildroot}%{_libexecdir}/%{name}/boot-theme
 install -Dpm 644 configs/dracut/90-hyprdora.conf %{buildroot}%{_prefix}/lib/dracut/dracut.conf.d/90-hyprdora.conf
+install -Dpm 755 configs/boot-unlock/boot-unlock.py %{buildroot}%{_libexecdir}/%{name}/boot-unlock
+install -Dpm 644 configs/boot-unlock/org.hyprdora.boot-unlock.policy %{buildroot}%{_datadir}/polkit-1/actions/org.hyprdora.boot-unlock.policy
+install -Dpm 644 configs/boot-unlock/keyring-timeout.conf %{buildroot}%{_prefix}/lib/systemd/system/systemd-cryptsetup@.service.d/50-hyprdora-keyring.conf
 install -Dpm 644 configs/plymouth/hyprdora/hyprdora.plymouth %{buildroot}%{_datadir}/plymouth/themes/hyprdora/hyprdora.plymouth
 # The released version; a local build's snapshot suffix would not fit the splash's line, so a + stands for it.
 install -d %{buildroot}%{_datadir}/plymouth/themes/hyprdora
@@ -287,6 +292,7 @@ install -pm 644 packaging/keys/*.asc %{buildroot}%{_datadir}/%{name}/keys/
 install -Dpm 644 configs/restore/org.hyprdora.system-restore.policy %{buildroot}%{_datadir}/polkit-1/actions/org.hyprdora.system-restore.policy
 install -Dpm 644 configs/polkit/10-hyprdora-software.rules %{buildroot}%{_datadir}/polkit-1/rules.d/10-hyprdora-software.rules
 install -Dpm 644 configs/polkit/10-hyprdora-timezone.rules %{buildroot}%{_datadir}/polkit-1/rules.d/10-hyprdora-timezone.rules
+install -Dpm 644 configs/polkit/10-hyprdora-boot-unlock.rules %{buildroot}%{_datadir}/polkit-1/rules.d/10-hyprdora-boot-unlock.rules
 install -Dpm 644 configs/geoclue/90-hyprdora.conf %{buildroot}%{_sysconfdir}/geoclue/conf.d/90-hyprdora.conf
 install -Dpm 755 bin/hyprdora %{buildroot}%{_bindir}/hyprdora
 install -Dpm 644 configs/dnf/protected.d/hyprdora.conf %{buildroot}%{_sysconfdir}/dnf/protected.d/hyprdora.conf
@@ -429,6 +435,7 @@ fi
 %{_prefix}/lib/systemd/system/akmods.service.d/hyprdora-splash.conf
 %{_prefix}/lib/systemd/system/dnf5-offline-transaction.service.d/hyprdora-drivers.conf
 %{_prefix}/lib/dracut/dracut.conf.d/90-hyprdora.conf
+%{_prefix}/lib/systemd/system/systemd-cryptsetup@.service.d/50-hyprdora-keyring.conf
 %config(noreplace) %{_sysconfdir}/dnf/protected.d/hyprdora.conf
 %config(noreplace) %{_sysconfdir}/pam.d/hyprdora-lock
 %{_datadir}/glib-2.0/schemas/90_hyprdora.gschema.override
@@ -437,8 +444,10 @@ fi
 %{_datadir}/polkit-1/actions/org.hyprdora.system-restore.policy
 %{_datadir}/polkit-1/actions/org.hyprdora.install-extras.policy
 %{_datadir}/polkit-1/actions/org.hyprdora.lid-settings.policy
+%{_datadir}/polkit-1/actions/org.hyprdora.boot-unlock.policy
 %{_datadir}/polkit-1/rules.d/10-hyprdora-software.rules
 %{_datadir}/polkit-1/rules.d/10-hyprdora-timezone.rules
+%{_datadir}/polkit-1/rules.d/10-hyprdora-boot-unlock.rules
 %config(noreplace) %{_sysconfdir}/geoclue/conf.d/90-hyprdora.conf
 %{_datadir}/sddm/themes/Hyprdora
 %dir %{_sysconfdir}/xdg/quickshell

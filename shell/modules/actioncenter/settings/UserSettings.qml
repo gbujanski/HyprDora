@@ -4,7 +4,8 @@ import qs.components
 import qs.services
 
 // The user's own account: the full name, which a click turns into a field, with the login under it; and the
-// password, changed with the current one, as passwd asks for it, so the keyring keeps opening at login.
+// password, changed with the current one, as passwd asks for it, so the keyring keeps opening at login; and
+// one password at start, which opens the disk with it.
 Column {
     id: root
 
@@ -141,5 +142,9 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             running: UserAccount.passwordState === "changing"
         }
+    }
+
+    BootUnlockSettings {
+        width: root.width
     }
 }

@@ -53,6 +53,8 @@ ShellRoot {
     readonly property var extras: Extras
     // Devices and the charger sound from the session's start.
     readonly property var sounds: Sounds
+    // Offers after login to bind the TPM again when it did not open the disk.
+    readonly property var bootUnlock: BootUnlock
 
     Variants {
         model: Quickshell.screens

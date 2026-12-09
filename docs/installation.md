@@ -20,6 +20,8 @@ Snapshots and the subvolumes kept out of them need a Btrfs root and are skipped 
 
 The installer also limits wrong passwords: ten in a row lock the account for five minutes. A system installed from packages has no such limit unless it is turned on as described in [security](security.md).
 
+Encrypting the disk is chosen in the installer, and only there: a running system cannot be encrypted in place, so a disk left unencrypted needs the system installed again to be encrypted. On an encrypted disk with a TPM 2.0, one password at start can then be turned on in the settings, under User: the account's password opens the disk, logs in and opens the keyring (see [security](security.md#one-password-at-start)).
+
 ## Packages
 
 Each release is built in the COPR project [gbujanski/hyprdora](https://copr.fedorainfracloud.org/coprs/gbujanski/hyprdora/). `make rpm` builds the same packages from the repository, numbered as a snapshot after the last release, such as `0.1.0^20261124.153000.git045dbd0`, so the next release from COPR replaces them. They land in `build/rpm/RPMS/noarch`:
@@ -75,6 +77,7 @@ Upgrading to a new Fedora release needs `hyprdora-release` built for it, since i
 | `/usr/libexec/hyprdora/offline-update`, `system-restore`, `install-extras` | updates installed at restart, system restore from the settings, and the applications chosen on the welcome screen; run as root through pkexec, with their polkit actions in `/usr/share/polkit-1/actions` |
 | `/usr/share/hyprdora/configs/extras`, `/usr/share/hyprdora/keys` | the welcome screen's catalog and the repositories it adds, and the signing keys pinned for them |
 | `/usr/share/polkit-1/rules.d/10-hyprdora-software.rules` | installing and removing software asks for the password (see [security](security.md)) |
+| `/usr/libexec/hyprdora/boot-unlock`, `/usr/share/polkit-1/actions/org.hyprdora.boot-unlock.policy`, `/usr/share/polkit-1/rules.d/10-hyprdora-boot-unlock.rules`, `systemd-cryptsetup@.service.d/50-hyprdora-keyring.conf` | one password at start, turned on in the settings: the disk opened through the TPM with the account's password, which SDDM then logs in with; turned on, it writes `/etc/crypttab`, `/etc/pam.d/sddm-autologin`, `/etc/pam.d/sddm-greeter`, `/etc/sddm.conf.d/zz-hyprdora-boot-unlock.conf` and `/etc/systemd/system/sddm.service.d/hyprdora-boot-unlock.conf`, and turned off, puts them back, with a new disk password in place of the TPM and the recovery key (see [security](security.md#one-password-at-start)) |
 | `/usr/lib/sysctl.d/60-hyprdora-ptrace.conf` | a program may read only the memory of programs it started (see [security](security.md)) |
 | `/usr/libexec/hyprdora/calendar` | calendar helper: the offline calendar and Nextcloud accounts |
 | `/usr/libexec/hyprdora/hyprdora-portal`, `/etc/xdg/xdg-desktop-portal/hyprland-portals.conf` | HyprDora's portal backend: draws the wallpaper, so it stays while the shell restarts; takes a wallpaper set from an application, and the accent color for libadwaita applications, Flatpaks among them, which xdg-desktop-portal-gtk does not give; the portal choice that enables it |
