@@ -16,9 +16,7 @@ import Quickshell.Services.Pam
 // a keyring item it does not back is left over from work cut short, and is removed; a draft it marks without
 // an item in the keyring has a title of its own alone, or its text was cut short, and the saved text shows.
 // Each database has an id of its own, an attribute of each of its items, so that another database, as a
-// test's, never reads, writes or removes this one's items. Copying a secret marks the copy
-// sensitive, so it stays out of the clipboard history, and clears the clipboard 30 seconds later if it still
-// holds it.
+// test's, never reads, writes or removes this one's items.
 Singleton {
     id: root
 
@@ -502,21 +500,6 @@ Singleton {
     }
 
     /**
-     * Copies a secret marked as sensitive, and clears the clipboard 30 seconds later if it still holds it.
-     * @param {string} text  the secret
-     */
-    function copySecret(text) {
-        const copier = keyringCall.createObject(root, {
-            input: text,
-            stdinEnabled: true
-        });
-        copier.command = ["wl-copy", "--sensitive"];
-        copier.running = true;
-        clearCheck.sum = Qt.md5(text);
-        clearCheck.restart();
-    }
-
-    /**
      * Checks the account's password; while it counts, secrets can be shown.
      * @param {string} password  typed password
      */
@@ -573,17 +556,6 @@ Singleton {
         }
     }
 
-    // Clears the clipboard 30 seconds after a secret was copied, if it still holds it; compared by digest,
-    // so the secret is not on a command line.
-    Timer {
-        id: clearCheck
-
-        property string sum: ""
-
-        interval: 30 * 1000
-        onTriggered: Quickshell.execDetached(["sh", "-c", '[ "$(wl-paste --no-newline 2>/dev/null | md5sum | cut -d " " -f 1)" = "$1" ] && wl-copy --clear', "hyprdora-notes", sum])
-    }
-
     // A program given a secret on its standard input, which then closes, or reading one from its output.
     // It is done once both its output has ended and it has exited, in whichever order they come: the exit
     // says whether it succeeded, as whether the keyring had the item.
@@ -632,11 +604,6 @@ Singleton {
                 }
             }
             onExited: exitCode => {
-                // wl-copy leaves a child holding the clipboard, and its output, behind.
-                if (call.done === null) {
-                    call.destroy();
-                    return;
-                }
                 call.ok = exitCode === 0;
                 call.end();
             }

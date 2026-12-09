@@ -178,7 +178,7 @@ Item {
      * @param {string} text  what to copy
      */
     function copySelection(text) {
-        Notes.copySecret(text);
+        Clipboard.copySecret(text);
         copied = true;
     }
 
