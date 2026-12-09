@@ -15,8 +15,8 @@ paths:
 
 - A command is a list of arguments. In `["sh", "-c", script, name, …]` text goes in as an argument after the script (`"$1"`), never into the script itself through `${…}`.
 - Text into Lua only through `Strings.luaString`.
-- A password or a token goes on standard input, never in a command's arguments (other programs see those), an environment variable, a log, IPC or a notification.
+- A password or a token goes on standard input, never in a command's arguments (other programs see those), an environment variable, a log, IPC or a notification. The one exception is `systemd-cryptenroll`'s PIN and new passphrase, set by a root helper for its own child, which takes them no other way without a terminal.
 - No `IpcHandler` function runs anything as root or returns a secret.
 - A helper run as root through pkexec checks its own input: every argument against a fixed set or a strict pattern, paths it is given resolved and confined, nothing passed on to a shell.
-- A polkit rule or policy grants as little as it can, to the user who is at the computer, and never without a password where Fedora asks for one. The one exception is the time zone (decision 14).
+- A polkit rule or policy grants as little as it can, to the user who is at the computer, and never without a password where Fedora asks for one. The exceptions are the time zone (decision 14) and the password at start following the account's, which the TPM checks instead (`docs/security.md`).
 - Data from the network or a file is parsed, never evaluated; HTTPS only.

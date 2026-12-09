@@ -11,6 +11,12 @@ The system part of HyprDora can be returned to an earlier state in one command. 
 
 `hyprdora --help` (or `-h`) lists every command, `hyprdora snapshots` only shows the list, and `hyprdora --version` (or `-v`) shows the installed version. Messages follow the system language: Polish or English, and English for any other language.
 
+## When the disk asks for the recovery key
+
+With one password at start, the TPM opens the disk only while the firmware and Secure Boot are as they were when it was turned on. After a firmware update, a change in the firmware's settings, or several wrong passwords in a row, which lock the TPM for a while, the start asks for the recovery key instead. Type it with or without the dashes; then log in as usual. A notification offers to set one password at start up again, which asks for the recovery key and the password once more, as does Set up again under User in the settings.
+
+Without the recovery key and the TPM the disk cannot be opened by anyone. A new key, which replaces the old one, is made under User in the settings while the TPM still opens the disk.
+
 ## How it works
 
 - **Snapshots.** snapper takes one before and one after every `dnf` transaction, and more can be taken by hand from the settings. The daily cleanup keeps the 10 newest (4 for important ones, such as a kernel update) and the first one, of the freshly installed system. They cover only the system subvolume `root`; `/home` is a separate subvolume and is not included.

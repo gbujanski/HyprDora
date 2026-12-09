@@ -160,7 +160,7 @@ Item {
     ]
     // The translation keys each category's settings are named under, beyond settings.<id> itself.
     readonly property var searchKeys: ({
-            user: ["user."],
+            user: ["user.", "bootUnlock."],
             displays: ["displays."],
             pointer: ["pointer.", "touchpad."],
             keyboard: ["keyboard."],
