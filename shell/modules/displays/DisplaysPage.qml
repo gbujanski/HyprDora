@@ -66,7 +66,10 @@ Column {
 
     spacing: Theme.px(12)
 
-    Component.onCompleted: Displays.refresh()
+    Component.onCompleted: {
+        Displays.refresh();
+        AutoBrightness.probe();
+    }
     Component.onDestruction: if (!Displays.pending)
         Displays.resetDraft()
 
@@ -254,6 +257,48 @@ Column {
                             label: `${s}`
                         }))
                 onSelected: value => Displays.setScale(page.monitor.name, value)
+            }
+        }
+
+        // Saved at once, apart from the layout's Apply: it moves nothing on the screens. Only where the
+        // sensor is, beside the laptop's own screen.
+        Item {
+            width: parent.width
+            height: Theme.px(34)
+            visible: (page.monitor?.enabled ?? false) && Displays.isInternal(page.monitor) && AutoBrightness.available
+
+            Label {
+                anchors {
+                    left: parent.left
+                    leftMargin: Theme.px(8)
+                    verticalCenter: parent.verticalCenter
+                }
+                text: I18n.t("displays.automaticBrightness")
+                color: Theme.muted
+            }
+
+            Switch {
+                anchors {
+                    right: parent.right
+                    rightMargin: Theme.px(6)
+                    verticalCenter: parent.verticalCenter
+                }
+                checked: Settings.automaticBrightness
+                onToggled: AutoBrightness.toggle()
+            }
+        }
+
+        ItemRow {
+            width: parent.width
+            visible: (page.monitor?.enabled ?? false) && Displays.isInternal(page.monitor) && AutoBrightness.available && Settings.automaticBrightness && AutoBrightness.learned
+            interactive: false
+            title: I18n.t("displays.brightnessLearned")
+            subtitle: I18n.t("displays.brightnessLearnedHint")
+
+            trailing: TextButton {
+                anchors.verticalCenter: parent.verticalCenter
+                text: I18n.t("displays.brightnessForget")
+                onClicked: AutoBrightness.reset()
             }
         }
     }

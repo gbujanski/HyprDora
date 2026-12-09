@@ -28,7 +28,7 @@ Scope {
         case "microphone":
             return Icons.microphone(Audio.sourceMuted);
         case "display":
-            return Icons.brightness;
+            return Brightness.stepped === Brightness.display && AutoBrightness.available ? Icons.brightnessAuto : Icons.brightness;
         case "keyboard":
             return Icons.keyboard;
         case "layout":
@@ -180,6 +180,7 @@ Scope {
                         verticalCenter: parent.verticalCenter
                     }
                     text: root.icon
+                    struck: root.kind === "display" && Brightness.stepped === Brightness.display && AutoBrightness.available && !Settings.automaticBrightness
                     font.pixelSize: Theme.iconSizeLarge
                 }
 

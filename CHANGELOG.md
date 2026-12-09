@@ -22,6 +22,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - App permissions in the settings: for each Flatpak application the camera, the location, its notifications and running in the background, and its sound with the microphone, all devices and folders, each of which can be taken away
 - An automatic time zone under Date and time, which follows the computer when it travels and says so in a notification; it needs the location, which has its own switch under App permissions
 - A main screen in the display settings, an external monitor unless another is chosen: notifications and the volume, keyboard and microphone indicators show there, the brightness indicator on the monitor it changes
+- Automatic screen brightness on a laptop with a light sensor, on by default: the screen follows the light around it, and your own change of brightness is remembered for that light. The screen slider's icon shows an A while it does, struck through while it is off, and a click on it turns it on or off; a button in the display settings forgets your changes
 - One password at start, under User in the settings, on an encrypted disk with a TPM 2.0: the account's password opens the disk, logs in and opens the keyring, with a recovery key, shown once, for when the TPM refuses; a new password in the settings follows. It limits the TPM to about 150 wrong passwords a day, a limit nothing on the laptop can reset
 
 ### Changed

@@ -33,6 +33,17 @@ Singleton {
 
     // Backlight power, as a fraction of maximum, used for 0% on the slider and keys.
     readonly property real brightnessMinimum: overrides.brightnessMinimum ?? 0.016
+    // The built-in screen's brightness follows the ambient light sensor, where there is one.
+    readonly property bool automaticBrightness: overrides.automaticBrightness ?? true
+    // The levels the user's own changes taught it, one per point of services/LightCurve.js; null for its own.
+    readonly property var brightnessCurve: overrides.brightnessCurve ?? null
+    // A light within this fraction of the one the level follows, or within 1 lux, changes nothing; a light
+    // beyond it changes the level only once it has lasted brightnessFollowDelay ms, so a passing shadow does not.
+    readonly property real brightnessFollowBand: 0.1
+    readonly property int brightnessFollowDelay: 2000
+    // How long the level takes to move up and down; dimming slower, as a sudden dark screen is more noticeable.
+    readonly property int brightnessRaiseTime: 1000
+    readonly property int brightnessLowerTime: 3000
 
     // Battery warning thresholds as a charge fraction, matching UPower.conf.
     readonly property real batteryLow: 0.20

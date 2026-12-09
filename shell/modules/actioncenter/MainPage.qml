@@ -121,11 +121,18 @@ Column {
     SliderRow {
         width: parent.width
         visible: Brightness.display.available
-        icon: Icons.brightness
+        icon: AutoBrightness.available ? Icons.brightnessAuto : Icons.brightness
+        iconStruck: AutoBrightness.available && !Settings.automaticBrightness
+        iconClickable: AutoBrightness.available
+        iconTooltip: Settings.automaticBrightness ? I18n.t("backlight.automaticOff") : I18n.t("backlight.automaticOn")
+        onIconClicked: AutoBrightness.toggle()
         // With a monitor's slider below, "Screen" alone would not say which.
         title: Brightness.externals.some(d => d.available) ? I18n.t("displays.laptopScreen") : I18n.t("backlight.screen")
         value: Brightness.display.level
-        onMoved: value => Brightness.display.setLevel(value)
+        onMoved: value => {
+            Brightness.display.setLevel(value);
+            AutoBrightness.learn();
+        }
     }
 
     Repeater {

@@ -9,6 +9,7 @@ Item {
 
     property string icon: ""
     property color iconColor: Theme.foreground
+    property bool iconStruck: false
     // Whether the icon is a button; it emits iconClicked.
     property bool iconClickable: false
     property string iconTooltip: ""
@@ -38,6 +39,7 @@ Item {
         active: root.active
         icon: root.icon
         iconColor: root.iconColor
+        iconStruck: root.iconStruck
         tooltip: root.iconTooltip
         onClicked: root.iconClicked()
     }
@@ -47,6 +49,7 @@ Item {
         visible: !root.iconClickable
         text: root.icon
         color: root.iconColor
+        struck: root.iconStruck
     }
 
     Column {

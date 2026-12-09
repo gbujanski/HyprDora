@@ -60,6 +60,15 @@ Singleton {
                 command: ["sh", "-c", "ls /dev/video* >/dev/null 2>&1 || exec sleep infinity; exec inotifywait -m -q -e open -e close --format '%e %f' /dev/video*"],
                 restartWith: "videoDevices"
             },
+            // The ambient light sensor through iio-sensor-proxy, which keeps the sensor on while anyone claims it
+            // and releases a claim when its client goes; monitor-sensor claims it for as long as it runs. Its
+            // output is meant for people, but QML has no D-Bus (decision 10) and a client of our own would
+            // have to release the claim itself. It prints "=== Has ambient light sensor (value: 29.9, unit:
+            // lux)" with the last value, then "Light changed: 30.1 (lux)" on each change; while the service is
+            // missing it waits.
+            light: {
+                command: ["env", "LC_ALL=C", "monitor-sensor", "--light"]
+            },
             // The keyboard's light changed by the laptop's own key, which the firmware handles; without a
             // light that reports it the watch waits idle.
             keyboardLight: {

@@ -130,6 +130,8 @@ Singleton {
     readonly property string bluetooth: glyph(0xF00AF)
     readonly property string bluetoothOff: glyph(0xF00B2)
     readonly property string brightness: glyph(0xF00DF)
+    // The built-in screen's where it can follow the light; struck through while it does not.
+    readonly property string brightnessAuto: glyph(0xF00E1)
     readonly property string keyboard: glyph(0xF030C)
     readonly property string keyboardOff: glyph(0xF0310)
     readonly property string mouse: glyph(0xF037D)
