@@ -5,7 +5,9 @@ Item {
     id: root
 
     property real value: 0
-    property real step: 0.05
+    // Levels above 0 where the slider stops, marked on its track, as for a light with few; 0 moves freely.
+    property int levels: 0
+    property real step: levels > 0 ? 1 / levels : 0.05
     property bool active: true
 
     signal moved(real value)
@@ -15,11 +17,20 @@ Item {
 
     function emitValue(newValue) {
         if (active)
-            moved(Math.max(0, Math.min(1, newValue)));
+            moved(snapped(Math.max(0, Math.min(1, newValue))));
+    }
+
+    /**
+     * Returns the nearest level to a value, or the value itself on a slider without levels.
+     * @param {real} value  0..1
+     * @returns {real}
+     */
+    function snapped(value) {
+        return levels > 0 ? Math.round(value * levels) / levels : value;
     }
 
     function valueAt(x) {
-        return Math.max(0, Math.min(1, (x - knob.width / 2) / (width - knob.width)));
+        return snapped(Math.max(0, Math.min(1, (x - knob.width / 2) / (width - knob.width))));
     }
 
     implicitWidth: Theme.px(200)
@@ -42,6 +53,20 @@ Item {
             width: knob.x + knob.width / 2
             radius: parent.radius
             color: root.active ? Theme.accent : Theme.dim
+        }
+    }
+
+    Repeater {
+        model: root.levels > 0 ? root.levels + 1 : 0
+
+        Rectangle {
+            required property int index
+            anchors.verticalCenter: parent.verticalCenter
+            x: index / root.levels * (root.width - knob.width) + (knob.width - width) / 2
+            width: Theme.px(4)
+            height: Theme.px(4)
+            radius: height / 2
+            color: index / root.levels <= root.shownValue ? Theme.background : Theme.muted
         }
     }
 

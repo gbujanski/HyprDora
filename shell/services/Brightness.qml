@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import qs.base
 import qs.config
 
 Singleton {
@@ -136,6 +137,14 @@ Singleton {
             if (root.detected.length < root.externalNames.split(" ").filter(n => n !== "").length)
                 root.detect();
         }
+    }
+
+    // A laptop's own key for the keyboard's light changes it in the firmware, and the kernel reports that
+    // through brightness_hw_changed alone, which the light's own watch does not see.
+    EventSubscription {
+        stream: "keyboardLight"
+        enabled: root.keyboard.available
+        onEvent: root.keyboard.reread()
     }
 
     IpcHandler {

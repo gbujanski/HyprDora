@@ -17,6 +17,8 @@ Item {
     // Shown on the right of the name; the percentage by default.
     property string valueText: `${Math.round(value * 100)}%`
     property real value: 0
+    // The slider's levels above 0, where it stops; 0 moves freely.
+    property int levels: 0
     property bool active: true
     property alias trailing: trailingSlot.data
     property bool reserveTrailing: true
@@ -87,6 +89,7 @@ Item {
             width: parent.width
             active: root.active
             value: root.value
+            levels: root.levels
             onMoved: value => root.moved(value)
         }
     }

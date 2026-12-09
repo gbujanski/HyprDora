@@ -59,6 +59,11 @@ Singleton {
             camera: {
                 command: ["sh", "-c", "ls /dev/video* >/dev/null 2>&1 || exec sleep infinity; exec inotifywait -m -q -e open -e close --format '%e %f' /dev/video*"],
                 restartWith: "videoDevices"
+            },
+            // The keyboard's light changed by the laptop's own key, which the firmware handles; without a
+            // light that reports it the watch waits idle.
+            keyboardLight: {
+                command: ["sh", "-c", "set -- /sys/class/leds/*kbd_backlight/brightness_hw_changed; [ -e \"$1\" ] || exec sleep infinity; exec inotifywait -m -q -e modify --format '%w' \"$@\""]
             }
         })
 
