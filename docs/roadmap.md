@@ -77,7 +77,6 @@ Before the features, as the author uses this laptop every day. Checked on 2026-1
 - [x] The shell's sizes from one scale, changed live: fonts and fixed sizes derived from the text size in the theme, so a new text size applies without a restart. A `QT_SCALE_FACTOR` the session sets multiplies with it: one is the screen's density, the other a choice of how large to read
 - [x] An automatic time zone by location: the portal backend as the user's Geoclue agent, with one switch for the location that starts off, and the zone from Open-Meteo, which knows the zones' borders ([decision 14](decisions/0014-location-and-time-zone.md))
 - [ ] A FIDO2 security key as a second way to recover the disk with one password at start: a button under the switch adds a key, with its PIN and a touch required, so a laptop stolen with the key on the same ring does not open; at start it is asked for only once the TPM refused, before the recovery key. The key must support `hmac-secret`; tried in the test machine with the author's key passed through over USB, as QEMU emulates no FIDO2
-- [ ] A proxy server for the system: manual or from a configuration address
 - [ ] A notification asking whether to switch to a sound device just connected, closing by itself after 10 seconds: WirePlumber makes a device default only once it has been chosen, so a new USB headset stays silent until picked in the panel
 - [ ] Finding files by name as a launcher mode (an index may need a package: *the author's decision*)
 - [ ] Text from the screen: part of the screen to text in the clipboard, next to screenshots (`tesseract`: *the author's decision*)
@@ -91,6 +90,7 @@ Before the features, as the author uses this laptop every day. Checked on 2026-1
 - [ ] Upgrading to a new Fedora release from the shell, as GNOME Software does, installed at restart with the update screen; after Fedora 45
 - [ ] An install from the ISO on real hardware, after the release identity change and the welcome screen: the Broadcom and FaceTime drivers from the ISO, the welcome screen clicked through
 - [ ] README: screenshots and a short tour of the shell
+- [ ] A proxy server for the system, manual or from a configuration address, once someone uses HyprDora on a network that requires one. Under Hyprland libproxy reads no desktop settings, so programs get it from the session's environment and Flatpaks through the portal; a Squid in a container and a VM with direct traffic blocked can test it
 
 ## Waiting for others
 
