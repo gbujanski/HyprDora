@@ -50,6 +50,28 @@ Requires:       geoclue2
 Requires:       libnotify
 Requires:       glib2
 
+# Firmware for Wi-Fi, sound, graphics and cameras, the default packages of the hardware-support group, which
+# every full Fedora and the ISO install; a minimal Fedora lacks them, and without Wi-Fi nothing more can be
+# fetched. About 340 MB there, none elsewhere; one not needed can be removed.
+Recommends:     alsa-sof-firmware
+Recommends:     amd-gpu-firmware
+Recommends:     atheros-firmware
+Recommends:     brcmfmac-firmware
+Recommends:     cirrus-audio-firmware
+Recommends:     intel-audio-firmware
+Recommends:     intel-gpu-firmware
+Recommends:     intel-vsc-firmware
+Recommends:     iwlegacy-firmware
+Recommends:     iwlwifi-dvm-firmware
+Recommends:     iwlwifi-mvm-firmware
+Recommends:     libertas-firmware
+Recommends:     mt7xxx-firmware
+Recommends:     nvidia-gpu-firmware
+Recommends:     nxpwireless-firmware
+Recommends:     qcom-wwan-firmware
+Recommends:     realtek-firmware
+Recommends:     tiwilink-firmware
+
 # System
 Requires:       pipewire
 Requires:       pipewire-pulseaudio

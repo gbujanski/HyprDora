@@ -43,7 +43,7 @@ sudo dnf install hyprdora-repos
 sudo dnf install hyprdora
 ```
 
-`hyprdora-repos` enables the COPR repositories of Hyprland and the cursor theme, and `dnf` pulls in all dependencies from them. Packages built with `make rpm` install the same way, from their files. A system installed from the ISO gets HyprDora's COPR repository during setup. To start the desktop at boot:
+`hyprdora-repos` enables the COPR repositories of Hyprland and the cursor theme, and `dnf` pulls in all dependencies from them. On a minimal Fedora this brings the firmware for Wi-Fi, sound, graphics and cameras too, about 340 MB, as recommended packages: with `install_weak_deps=False` in `dnf`'s configuration they are left out, and `sudo dnf group install hardware-support` adds them. Packages built with `make rpm` install the same way, from their files. A system installed from the ISO gets HyprDora's COPR repository during setup. To start the desktop at boot:
 
 ```bash
 sudo systemctl enable sddm
