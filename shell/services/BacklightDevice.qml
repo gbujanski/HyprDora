@@ -23,6 +23,9 @@ Scope {
     property int pendingRaw: -1
 
     readonly property bool available: device !== "" && maxRaw > 0
+    // A light with few levels, as a keyboard's often has, moves a whole level at a time: their number above
+    // off, or 0 for one that changes finely.
+    readonly property int levels: exponent === 1 && maxRaw <= 10 ? maxRaw : 0
     readonly property real floorPerceived: Math.pow(minimumFraction, 1 / exponent)
     // A value below the minimum, for example set outside the shell, shows as 0.
     readonly property real level: available ? Math.max(0, Math.min(1, (Math.pow(raw / maxRaw, 1 / exponent) - floorPerceived) / (1 - floorPerceived))) : 0
@@ -65,13 +68,20 @@ Scope {
     }
 
     /**
-     * Changes the level by a delta, aligned to multiples of its size so keys give even values.
+     * Changes the level by a delta, aligned to multiples of its size so keys give even values; on a light with
+     * few levels by whole levels, at least one, so a step never rounds back to where it started.
      * @param {real} delta  signed step size
      */
     function step(delta) {
         if (!available || delta === 0)
             return;
-        setLevel(Levels.stepped(level, delta));
+        const size = levels > 0 ? Math.max(1, Math.round(Math.abs(delta) * levels)) / levels : Math.abs(delta);
+        setLevel(Levels.stepped(level, delta > 0 ? size : -size));
+    }
+
+    /** Reads the level again, after the hardware changed it on its own. */
+    function reread() {
+        valueFile.reload();
     }
 
     /** Writes the latest pending value. Slider drags outrun brightnessctl, so only one write runs at a time and the last value always wins. */
@@ -103,7 +113,20 @@ Scope {
 
     Process {
         id: writer
-        onExited: root.flush()
+        onExited: {
+            settle.restart();
+            root.flush();
+        }
+    }
+
+    // A read started by the write's own change can finish after the write with the value from before it, as
+    // some lights, such as Dell's keyboard, take their new level in the kernel's queue and answer a read
+    // through the firmware in tens of milliseconds. Reads finishing just after a write are dropped, and the
+    // value is read once more when it has settled.
+    Timer {
+        id: settle
+        interval: 250
+        onTriggered: valueFile.reload()
     }
 
     FileView {
@@ -112,7 +135,7 @@ Scope {
         printErrors: false
         onLoaded: {
             const value = parseInt(text());
-            if (!isNaN(value) && !writer.running && root.pendingRaw < 0)
+            if (!isNaN(value) && !writer.running && !settle.running && root.pendingRaw < 0)
                 root.raw = value;
         }
     }

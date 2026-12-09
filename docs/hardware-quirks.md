@@ -40,6 +40,8 @@ Findings from testing on real hardware. Each one explains code that may otherwis
 
 - UPower's aggregate device has no health data. It comes from the physical battery.
 - `udev` does not report keyboard backlight changes, so the brightness file is watched with inotify, through `EventSources`.
+- A laptop's own key for the keyboard backlight, as on the Dell Latitude 7340, changes it in the firmware; the kernel reports that only through `brightness_hw_changed`, which is watched too.
+- A keyboard backlight with few levels (the Dell's has three, `max_brightness` 2) moves a whole level at a time: its slider stops at each, and a key goes one level on. Dell's light takes a new level through the kernel's queue and answers a read through the firmware, so a read just after a write can return the old level; reads finishing within 250 ms of a write are dropped and the level is read again after.
 
 ## Audio
 

@@ -154,6 +154,7 @@ Column {
         iconTooltip: Brightness.keyboard.level > 0 ? I18n.t("backlight.keyboardOff") : I18n.t("backlight.keyboardOn")
         title: I18n.t("backlight.keyboard")
         value: Brightness.keyboard.level
+        levels: Brightness.keyboard.levels
         onIconClicked: Brightness.keyboard.toggle()
         onMoved: value => Brightness.keyboard.setLevel(value)
     }
