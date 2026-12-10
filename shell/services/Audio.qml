@@ -34,6 +34,38 @@ Singleton {
     // what is plugged in. A USB device names its ports as a built-in card does, a USB microphone's
     // "analog-input-mic" too, so only these are named by their port.
     property var builtIn: ({})
+    // Output ports of the built-in sound cards that can be used now: { key, card, device, port, name, monitor,
+    // profile, output }. A card plays through one profile at a time, and a built-in card's analog outputs and a monitor's
+    // HDMI or DisplayPort are in different ones, so a port outside the active profile has the profile that brings
+    // it, keeping the card's input, and output, the part of that profile that names the new output.
+    property var outputPorts: []
+    readonly property var monitorOutputs: outputPorts.filter(p => p.monitor)
+    // The outputs to choose from, by name: a built-in card's ports, whichever profile is active, so that a change of
+    // profile leaves the list as it was, then every other output. { key, name, port } or { key, name, node }.
+    readonly property var outputChoices: choicesOf(outputPorts, sinks)
+    // Input ports of the built-in sound cards, of the active profile, which a change of profile keeps: { key, card,
+    // device, port, name }. Its input is made again with the outputs, so they too stay listed meanwhile.
+    property var inputPorts: []
+    readonly property var inputChoices: choicesOf(inputPorts, sources)
+    // The output and the input as the user chose them: a change of profile takes a moment, in which the old output
+    // goes, WirePlumber falls back to another and the new one comes, so what is shown follows the choice, not those.
+    readonly property string currentOutput: keyOf(sink, outputPorts)
+    readonly property string currentInput: keyOf(source, inputPorts)
+    readonly property string chosenOutput: change ? change.output : currentOutput
+    readonly property string chosenInput: change ? change.input : currentInput
+    // A change of output under way: { output, input, previous, reverting, device, profileOutput, port, sink, queued }.
+    // previous is the output to go back to should it fail, sink the new output's node once pactl lists it.
+    property var change: null
+    // The last change failed, and the output chosen before came back.
+    property bool changeFailed: false
+    // A change came while pactl was being read.
+    property bool portsStale: false
+    // Whether pactl has been read once, so that outputPorts lists what is there.
+    property bool portsRead: false
+    // The sound card of each output and input, by node name.
+    property var sinkCards: ({})
+    // The ports of each output and input, by node name: a card may have several at once.
+    property var nodePorts: ({})
     // Translation keys for ports of built-in sound cards; other devices keep their own names.
     readonly property var portNames: ({
             "analog-output-speaker": "audio.port.speakers",
@@ -54,6 +86,59 @@ Singleton {
     }
 
     /**
+     * A monitor's output by its port, numbered from the second, as a card has one for each display connector.
+     * @param {string} port  hdmi-output-N
+     * @returns {string}
+     */
+    function monitorName(port) {
+        const number = parseInt(port.split("-").pop()) + 1;
+        return number > 1 ? `${I18n.t("audio.port.hdmi")} ${number}` : I18n.t("audio.port.hdmi");
+    }
+
+    /**
+     * The devices to choose from, by name: a built-in card's ports, whichever profile is active, so that a change of
+     * profile leaves the list as it was, then every other device.
+     * @param {list} ports  outputPorts or inputPorts
+     * @param {list} nodes  the outputs or the inputs
+     * @returns {list} { key, name, port } or { key, name, node }
+     */
+    function choicesOf(ports, nodes) {
+        // A node of a card listed by its ports is one of them; one just made, which pactl has not read yet, by its
+        // card's device, which the sound panel tracks while it lists them.
+        const listed = n => n.name in sinkCards ? ports.some(p => p.card === sinkCards[n.name] && p.port === activePorts[n.name]) : n.ready && ports.some(p => p.device === String(n.properties["device.id"] ?? ""));
+        return [...ports.map(p => ({
+                        key: p.key,
+                        name: p.name,
+                        port: p
+                    })), ...nodes.filter(n => !listed(n)).map(n => ({
+                        key: n.name,
+                        name: displayName(n),
+                        node: n
+                    }))].sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    /**
+     * A node's key among the choices: its card's port playing, else its own name.
+     * @param {PwNode} node  an output or an input
+     * @param {list} ports  outputPorts or inputPorts
+     * @returns {string}
+     */
+    function keyOf(node, ports) {
+        if (!node)
+            return "";
+        return ports.find(p => p.card === sinkCards[node.name] && p.port === activePorts[node.name])?.key ?? node.name;
+    }
+
+    /**
+     * The name of a choice.
+     * @param {string} key  a key in outputChoices or inputChoices
+     * @returns {string}
+     */
+    function choiceName(key) {
+        return [...outputChoices, ...inputChoices].find(c => c.key === key)?.name ?? "";
+    }
+
+    /**
      * Returns a readable name for a node.
      * @param {PwNode} node  node to name
      * @returns {string}
@@ -70,14 +155,26 @@ Singleton {
             return I18n.t(builtIn[node.name] ? "audio.port.wiredMic" : "audio.port.internalMic");
         if (portNames[port])
             return I18n.t(portNames[port]);
-        if (port.startsWith("hdmi-output") || port.startsWith("iec958"))
+        if (port.startsWith("hdmi-output"))
+            return outputPorts.find(p => p.card === sinkCards[node.name] && p.port === port)?.name ?? monitorName(port);
+        if (port.startsWith("iec958"))
+            return I18n.t("audio.port.hdmi");
+        // An output just made by a profile change, before its port has been read again: the port as read before.
+        const profile = node.ready ? node.properties["device.profile.name"] ?? "" : "";
+        const before = outputPorts.find(p => p.output !== "" && p.output === profile && p.device === String(node.properties["device.id"] ?? ""));
+        if (before)
+            return before.name;
+        if (profile.startsWith("hdmi"))
             return I18n.t("audio.port.hdmi");
         return node.description || node.nickname || node.name;
     }
 
     /** Reads the active port of every sound device. */
     function refreshPorts() {
-        if (!portReader.running)
+        // A change during a read may come after pactl has listed that part, so the read runs again when it ends.
+        if (portReader.running)
+            portsStale = true;
+        else
             portReader.running = true;
     }
 
@@ -187,11 +284,219 @@ Singleton {
     }
 
     /**
-     * Makes a node the default output.
+     * Makes a node the default output, ending a change under way.
      * @param {PwNode} node  output node
      */
     function selectSink(node) {
+        endChange(false);
+        makeDefault(node, "");
+    }
+
+    /**
+     * Makes a choice the default output: a node, or a card's port, its profile switched first when it is on another.
+     * @param {string} key  a key in outputChoices
+     * @returns {bool} whether there is such a choice
+     */
+    function selectOutput(key) {
+        const choice = outputChoices.find(c => c.key === key);
+        if (!choice)
+            return false;
+        changeFailed = false;
+        // A port chosen while a profile changes waits for it, as what the card offers changes with it.
+        if (choice.node)
+            selectSink(choice.node);
+        else if (profileSetter.running)
+            change = Object.assign({}, change, {
+                output: key,
+                input: change?.input ?? currentInput,
+                previous: change?.previous ?? currentOutput,
+                queued: key,
+                reverting: false
+            });
+        else
+            applyPort(choice.port, change?.previous ?? currentOutput, false);
+        return true;
+    }
+
+    /**
+     * Makes a card's output port the default output.
+     * @param {object} entry  one of outputPorts
+     * @param {string} previous  the output to go back to should a change of profile fail
+     * @param {bool} reverting  whether this is the way back, which is not undone again
+     */
+    function applyPort(entry, previous, reverting) {
+        if (entry.profile === "") {
+            const node = nodeOfPort(sinks, entry);
+            endChange(false);
+            if (node)
+                makeDefault(node, entry.port);
+            return;
+        }
+        change = {
+            output: entry.key,
+            input: change?.input ?? currentInput,
+            previous,
+            reverting,
+            device: entry.device,
+            profileOutput: entry.output,
+            port: entry.port,
+            sink: "",
+            queued: ""
+        };
+        changeGuard.restart();
+        profileSetter.command = ["pactl", "set-card-profile", entry.card, entry.profile];
+        profileSetter.running = true;
+    }
+
+    /**
+     * The node of a card that plays through a port.
+     * @param {list} nodes  the outputs or the inputs
+     * @param {object} entry  one of outputPorts or inputPorts
+     * @returns {PwNode}
+     */
+    function nodeOfPort(nodes, entry) {
+        return nodes.find(n => sinkCards[n.name] === entry.card && (nodePorts[n.name] ?? []).includes(entry.port)) ?? null;
+    }
+
+    /**
+     * Makes an output the default, playing through one of its ports: the speakers rather than headphones in the jack.
+     * @param {PwNode} node  output node
+     * @param {string} port  port name, or "" for the one it has
+     */
+    function makeDefault(node, port) {
+        if (port !== "" && activePorts[node.name] !== port)
+            Quickshell.execDetached(["pactl", "set-sink-port", node.name, port]);
         Pipewire.preferredDefaultAudioSink = node;
+    }
+
+    /** Follows a change of profile: its output made the default once it is there, the change ended once it plays. */
+    function followChange() {
+        if (!change || change.sink === "" || profileSetter.running)
+            return;
+        const node = sinks.find(n => n.name === change.sink);
+        if (!node)
+            return;
+        if (sink !== node)
+            makeDefault(node, change.port);
+        else if (currentOutput === change.output)
+            endChange(false);
+    }
+
+    /**
+     * Ends a change of output.
+     * @param {bool} failed  whether it failed, which brings back the output chosen before
+     */
+    function endChange(failed) {
+        const back = failed && change && !change.reverting ? change.previous : "";
+        change = null;
+        changeGuard.stop();
+        if (!failed)
+            return;
+        console.warn(log, "the output chosen did not come");
+        changeFailed = true;
+        const choice = back !== "" ? outputChoices.find(c => c.key === back) : null;
+        if (choice?.node) {
+            makeDefault(choice.node, "");
+        } else if (choice) {
+            // The profile may have changed or not, so the way back is taken once the ports are read again.
+            change = {
+                output: back,
+                input: currentInput,
+                previous: "",
+                reverting: true,
+                sink: "",
+                queued: back
+            };
+            changeGuard.restart();
+            if (!profileSetter.running)
+                refreshPorts();
+        }
+    }
+
+    /**
+     * Makes a choice the default input: a node, or a card's port on its input.
+     * @param {string} key  a key in inputChoices
+     * @returns {bool} whether there is such a choice
+     */
+    function selectInput(key) {
+        const choice = inputChoices.find(c => c.key === key);
+        const node = choice?.node ?? (choice ? nodeOfPort(sources, choice.port) : null);
+        if (!node)
+            return false;
+        if (choice.port && activePorts[node.name] !== choice.port.port)
+            Quickshell.execDetached(["pactl", "set-source-port", node.name, choice.port.port]);
+        selectSource(node);
+        return true;
+    }
+
+    /**
+     * Reads a card's output ports that can be used now.
+     * @param {object} card  a card from pactl's JSON
+     * @param {list} playing  the active ports of its outputs
+     * @returns {list} entries of outputPorts
+     */
+    function portsOf(card, playing) {
+        const active = card.active_profile ?? "";
+        const input = active.split("+").find(part => part.startsWith("input:")) ?? "";
+        const profiles = card.profiles ?? {};
+        const ports = [];
+        for (const [name, port] of Object.entries(card.ports ?? {})) {
+            // A monitor's port is available once the monitor is connected; S/PDIF says nothing of what is connected.
+            const monitor = name.startsWith("hdmi-output");
+            const current = (port.profiles ?? []).includes(active);
+            // A port playing now is listed whatever it reports, so the output in use never goes missing.
+            if (!name.includes("output") || !playing.includes(name) && (port.availability === "not available" || monitor && port.availability !== "available"))
+                continue;
+            let profile = "";
+            if (!current) {
+                // Another profile is offered for a monitor and for the card's own outputs, the speakers and a jack,
+                // not for S/PDIF, which says nothing of what is connected.
+                if (!monitor && !portNames[name])
+                    continue;
+                // The profile with the card's present input kept, else the one with no input, else the likeliest.
+                const usable = (port.profiles ?? []).filter(p => profiles[p]?.available).sort((a, b) => profiles[b].priority - profiles[a].priority);
+                profile = usable.find(p => input && p.includes(input)) ?? usable.find(p => !p.includes("input:")) ?? usable[0] ?? "";
+                if (profile === "")
+                    continue;
+            }
+            ports.push({
+                key: `${card.name} ${name}`,
+                card: card.name,
+                device: String(card.properties?.["object.id"] ?? ""),
+                port: name,
+                name: monitor ? port.properties?.["device.product.name"] || monitorName(name) : portNames[name] ? I18n.t(portNames[name]) : port.description,
+                monitor,
+                profile,
+                output: (profile.split("+").find(part => part.startsWith("output:")) ?? "").slice("output:".length)
+            });
+        }
+        return ports;
+    }
+
+    /**
+     * Reads a card's input ports of the active profile that can be used now.
+     * @param {object} card  a card from pactl's JSON
+     * @param {list} playing  the active ports of its inputs
+     * @returns {list} entries of inputPorts
+     */
+    function inputsOf(card, playing) {
+        const active = card.active_profile ?? "";
+        const ports = [];
+        for (const [name, port] of Object.entries(card.ports ?? {})) {
+            if (!name.includes("input") || !(port.profiles ?? []).includes(active) || !playing.includes(name) && port.availability === "not available")
+                continue;
+            // A plain microphone port is the jack's on most cards, but some, as on a MacBook, call the built-in one
+            // so; that one has no jack.
+            const jack = port.availability !== "availability unknown";
+            ports.push({
+                key: `${card.name} ${name}`,
+                card: card.name,
+                device: String(card.properties?.["object.id"] ?? ""),
+                port: name,
+                name: name === "analog-input-mic" ? I18n.t(jack ? "audio.port.wiredMic" : "audio.port.internalMic") : portNames[name] ? I18n.t(portNames[name]) : port.description
+            });
+        }
+        return ports;
     }
 
     /**
@@ -248,6 +553,9 @@ Singleton {
                 root.selectSource(node);
             return node !== undefined;
         }
+        function selectOutput(key: string): bool {
+            return root.selectOutput(key);
+        }
         function describe(): string {
             const nodeInfo = n => ({
                         name: n.name,
@@ -260,7 +568,11 @@ Singleton {
                 source: root.source?.name,
                 sinks: root.sinks.map(nodeInfo),
                 sources: root.sources.map(nodeInfo),
-                streams: root.playbackStreams.map(nodeInfo)
+                streams: root.playbackStreams.map(nodeInfo),
+                outputPorts: root.outputPorts,
+                chosenOutput: root.chosenOutput,
+                chosenInput: root.chosenInput,
+                changeFailed: root.changeFailed
             });
         }
     }
@@ -269,20 +581,57 @@ Singleton {
         id: portReader
 
         // The C locale keeps descriptions out of the way: pactl writes translated ones as invalid JSON.
-        command: ["sh", "-c", "LC_ALL=C pactl -f json list sinks; echo; LC_ALL=C pactl -f json list sources"]
+        // A read asked for meanwhile runs once this one has ended, as only then can it start.
+        onRunningChanged: {
+            if (!running && root.portsStale) {
+                root.portsStale = false;
+                running = true;
+            }
+        }
+
+        command: ["sh", "-c", "for list in sinks sources cards; do echo; echo \"$list\"; LC_ALL=C pactl -f json list \"$list\"; done"]
         running: true
 
         stdout: StdioCollector {
             onStreamFinished: {
                 const ports = {};
                 const pci = {};
+                const cards = {};
+                const outputs = [];
+                const inputs = [];
+                const nodePorts = {};
+                // Each list follows a line with its name, so one pactl that prints nothing shifts none.
+                let list = "";
                 for (const line of text.split("\n")) {
                     if (line.trim() === "")
                         continue;
+                    if (/^[a-z]+$/.test(line)) {
+                        list = line;
+                        continue;
+                    }
                     try {
                         for (const device of JSON.parse(line)) {
+                            // A built-in card, whose outputs are on several profiles; a USB or Bluetooth device's
+                            // other profiles are other ways to play the same.
+                            if (device.profiles) {
+                                const playing = Object.keys(cards).filter(node => cards[node] === device.name).map(node => ports[node]);
+                                if (device.properties?.["device.bus"] === "pci") {
+                                    outputs.push(...root.portsOf(device, playing));
+                                    inputs.push(...root.inputsOf(device, playing));
+                                }
+                                continue;
+                            }
+                            const properties = device.properties ?? {};
+                            if (properties["device.name"])
+                                cards[device.name] = properties["device.name"];
+                            // An output's monitor, among the inputs, repeats the output's properties.
+                            if (list === "sinks" && root.change && String(properties["device.id"]) === root.change.device && properties["device.profile.name"] === root.change.profileOutput)
+                                root.change = Object.assign({}, root.change, {
+                                    sink: device.name
+                                });
                             if (device.active_port)
                                 ports[device.name] = device.active_port;
+                            nodePorts[device.name] = (device.ports ?? []).map(p => p.name);
                             if (device.properties?.["device.bus"] === "pci")
                                 pci[device.name] = (device.ports ?? []).some(p => p.name === device.active_port && p.availability !== "availability unknown");
                         }
@@ -292,7 +641,44 @@ Singleton {
                 }
                 root.activePorts = ports;
                 root.builtIn = pci;
+                root.sinkCards = cards;
+                root.nodePorts = nodePorts;
+                root.outputPorts = outputs;
+                root.inputPorts = inputs;
+                root.portsRead = true;
+                // A port chosen while the profile changed, now that the ports are read with the new one.
+                const queued = root.change?.queued ?? "";
+                const entry = outputs.find(p => p.key === queued);
+                if (queued !== "" && !profileSetter.running) {
+                    if (entry)
+                        root.applyPort(entry, root.change.previous, root.change.reverting);
+                    else
+                        root.endChange(true);
+                }
+                root.followChange();
             }
+        }
+    }
+
+    // Outputs appear with the new profile; the one chosen is made the default once Quickshell has it too.
+    onSinksChanged: followChange()
+    onSinkChanged: followChange()
+
+    // A change of profile is followed by its events, but one whose output never comes sends none to end it.
+    Timer {
+        id: changeGuard
+        interval: 5000
+        onTriggered: root.endChange(true)
+    }
+
+    Process {
+        id: profileSetter
+
+        onExited: code => {
+            if (root.change?.queued)
+                root.refreshPorts();
+            else if (code !== 0)
+                root.endChange(true);
         }
     }
 

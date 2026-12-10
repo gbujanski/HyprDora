@@ -12,10 +12,16 @@ Scope {
     id: root
 
     readonly property var nodes: [...Audio.sinks, ...Audio.sources]
-    // Devices by PipeWire id, and a monitor's outputs by node name, there at the last look; null before the first.
+    // Devices by PipeWire id, and monitors' outputs by port, there at the last look; null before the first.
     property var known: null
     property var knownMonitors: []
-    // Devices still to ask about, one question at a time: { device, sink, source } with node names.
+    property var askedMonitors: []
+    // The monitors' ports as last seen, to look again only when they change, not on every read of pactl.
+    readonly property string monitorKeys: Audio.monitorOutputs.map(p => p.key).join(" ")
+    // Monitors' outputs by node name on a card whose ports are not read, as one that has a single profile.
+    property var knownMonitorNodes: []
+    // Devices still to ask about, one question at a time: { device, kind, sink, source } with node names, or for a
+    // monitor { kind, monitor } with its port's key in Audio.outputPorts.
     property var pending: []
     // Questions whose notify-send still runs, by serial number: pending's entries with the notification's id and
     // whether it was closed. A process is given only the number, as an object passed to it would be a copy.
@@ -24,6 +30,10 @@ Scope {
     // The question on screen, 0 for none.
     property int current: 0
 
+    onMonitorKeysChanged: {
+        if (Pipewire.ready)
+            settle.restart();
+    }
     onNodesChanged: {
         if (Pipewire.ready)
             settle.restart();
@@ -44,12 +54,12 @@ Scope {
     }
 
     /**
-     * Whether a node is a monitor's output, HDMI or DisplayPort, which a built-in card adds to its own device.
+     * Whether a node is a monitor's output, HDMI or DisplayPort, as a dock's own sound card may have.
      * @param {PwNode} node  a sink or a source with its properties
      * @returns {bool}
      */
     function isMonitor(node) {
-        return /hdmi|displayport|iec958/.test(`${node.properties["device.profile.name"] ?? ""} ${node.name}`);
+        return /hdmi|displayport/i.test(`${node.properties["device.profile.name"] ?? ""} ${node.name}`);
     }
 
     /**
@@ -88,42 +98,79 @@ Scope {
 
     /** Looks at the devices once their nodes have settled, and asks about each new one not already the default. */
     function look() {
-        // Properties come a moment after a node; the look waits for them, so no device is missed or taken for new.
-        if (nodes.some(n => !n.ready)) {
+        // Properties come a moment after a node, and ports after pactl has been read; the look waits for them, so no
+        // device is missed or taken for new.
+        if (nodes.some(n => !n.ready) || !Audio.portsRead) {
             settle.restart();
             return;
         }
         const present = {};
-        const monitors = [];
-        const add = (key, node) => (present[key] = present[key] ?? []).push(node);
         for (const node of nodes) {
             const device = deviceOf(node);
-            if (!device)
-                continue;
-            add(device, node);
-            if (isMonitor(node)) {
-                monitors.push(node.name);
-                // A monitor on a known device, the built-in card, is asked about on its own.
-                if (known?.includes(device) && !knownMonitors.includes(node.name))
-                    add(`${device}/${node.name}`, node);
-            }
+            if (device)
+                (present[device] = present[device] ?? []).push(node);
         }
+        // A monitor plugged into the built-in card makes its port available, on a profile of its own: it brings no
+        // new device, so it is known by its port.
+        const monitors = Audio.monitorOutputs.map(p => p.key);
         const fresh = known === null ? [] : Object.keys(present).filter(key => !known.includes(key));
-        known = Object.keys(present).filter(key => !key.includes("/"));
+        // A new card's monitor is asked about with the card.
+        // Asked about once a session: a monitor going to sleep may drop and bring back its port.
+        const freshMonitors = known === null ? [] : Audio.monitorOutputs.filter(p => !knownMonitors.includes(p.key) && !askedMonitors.includes(p.key) && !fresh.includes(p.device)).map(p => p.key);
+        askedMonitors = [...askedMonitors, ...freshMonitors];
+        // A card with a single profile adds a monitor's output as a node of the device it already has.
+        const monitorNodes = nodes.filter(n => isMonitor(n) && deviceOf(n) && !Audio.outputPorts.some(p => p.device === deviceOf(n)));
+        const freshMonitorNodes = known === null ? [] : monitorNodes.filter(n => known.includes(deviceOf(n)) && !knownMonitorNodes.includes(n.name));
+        known = Object.keys(present);
         knownMonitors = monitors;
+        knownMonitorNodes = monitorNodes.map(n => n.name);
         for (const key of fresh) {
             const sink = present[key].find(n => n.type === PwNodeType.AudioSink);
             const source = present[key].find(n => n.type === PwNodeType.AudioSource);
             pending = [...pending,
                 {
-                    device: key.split("/")[0],
+                    device: key,
                     kind: kindOf(sink, source),
                     sink: sink?.name ?? "",
                     source: source?.name ?? ""
                 }
             ];
         }
+        pending = [...pending, ...freshMonitorNodes.map(n => ({
+                        device: deviceOf(n),
+                        kind: "monitor",
+                        sink: n.name,
+                        source: ""
+                    }))];
+        pending = [...pending, ...freshMonitors.map(key => ({
+                        kind: "monitor",
+                        monitor: key
+                    }))];
         next();
+    }
+
+    /**
+     * A monitor's output port, while it can be used.
+     * @param {string} key  its key in Audio.outputPorts
+     * @returns {object} or undefined
+     */
+    function monitorOf(key) {
+        return Audio.monitorOutputs.find(p => p.key === key);
+    }
+
+    /**
+     * Whether a question's device is gone or already the default output or input.
+     * @param {object} question  a question
+     * @returns {bool}
+     */
+    function settled(question) {
+        if (question.monitor) {
+            const port = monitorOf(question.monitor);
+            return !port || Audio.currentOutput === port.key;
+        }
+        const sink = nodeOf(question.sink, question.device, PwNodeType.AudioSink);
+        const source = nodeOf(question.source, question.device, PwNodeType.AudioSource);
+        return !sink && !source || (sink ? sink === Audio.sink : source === Audio.source);
     }
 
     /** Asks the next pending question once none is on screen, skipping a device gone or already the default. */
@@ -131,10 +178,8 @@ Scope {
         while (!current && pending.length > 0) {
             const question = pending[0];
             pending = pending.slice(1);
-            const sink = nodeOf(question.sink, question.device, PwNodeType.AudioSink);
-            const source = nodeOf(question.source, question.device, PwNodeType.AudioSource);
-            if ((sink || source) && (sink ? sink !== Audio.sink : source !== Audio.source))
-                ask(question, sink, source);
+            if (!settled(question))
+                ask(question, nodeOf(question.sink, question.device, PwNodeType.AudioSink), nodeOf(question.source, question.device, PwNodeType.AudioSource));
         }
     }
 
@@ -157,18 +202,13 @@ Scope {
         // Shown during Do Not Disturb, as it answers what was just done, but without the notification sound.
         asker.createObject(root, {
             serial: serial,
-            command: ["notify-send", "--print-id", "--transient", "--expire-time=10000", `--hint=boolean:${Notifications.ignoreDndHint}:true`, "--hint=boolean:suppress-sound:true", `--app-name=${I18n.t("settings.sound")}`, ...Notifications.glyphArgs(glyph, ""), ...actions.map(a => `--action=${a}`), I18n.t("audio.newDevice.title"), Audio.displayName(sink ?? source)]
+            command: ["notify-send", "--print-id", "--transient", "--expire-time=10000", `--hint=boolean:${Notifications.ignoreDndHint}:true`, "--hint=boolean:suppress-sound:true", `--app-name=${I18n.t("settings.sound")}`, ...Notifications.glyphArgs(glyph, ""), ...actions.map(a => `--action=${a}`), "--", I18n.t("audio.newDevice.title"), question.monitor ? monitorOf(question.monitor).name : Audio.displayName(sink ?? source)]
         });
     }
 
     /** Closes the question once its device is gone or has been chosen in the panel. */
     function check() {
-        const shown = questions[current];
-        if (!shown)
-            return;
-        const sink = nodeOf(shown.sink, shown.device, PwNodeType.AudioSink);
-        const source = nodeOf(shown.source, shown.device, PwNodeType.AudioSource);
-        if (!sink && !source || (sink ? sink === Audio.sink : source === Audio.source))
+        if (questions[current] && settled(questions[current]))
             close(current);
     }
 
@@ -221,6 +261,12 @@ Scope {
         const question = questions[number];
         if (!question || question.closed)
             return;
+        if (question.monitor) {
+            const port = monitorOf(question.monitor);
+            if (port)
+                Audio.selectOutput(port.key);
+            return;
+        }
         const sink = nodeOf(question.sink, question.device, PwNodeType.AudioSink);
         const source = nodeOf(question.source, question.device, PwNodeType.AudioSource);
         if (sink)
@@ -245,6 +291,9 @@ Scope {
 
     Connections {
         target: Audio
+        function onOutputPortsChanged() {
+            root.check();
+        }
         function onSinkChanged() {
             root.check();
         }
