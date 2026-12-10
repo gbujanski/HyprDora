@@ -7,11 +7,14 @@
 #   COMMAND  install       installs without questions: user tester, password tester, SSH with the test key
 #            run           boots it, SSH forwarded from 127.0.0.1 (copr 2226, iso 2225, enc 2224)
 #            bare          boots it without a network card, SSH over vsock; `mon device_add …` adds one
+#                          with run or bare, `mon device_add usb-host,vendorid=0x…,productid=0x…,id=NAME`
+#                          passes a USB device of the host through and `mon device_del NAME` gives it back
 #            ssh [CMD]     a command in it as tester, or a shell
 #            ipc ARGS      the shell's IPC, as in `ipc panel open sound`
 #            exec CMD      a command started in its Hyprland session
 #            mon CMD       a command to QEMU's monitor, such as `info status` or `savevm before`
-#            keys TEXT     types TEXT and Enter on its serial console, such as the disk passphrase at boot
+#            keys [TEXT]   types TEXT and Enter on its serial console, such as the disk passphrase at boot;
+#                          without TEXT it asks for it unseen, for a secret typed by the author in a terminal
 #            shot NAME     its screen as build/vm/KIND/shots/NAME.png; with GL=1, taken in the session
 #            click X Y     a left click at X Y
 # GL=1 with run or bare gives it a GPU through the host's (virgl). QEMU runs under a hard memory limit,
@@ -109,7 +112,7 @@ qemu() {
         -drive "if=pflash,format=qcow2,readonly=on,file=$firmware"
         -drive "if=pflash,format=qcow2,file=$W/vars.qcow2"
         -drive "file=$W/disk.qcow2,if=virtio,cache=unsafe"
-        -monitor "unix:$W/monitor.sock,server,nowait")
+        -monitor "unix:$W/monitor.sock,server,nowait" -device "qemu-xhci,id=usb")
     if [ "$KIND" = enc ]; then
         need swtpm swtpm-tools
         mkdir -p "$W/tpm"
@@ -167,12 +170,13 @@ exec) guest "$SESSION; hyprctl dispatch 'hl.dsp.exec_cmd(\"$*\")'" ;;
 mon) monitor "$*" ;;
 keys)
     # The serial console: the installer keeps it on the kernel's command line, so the system asks there.
-    python3 -I - "$W/serial.sock" "$1" <<'PY'
-import socket, sys, time
+    python3 -I - "$W/serial.sock" "$@" <<'PY'
+import getpass, socket, sys, time
+text = sys.argv[2] if len(sys.argv) > 2 else getpass.getpass("text for the serial console: ")
 s = socket.socket(socket.AF_UNIX)
 s.connect(sys.argv[1])
 # One character at a time: sent at once, some are lost before the console reads them.
-for c in sys.argv[2] + "\r":
+for c in text + "\r":
     s.sendall(c.encode())
     time.sleep(0.1)
 s.close()
