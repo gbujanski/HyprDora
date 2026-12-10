@@ -41,4 +41,5 @@ Each of these is corrected, or kept as a deliberate exception with a comment tha
 - parsing text a program prints for people where it has a D-Bus interface, JSON output or a file;
 - a copy of code that exists elsewhere, instead of using or moving it;
 - a linter warning turned off instead of fixed;
-- a workaround without a comment saying why.
+- a workaround without a comment saying why;
+- a workaround of another program's fault, which is made only by the author's choice and registered in `docs/workarounds.md` (the `fix` skill).

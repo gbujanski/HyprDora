@@ -5,7 +5,7 @@ description: The procedure for a new HyprDora feature or a larger change, from r
 
 # A new feature
 
-1. **Earlier choices.** Search `docs/decisions/` and `git log --grep=<word>` for what was decided on the subject.
+1. **Earlier choices.** Search `docs/decisions/` and `git log --grep=<word>` for what was decided on the subject, and the roadmap's Waiting for others and `docs/workarounds.md` for what waits on another program.
 2. **How others do it**, only when the feature has a design choice to make (what to show, which tool, what is the default): how other desktops and the tool's upstream project do it. What is learned there shapes the choice; it is not cited in the code, the documentation or the changelog. A plain fix skips this.
 3. **Read the API at its source**, not from memory: Hyprland's stubs (`/usr/share/hypr/stubs/hl.meta.lua`), Quickshell's documentation, the freedesktop specification, the program's `--help` or man page, its D-Bus introspection (`busctl --user introspect …`).
 4. **Prefer a standard** to parsing output meant for people: a D-Bus service, a portal, a freedesktop specification, JSON output, a file in a known format. A watch goes through `EventSources`, a scheduled download through `ScheduledTask`.
