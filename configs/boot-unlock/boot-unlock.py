@@ -305,7 +305,10 @@ def new_recovery_key(device, unlock):
 
 
 def set_crypttab(name, on):
-    """Adds or removes tpm2-device=auto for the disk in crypttab, so the boot asks the TPM first."""
+    """Adds or removes tpm2-device=auto for the disk in crypttab, so the boot asks the TPM first, and
+    tries=0, so it asks again until the disk opens. Out of the default three tries, a TPM that refuses
+    takes one and the password offered again as a passphrase another, which would leave one for the
+    recovery key, a mistake in it ending the start in an emergency shell that a locked root cannot use."""
     lines = []
     for line in read_lines(CRYPTTAB):
         fields = line.split()
@@ -315,10 +318,10 @@ def set_crypttab(name, on):
             options = [
                 o
                 for o in fields[3].split(",")
-                if o not in ("none", "") and not o.startswith("tpm2-device=")
+                if o not in ("none", "") and not o.startswith(("tpm2-device=", "tries="))
             ]
             if on:
-                options.append("tpm2-device=auto")
+                options += ["tpm2-device=auto", "tries=0"]
             fields[3] = ",".join(options) or "none"
             line = " ".join(fields)
         lines.append(line)
