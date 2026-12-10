@@ -45,7 +45,7 @@ Run through the sections related to a change.
 
 **Panels:** the bar icon, shortcut, Esc and a click outside all close a panel; bar icons stay clickable while one is open; only one panel is open at a time.
 
-**Sound:** the speaker opens the sound panel with both sections unfolded; in the action center they start folded; volume, mute, readable device names (speakers, headphones after plugging into the jack, Bluetooth name), the volume of each application. A USB or Bluetooth headset never chosen before: a notification asks whether to switch to it, with the headset's icon and a button for the sound alone and one with the microphone, and closes after 10 seconds or when the headset is chosen in the panel; one chosen once becomes the default by itself with no question.
+**Sound:** the speaker opens the sound panel with both sections unfolded; in the action center they start folded; volume, mute, readable device names (speakers, headphones after plugging into the jack, Bluetooth name), the volume of each application. A USB or Bluetooth headset never chosen before: a notification asks whether to switch to it, with the headset's icon and a button for the sound alone and one with the microphone, and closes after 10 seconds or when the headset is chosen in the panel; one chosen once becomes the default by itself with no question. A monitor with speakers: its name in the output list while the laptop's speakers play, choosing it moves the sound there and the speakers back, with no row of the panel jumping or changing its name meanwhile, and plugging it in asks.
 
 **Wi-Fi:** on/off, connect to saved and new networks, wrong password message, forget, hidden network, metered and trusted settings, a saved network's QR code.
 

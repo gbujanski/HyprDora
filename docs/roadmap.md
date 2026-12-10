@@ -74,7 +74,7 @@ Before the features, as the author uses this laptop every day. Checked on 2026-1
 
 Found by the author on 2026-12-10, before the features that remain, as this is the laptop used every day. The monitor's sound first, by the author's choice; then faults that interrupt work, what looks wrong, and additions.
 
-- [ ] A monitor on USB-C with its own audio output, speakers plugged into it, gives no sound output: what the kernel and PipeWire see of it, tried with the author's monitor
+- [x] A monitor on USB-C with its own audio output, speakers plugged into it, gave no sound output: its DisplayPort audio is on the built-in card's other profile, which the sound panel now offers by the monitor's name
 - [ ] The screen dims and the laptop locks while a video plays in the browser (YouTube in Zen), and would go on to suspend. The idle monitor respects inhibitors, so first: whether Zen asks for one at all, through Wayland's idle inhibitor or the portal's `Inhibit`, and whether `xdg-desktop-portal-hyprland` passes it on
 - [ ] Update and power off, and Update and restart, are offered when only a Flatpak application has an update, which the update at restart does not install and the bar rightly does not show
 - [ ] An application set to start on workspace 2 (Zen) opens on the active workspace instead

@@ -60,6 +60,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - Pairing a Bluetooth device that asks for a code works again after the Bluetooth service restarts, without closing the Bluetooth page
 - A keyboard or touchpad name with a quote in it no longer breaks the input settings Hyprland reads
 - The camera indicator no longer shows while WirePlumber merely offers the camera, as on laptops with an Intel IPU6 camera; it names the application that takes the camera through PipeWire, and the screen indicator names the application that shares the screen
+- A monitor's speakers, over HDMI, DisplayPort or USB-C, are in the sound panel by the monitor's name, and plugging the monitor in asks whether to switch to them; on a laptop's built-in sound card they were missing while its own speakers played. Should a change of output fail, the output from before comes back and the panel says so
 
 ### Security
 
