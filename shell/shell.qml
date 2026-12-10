@@ -129,6 +129,7 @@ ShellRoot {
     DisplaysPanel {}
 
     BatteryWarning {}
+    NewDeviceNotice {}
 
     CaptureOverlay {}
 }

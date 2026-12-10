@@ -49,6 +49,7 @@ Findings from testing on real hardware. Each one explains code that may otherwis
 ## Audio
 
 - Playback streams have `isSink == true`, so nodes are recognized by `PwNodeType`.
+- WirePlumber makes a device the default by itself only once it has been chosen, and remembers each choice, so a device never chosen stays silent when it is connected. The shell asks then whether to switch to it, about a second after it appears: WirePlumber sets the default in a change of its own after the device's nodes appear and says nothing when it has decided. A device with both an output and a microphone gets a button for each choice, and a Bluetooth device changing profiles is not asked about again, as its PipeWire device stays. A monitor's HDMI or DisplayPort output belongs to the built-in card's device, so it is asked about by its own node. A USB device does not say it is a headset; one with both an output and a microphone is taken for one.
 
 ## Notifications
 

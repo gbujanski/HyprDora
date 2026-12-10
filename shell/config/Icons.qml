@@ -124,6 +124,10 @@ Singleton {
     readonly property string chevronDown: glyph(0xF0140)
     readonly property string chevronUp: glyph(0xF0143)
     readonly property string monitor: glyph(0xF0379)
+    readonly property string monitorSpeaker: glyph(0xF0F5F)
+    readonly property string headphones: glyph(0xF02CB)
+    readonly property string headset: glyph(0xF02CE)
+    readonly property string speaker: glyph(0xF04C3)
     readonly property string back: glyph(0xF004D)
     readonly property string check: glyph(0xF012C)
 
@@ -151,9 +155,9 @@ Singleton {
     function bluetoothDevice(icon) {
         const name = icon ?? "";
         if (name.includes("headset") || name.includes("headphone"))
-            return glyph(0xF02CB);
+            return headphones;
         if (name.includes("audio"))
-            return glyph(0xF04C3);
+            return speaker;
         if (name.includes("mouse"))
             return glyph(0xF037D);
         if (name.includes("keyboard"))
