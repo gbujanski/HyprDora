@@ -99,6 +99,7 @@ Singleton {
     }
 
     // Quickshell 0.2.1 keeps a monitor's first timeout until it is turned off and on again.
+    // Workaround: quickshell-idle-timeout
     component Step: IdleMonitor {
         property bool wanted: true
         property bool restarting: false

@@ -91,6 +91,7 @@ Singleton {
         }
         // The last value: 0 also when the service has measured nothing yet, but then a first measurement
         // follows within the wait before the level moves.
+        // Workaround: iio-sensor-proxy-first-zero
         if (has)
             received(Number(has[1]));
         const changed = /Light changed: ([0-9.]+) \(lux\)/.exec(line);

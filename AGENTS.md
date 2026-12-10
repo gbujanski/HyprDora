@@ -9,6 +9,7 @@ Read `docs/development.md` before changing anything; its code conventions apply 
 - No dead code: what a change stops using (translation keys, icons, Theme tokens, settings, functions, files) is removed in the same commit.
 - Watching the local system goes through `EventSources` (`shell/base/`); scheduled downloads through `ScheduledTask` (`shell/services/`). Never a watch, poll or download timer of one's own.
 - A new package the system needs is the author's decision.
+- A fault of another program, library or driver is not worked around: the author hears whose it is and the options, then it goes into `docs/known-issues.md`, or by the author's choice into `docs/workarounds.md` as a marked workaround (`docs/development.md`, Faults of others). A fix that needs fixes for its own side effects means stopping to find the cause. The `fix` skill is the procedure.
 - Commits follow Conventional Commits, the first line at most 72 characters (`tools/check-commits.py`, in CI). They go to `dev`, never to `main`, and only when the author asks.
 
 ## Commands

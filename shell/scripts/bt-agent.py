@@ -6,6 +6,8 @@ code confirmation could not pair without this process. It runs only while the
 Bluetooth page is in use. It registers whenever BlueZ appears on the bus, so
 also again after a restart of BlueZ, which forgets its agents.
 
+Workaround: quickshell-bluetooth-agent
+
 Stdout (JSON lines):
     {"event": "ready"}            registered
     {"event": "unregistered"}     BlueZ stopped or released the agent

@@ -56,7 +56,7 @@ deps-rpm:
 deps-iso:
 	$(DNF) install $(DEPS_ISO)
 
-lint: lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make
+lint: lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make lint-workarounds
 
 # The files changed since the last commit, new ones included, for a quick check while working; make lint
 # before a commit checks them all.
@@ -108,6 +108,12 @@ lint-i18n:
 lint-make:
 	python3 -I tools/check-make-docs.py Makefile docs/development.md AGENTS.md -- \
 		$$(find docs .claude -name '*.md') README.md
+
+# Every workaround of another program's fault named in the code has an entry in docs/workarounds.md, and
+# every entry a workaround.
+lint-workarounds:
+	git ls-files -co --exclude-standard -z shell hypr configs packaging kickstart tools | \
+		python3 -I tools/check-workarounds.py docs/workarounds.md
 
 lint-lua:
 ifneq ($(LUA_FILES),)

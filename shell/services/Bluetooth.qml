@@ -214,6 +214,7 @@ ConnectionService {
     // Device1.Connect is called directly. BluetoothDevice.connect() refuses when Connected is
     // already true, as it is right after pairing, when the link is up but audio profiles are not.
     // This also returns an error code the module does not expose.
+    // Workaround: quickshell-bluetooth-connect
     Process {
         id: connector
 

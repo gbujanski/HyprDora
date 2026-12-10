@@ -34,6 +34,7 @@ hl.on("hyprland.start", function()
     -- In a real session the shell runs as a service that restarts it after a crash.
     if paths.dev then
         -- Same as in the shell service: Qt's touchpad gesture handling crashes the shell.
+        -- Workaround: qt-touchpad-gesture-crash
         hl.exec_cmd(
             "QT_WAYLAND_DISABLED_INTERFACES=zwp_pointer_gestures_v1 "
                 .. paths.root

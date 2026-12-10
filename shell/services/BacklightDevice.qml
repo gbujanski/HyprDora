@@ -123,6 +123,7 @@ Scope {
     // some lights, such as Dell's keyboard, take their new level in the kernel's queue and answer a read
     // through the firmware in tens of milliseconds. Reads finishing just after a write are dropped, and the
     // value is read once more when it has settled.
+    // Workaround: dell-keyboard-light-read
     Timer {
         id: settle
         interval: 250

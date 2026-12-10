@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Connect to a new Wi-Fi network, or turn on the hotspot, through NetworkManager's D-Bus API.
 
+Workaround: quickshell-wifi-password
+
 Quickshell.Networking does not accept a password, and passing one to nmcli as
 an argument would expose it in the process list. The request therefore arrives
 as one line of JSON on stdin:

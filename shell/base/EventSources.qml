@@ -174,6 +174,7 @@ Singleton {
 
         // The stream it depends on is attached after this one is made: making it from the same template while
         // this one is still being made would fail without a word.
+        // Workaround: quickshell-component-nesting
         Component.onCompleted: {
             process.running = true;
             Qt.callLater(() => dependency.stream = stream.dependsOn);

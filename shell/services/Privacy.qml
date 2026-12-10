@@ -21,6 +21,7 @@ Singleton {
     // through the portal. Quickshell does not count an application's video stream as a stream, so it is
     // known by its class. Only links whose picture flows count, and only once the source's properties
     // have arrived, so a camera is not taken for a screen meanwhile.
+    // Workaround: quickshell-video-streams
     readonly property var videoSourceLinks: Pipewire.linkGroups.values.filter(g => g.source?.type === PwNodeType.VideoSource)
     readonly property var videoStreamLinks: videoSourceLinks.filter(g => g.state === PwLinkState.Active && g.source.ready && g.target?.properties?.["media.class"] === "Stream/Input/Video")
 
