@@ -12,7 +12,7 @@ Items marked *the author's decision* need a new package or another choice, laid 
 
 ## In this order
 
-Ordered on 2026-12-03, steps 5 to 7 added on 2026-12-06, step 8 on 2026-12-08. Each step starts when the one before it is committed.
+Ordered on 2026-12-03, steps 5 to 7 added on 2026-12-06, step 8 on 2026-12-08, step 9 on 2026-12-10. Each step starts when the one before it is committed.
 
 ### 1. Memory
 
@@ -70,7 +70,24 @@ Before the features, as the author uses this laptop every day. Checked on 2026-1
 - [x] One password at start: a switch in the user settings that unlocks the disk through the TPM with a PIN equal to the account's password, then logs in by itself, the keyring unlocked by the same PIN. Tried in the test machine on 2026-12-08: systemd-cryptsetup keeps the PIN for 2.5 minutes in root's kernel keyring as `luks2-pin`, which `pam_systemd_loadkey` hands to the keyring at SDDM's autologin; SDDM needs `KeyringMode=shared` to see it. For the account's owner only at first. Turning it on asks for the disk's current passphrase and shows a recovery key once; a FIDO2 security key as a second way to recover comes later, in features. A new password in the settings changes the PIN with it. After a firmware or Secure Boot update the TPM refuses, the recovery key starts the system, and the next login offers to bind the TPM again. Before it is committed: a security review, and a check that SDDM's greeter and the user's session cannot read the PIN while it is kept
 - [x] Automatic screen brightness from the ambient light sensor, on by default where there is one: `iio-sensor-proxy` reads it, the level follows a curve over the light, and the user's own changes teach it ([decision 15](decisions/0015-automatic-brightness.md))
 
-### 9. Features
+### 9. Found in daily use on the Dell
+
+Found by the author on 2026-12-10, before the features that remain, as this is the laptop used every day. The monitor's sound first, by the author's choice; then faults that interrupt work, what looks wrong, and additions.
+
+- [ ] A monitor on USB-C with its own audio output, speakers plugged into it, gives no sound output: what the kernel and PipeWire see of it, tried with the author's monitor
+- [ ] The screen dims and the laptop locks while a video plays in the browser (YouTube in Zen), and would go on to suspend. The idle monitor respects inhibitors, so first: whether Zen asks for one at all, through Wayland's idle inhibitor or the portal's `Inhibit`, and whether `xdg-desktop-portal-hyprland` passes it on
+- [ ] Update and power off, and Update and restart, are offered when only a Flatpak application has an update, which the update at restart does not install and the bar rightly does not show
+- [ ] An application set to start on workspace 2 (Zen) opens on the active workspace instead
+- [ ] ONLYOFFICE opens smaller than its tile, with empty space around it, until maximized
+- [ ] Display settings: a choice shows "None" at first although its highest value is the current one, and choosing that value shows no Save, while choosing another does
+- [ ] The microphone mute key's light stays as it is: the kernel's `audio-micmute` trigger follows the built-in card's capture switch, which muting in PipeWire, or a USB microphone being the default, does not change
+- [ ] A dock or a monitor with a USB hub plays the USB sound once for each device behind it; one sound for devices that arrive together
+- [ ] The display mode key, which on the Dell probably sends `SUPER + P` and so pseudotiles the window today (to confirm with `wev`), cycles through laptop only, external only, mirror and extend with an overlay: the first press shows the current mode and highlights the next, each further press moves on, and the mode chosen applies about 1.5 s after the last press, with the display confirmation as for any monitor change
+- [ ] The login screen with an external monitor: its elements sit left of centre on the laptop's screen and slightly left on the ultrawide, as if laid out for the combined width
+- [ ] The disk password screen at start and the login screen alike: the same font, weight, size and colours, so the start does not jump from one look to another; whether both can feel like one screen
+- [ ] `make iso` downloads Fedora's netinst ISO into `build/iso/source` when it is missing, checked against Fedora's signed checksum, rather than leaving that to be done by hand after a fresh clone
+
+### 10. Features
 
 - [x] Wi-Fi hotspot with a QR code to join: named after the computer with a random password, both changeable, WPA2 with AES; it leaves the Wi-Fi network meanwhile, as the card holds one or the other
 - [x] Flatpak applications' permissions in the settings: for each application the camera, the location, notifications and running in the background, then sound with the microphone, all devices and folders, which its installation grants and which can be taken away. The microphone has no permission of its own that anything enforces, so it goes with sound
@@ -83,7 +100,7 @@ Before the features, as the author uses this laptop every day. Checked on 2026-1
 - [ ] Recording shortcuts in a nested session: there `SUPER` binds are `ALT`, or `CTRL` where `ALT` is taken, and recording does not map them back, so `CTRL + ALT + 8` is saved as `SUPER + CTRL + 8`; a combination with both `CTRL` and `ALT` gets `CTRL` twice in `hypr/lib/binds.lua`
 - [ ] The laptop as the phone's hands-free set (Bluetooth HFP): PipeWire's `hfp_hf` role and telephony service, off by default. Doubtful on the MacBook, where SCO audio on Broadcom chips is troublesome
 
-### 10. Low priority, while HyprDora has one user
+### 11. Low priority, while HyprDora has one user
 
 - [ ] Fedora 45 as a second chroot in the same COPR project, no second branch: `.packit.yaml`, files copied from Fedora in one folder per release, `%if 0%{?fedora}` for differences, CI for both, an upgrade tried in the VM, and the manual upgrade in `installation.md`. Until then a system upgraded to 45 gets no HyprDora updates. Fedora 44's support ends on 2027-06-02, so this is done by April 2027 whatever else waits
 - [ ] Upgrading to a new Fedora release from the shell, as GNOME Software does, installed at restart with the update screen; after Fedora 45
@@ -93,6 +110,7 @@ Before the features, as the author uses this laptop every day. Checked on 2026-1
 
 ## Waiting for others
 
+- [ ] The Dell's infrared camera (Himax HM1092), for face recognition at the lock screen: it has no driver in the kernel, nor in Intel's IPU6 drivers; its flood light is already visible as `HIMX1092_00::ir_flood_led`. Check each new kernel
 - [ ] KDE Connect's remote input waits for the RemoteDesktop portal in `xdg-desktop-portal-hyprland` (1.5.0 lacks it); check each new version
 - [ ] The screen reader (Orca), postponed on 2026-12-03: it waits for Hyprland to offer `org.freedesktop.a11y.KeyboardMonitor`, without which Orca's own keys do not work, and for Quickshell 0.3.2 in Fedora, as earlier versions show a screen reader none of the shell. Then names and roles in the shell's components, keyboard navigation in its panels, and a switch with `SUPER + ALT + S`, as in GNOME
 - [ ] Security keys (FIDO2), postponed on 2026-12-05: a key can stand in for the password at the lock screen, `sudo` and polkit, but not at login, as `pam_u2f` passes on no password and the keyring stays locked without one; with a PIN required it saves little typing and adds no protection. It waits for `pam-u2f` to unlock the keyring (a password kept encrypted by the key's `hmac-secret`, proposed upstream) or for someone who needs it. What was settled meanwhile: keys in `/etc/u2f_mappings` changed only after the administrator's password, a fixed origin `pam://hyprdora` so a new computer name keeps them working, a PIN required, the key tried at the lock screen alongside the password
