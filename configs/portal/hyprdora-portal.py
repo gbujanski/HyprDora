@@ -29,6 +29,10 @@ It is also the user's Geoclue agent, which lets applications have the location o
 allows it, and it follows the location for the automatic time zone (hyprdora_portal.location). The shell
 calls org.hyprdora.Location.Configure when either setting changes.
 
+It is org.freedesktop.ScreenSaver as well, where applications ask for the screen to stay on, as while a video
+plays, and learn whether it is locked (hyprdora_portal.idle). The shell calls org.hyprdora.Lock.SetLocked when
+it locks and unlocks.
+
 QML cannot export a D-Bus object, so this small service does it. It runs as hyprdora-portal.service for the
 session, which brings it back after a crash.
 """
@@ -44,6 +48,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 from gi.repository import Gio, GLib
+from hyprdora_portal import idle
 from hyprdora_portal import location as geoclue
 
 BUS_NAME = "org.freedesktop.impl.portal.desktop.hyprdora"
@@ -101,6 +106,12 @@ INTERFACE = """
     <method name="Configure">
       <arg type="b" name="enabled" direction="in"/>
       <arg type="b" name="follow" direction="in"/>
+      <arg type="s" name="instance" direction="in"/>
+    </method>
+  </interface>
+  <interface name="org.hyprdora.Lock">
+    <method name="SetLocked">
+      <arg type="b" name="locked" direction="in"/>
       <arg type="s" name="instance" direction="in"/>
     </method>
   </interface>
@@ -450,6 +461,14 @@ def main():
         except (ImportError, ValueError) as error:
             print(f"hyprdora-portal: wallpaper: {error}", file=sys.stderr)
 
+    screensaver = None
+    if wallpaper is not None:
+        # Without the wallpaper's surfaces nothing could keep the screen on, so the name is left alone.
+        try:
+            screensaver = idle.ScreenSaver(wallpaper.keep_awake)
+        except GLib.Error as error:
+            print(f"hyprdora-portal: screen saver: {error.message}", file=sys.stderr)
+
     location = geoclue.Location(*geoclue.configured())
 
     def on_call(connection, _sender, _path, _interface, method, parameters, invocation):
@@ -471,6 +490,12 @@ def main():
             enabled, follow, instance = parameters.unpack()
             if instance == os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
                 location.configure(enabled, follow)
+            invocation.return_value(None)
+        elif method == "SetLocked":
+            # As for Show: a nested shell's lock is not the session's.
+            locked, instance = parameters.unpack()
+            if screensaver is not None and instance == os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+                screensaver.set_locked(locked)
             invocation.return_value(None)
         elif method == "SetWallpaperURI":
             _handle, _app_id, _window, uri, options = parameters.unpack()
