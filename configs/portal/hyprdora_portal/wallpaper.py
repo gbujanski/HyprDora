@@ -11,6 +11,8 @@ sign-in they are read from there, and GdkPixbuf is not even loaded; it is import
 decoded. Another image, size or scale is decoded once and kept; a monitor's pixels from before are removed
 when it draws others, and those of monitors no longer plugged in when the wallpaper changes.
 
+While an application keeps the computer awake (hyprdora_portal.idle), each surface holds an idle inhibitor.
+
 The bindings for the layer protocol, hyprdora_portal.protocol.wlr_layer_shell_unstable_v1, are written by
 pywayland's scanner when the package is built (tools/portal-protocols.sh).
 """
@@ -28,6 +30,7 @@ gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import GLib
 from pywayland.client import Display
 from pywayland.protocol.fractional_scale_v1 import WpFractionalScaleManagerV1
+from pywayland.protocol.idle_inhibit_unstable_v1 import ZwpIdleInhibitManagerV1
 from pywayland.protocol.viewporter import WpViewporter
 from pywayland.protocol.wayland import WlCompositor, WlOutput, WlShm
 
@@ -181,6 +184,7 @@ class Monitor:
         self.pending = {}
         self.surface = wallpaper.compositor.create_surface()
         self.viewport = wallpaper.viewporter.get_viewport(self.surface)
+        self.inhibitor = None
         self.fractional = None
         if wallpaper.fractional is not None:
             self.fractional = wallpaper.fractional.get_fractional_scale(self.surface)
@@ -192,6 +196,15 @@ class Monitor:
         self.layer.dispatcher["configure"] = self.on_configure
         self.layer.dispatcher["closed"] = lambda _layer: self.wallpaper.forget(self)
         self.surface.commit()
+        self.keep_awake(wallpaper.awake)
+
+    def keep_awake(self, awake):
+        """Holds an idle inhibitor on the surface, or lets go of it."""
+        if awake and self.inhibitor is None:
+            self.inhibitor = self.wallpaper.idle_inhibit.create_inhibitor(self.surface)
+        elif not awake and self.inhibitor is not None:
+            self.inhibitor.destroy()
+            self.inhibitor = None
 
     def on_configure(self, layer, serial, width, height):
         layer.ack_configure(serial)
@@ -251,6 +264,7 @@ class Monitor:
             buffer.destroy()
             buffer_map.close()
         self.pending.clear()
+        self.keep_awake(False)
         self.layer.destroy()
         if self.fractional is not None:
             self.fractional.destroy()
@@ -276,7 +290,9 @@ class Wallpaper:
         self.on_lost = on_lost
         self.monitors = {}
         self.outputs = {}
-        self.compositor = self.shm = self.layer_shell = self.viewporter = self.fractional = None
+        # Whether an application keeps the computer awake.
+        self.awake = False
+        self.compositor = self.shm = self.layer_shell = self.viewporter = self.idle_inhibit = self.fractional = None
         self.started = False
         self.display = Display()
         self.display.connect()
@@ -285,8 +301,8 @@ class Wallpaper:
         self.registry.dispatcher["global"] = self.on_global
         self.registry.dispatcher["global_remove"] = self.on_global_remove
         self.display.roundtrip()
-        if None in (self.compositor, self.shm, self.layer_shell, self.viewporter):
-            raise ValueError("the compositor lacks wl_shm, wlr-layer-shell or wp_viewporter")
+        if None in (self.compositor, self.shm, self.layer_shell, self.viewporter, self.idle_inhibit):
+            raise ValueError("the compositor lacks wl_shm, wlr-layer-shell, wp_viewporter or idle-inhibit")
         for name, output in self.outputs.items():
             self.monitors[name] = Monitor(self, output)
         self.started = True
@@ -302,6 +318,8 @@ class Wallpaper:
             self.layer_shell = registry.bind(name, ZwlrLayerShellV1, min(version, 4))
         elif interface == "wp_viewporter":
             self.viewporter = registry.bind(name, WpViewporter, 1)
+        elif interface == "zwp_idle_inhibit_manager_v1":
+            self.idle_inhibit = registry.bind(name, ZwpIdleInhibitManagerV1, 1)
         elif interface == "wp_fractional_scale_manager_v1":
             self.fractional = registry.bind(name, WpFractionalScaleManagerV1, 1)
         elif interface == "wl_output":
@@ -346,6 +364,17 @@ class Wallpaper:
         print(f"hyprdora-portal: wallpaper: Hyprland: {reason}", file=sys.stderr)
         self.on_lost(failed)
         return GLib.SOURCE_REMOVE
+
+    def keep_awake(self, awake):
+        """Keeps the computer from going idle, on every monitor, or lets it again.
+
+        Args:
+            awake: whether an application asks for it.
+        """
+        self.awake = awake
+        for monitor in self.monitors.values():
+            monitor.keep_awake(awake)
+        self.display.flush()
 
     def show(self, path):
         """Shows another image on every monitor.
