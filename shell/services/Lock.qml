@@ -14,6 +14,8 @@ Singleton {
 
     // Whether the lock screen is requested; the lock surfaces follow it.
     property bool active: false
+    // Applications learn of it from the portal backend, as org.freedesktop.ScreenSaver.
+    onActiveChanged: Quickshell.execDetached(["busctl", "--user", "call", "org.freedesktop.impl.portal.desktop.hyprdora", "/org/freedesktop/portal/desktop", "org.hyprdora.Lock", "SetLocked", "bs", String(active), Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ?? ""])
     // True while PAM checks a password.
     readonly property bool checking: pam.active
     // Bumped after a wrong password, so the lock screen can flash.
