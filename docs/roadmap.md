@@ -77,7 +77,7 @@ Found by the author on 2026-12-10, before the features that remain, as this is t
 - [x] A monitor on USB-C with its own audio output, speakers plugged into it, gave no sound output: its DisplayPort audio is on the built-in card's other profile, which the sound panel now offers by the monitor's name
 - [x] The screen dimmed and the laptop locked while a video played in the browser: Zen asks for the screen to stay on, but `hypridle` took the request and kept it to itself, while the shell does the dimming. The portal backend now takes such requests and passes them to Hyprland, which the shell follows
 - [x] NetworkManager restarting while the screen is locked ended the session, unsaved work with it: the shell restarts to read it again, and the shell stopping while locked logs out. The restart now waits for the unlock, and for the end of the update screen, which holds the session lock too
-- [ ] One password at start: when the TPM refuses the PIN at the end of turning it on, the changes made so far (crypttab, autologin, PAM, the TPM's slot) are not undone
+- [x] One password at start: when the TPM refused the password right after being bound to it, the changes made so far (crypttab, PAM, the TPM's slot) stayed, and the settings asked for a recovery key that did not exist yet. They are now undone, and the settings say it could not be changed
 - [ ] A new password for a hotspot whose saved profile is open is dropped without a word, and the hotspot starts open
 - [ ] Recently used files with `&` or an apostrophe in their path are missing from the launcher, as the XML entities in the list are not decoded
 - [ ] A hotspot profile deleted outside the shell after the shell made it: the hotspot does not turn on again until the shell restarts (to confirm)
