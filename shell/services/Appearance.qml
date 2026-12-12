@@ -122,16 +122,9 @@ Singleton {
         }
         function onIconThemeChanged() {
             root.apply();
-            if (Settings.iconTheme !== Quickshell.env("QS_ICON_THEME") && !Quickshell.env("HYPRDORA_SHELL"))
-                restartDelay.restart();
+            if (Settings.iconTheme !== Quickshell.env("QS_ICON_THEME"))
+                ShellRestart.request("Icon theme changed");
         }
-    }
-
-    // The settings file is written first.
-    Timer {
-        id: restartDelay
-        interval: 500
-        onTriggered: Quickshell.execDetached(["systemctl", "--user", "restart", "hyprdora-shell.service"])
     }
 
     // A theme changed in settings.json while the shell was off still reaches the applications.
