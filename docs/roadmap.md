@@ -72,7 +72,7 @@ Before the features, as the author uses this laptop every day. Checked on 2026-1
 
 ### 9. Found in daily use on the Dell
 
-Found by the author on 2026-12-10, before the features that remain, as this is the laptop used every day. The monitor's sound first, by the author's choice; then faults that interrupt work, what looks wrong, and additions. The five from the network's restart to the hotspot's deleted profile were found by a code review on 2026-12-11; those still open are not reproduced yet, nor are the five after them, from the recovery key to the time zone, found by another on 2026-12-12.
+Found by the author on 2026-12-10, before the features that remain, as this is the laptop used every day. The monitor's sound first, by the author's choice; then faults that interrupt work, what looks wrong, and additions. The five from the network's restart to the hotspot's deleted profile were found by a code review on 2026-12-11; those still open are not reproduced yet, nor are the ten after them, from the recovery key to the copied secret, found by two more on 2026-12-12.
 
 - [x] A monitor on USB-C with its own audio output, speakers plugged into it, gave no sound output: its DisplayPort audio is on the built-in card's other profile, which the sound panel now offers by the monitor's name
 - [x] The screen dimmed and the laptop locked while a video played in the browser: Zen asks for the screen to stay on, but `hypridle` took the request and kept it to itself, while the shell does the dimming. The portal backend now takes such requests and passes them to Hyprland, which the shell follows
@@ -86,6 +86,11 @@ Found by the author on 2026-12-10, before the features that remain, as this is t
 - [ ] One password at start: turning it off can report that nothing changed although the disk's password already has, when a later step such as building the start images fails
 - [ ] One password at start: an account password changed while it is being turned on does not reach the TPM
 - [ ] The automatic time zone does not try again after a failed request for the zone, and stays wrong until the next move or restart of the shell
+- [ ] One password at start: after a password change the TPM did not take, the button to set it up again disappears once its form or the settings are closed, until the next start
+- [ ] One password at start: removing the package while it is on leaves the autologin, the PAM lines and crypttab changed, with no tool left to undo them
+- [ ] An external monitor dimmed for idleness that disconnects while asleep can stay at 10% brightness after the user comes back
+- [ ] The time zone can still change just after the automatic time zone is turned off, when a request for the zone is under way
+- [ ] The MD5 sum of a copied secret is in a process's arguments for a moment 30 seconds later, where other accounts on the computer can read it and guess a short password from it
 - [ ] Update and power off, and Update and restart, are offered when only a Flatpak application has an update, which the update at restart does not install and the bar rightly does not show
 - [ ] An application set to start on workspace 2 (Zen) opens on the active workspace instead
 - [ ] ONLYOFFICE opens smaller than its tile, with empty space around it, until maximized
