@@ -92,6 +92,7 @@ Found by the author on 2026-12-10, before the features that remain, as this is t
 - [ ] The time zone can still change just after the automatic time zone is turned off, when a request for the zone is under way
 - [ ] The MD5 sum of a copied secret is in a process's arguments for a moment 30 seconds later, where other accounts on the computer can read it and guess a short password from it
 - [x] One password at start: turning it on wiped a recovery key the user already had before the last steps were done, so when one of those failed, as with a full `/boot`, neither that key nor the new one opened the disk. The earlier key now stays until all else is done
+- [ ] One password at start: `hyprdora rollback` to a snapshot from before it was turned on brings back the old `/etc/crypttab` but not the disk's passphrase, so once the start images are built again the start may take only the recovery key; the same the other way round, after turning it off (found by reading the code on 2026-12-13, to confirm)
 - [ ] Setting the current wallpaper again after its file changed leaves the old picture on the screen
 - [ ] A turned-off default shortcut whose keys go to another shortcut brings a warning of a duplicate keybinding each time Hyprland loads its config
 - [ ] A saved hotspot profile made outside the shell that is open or has WEP starts unprotected, without a warning, when the hotspot is turned on
