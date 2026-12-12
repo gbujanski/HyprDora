@@ -220,6 +220,7 @@
   "bootUnlock.diskPassword": "Obecne hasło dysku",
   "bootUnlock.failed": "Nie udało się tego zmienić.",
   "bootUnlock.keepKey": "Otwiera dysk, gdy TPM odmówi, np. po aktualizacji firmware'u. Trzymaj go z dala od tego komputera: bez niego i bez TPM danych nie da się odzyskać.",
+  "bootUnlock.leftover": "Zmieniono, ale wcześniejszego hasła lub klucza dysku nie udało się usunąć i nadal go otwiera.",
   "bootUnlock.newDiskPassword": "Nowe hasło dysku",
   "bootUnlock.newRecoveryKey": "Nowy klucz odzyskiwania",
   "bootUnlock.noTpm": "Ten komputer nie ma TPM 2.0, więc dysk pyta przy starcie o własne hasło.",
