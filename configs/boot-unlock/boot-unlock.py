@@ -465,6 +465,7 @@ def enable(user, request, name, device):
     set_pam(False, check=True)
     set_greeter(False, check=True)
     protect_tpm()
+    key = None
     rebuilt = False
     try:
         set_crypttab(name, True)
@@ -484,11 +485,15 @@ def enable(user, request, name, device):
             ],
             stdin=key,
         )
-    except (Failure, OSError):
-        # Undone only while the passphrase still opens the disk: a wipe that removed it and failed after
-        # leaves the TPM and the new key as the only ways in, so it counts as done.
-        if opens(device, disk):
-            undo_enable(name, device, disk, rebuilt)
+    except (Failure, Wrong, OSError) as error:
+        # Once the wipe has begun, undone only while the passphrase still opens the disk: a wipe that removed
+        # it and failed after leaves the TPM and the new key as the only ways in, so it counts as done.
+        if not rebuilt or opens(device, disk):
+            undo_enable(name, device, disk, key is not None, rebuilt)
+            # The password was checked before; only the TPM, just bound to it, can have refused it here, and
+            # "pin" would have the settings ask for the recovery key.
+            if isinstance(error, Wrong):
+                raise Failure("the TPM refused the password it was bound to") from error
             raise
     # Shown once the passphrase is gone, so a failure never leaves the switch on with the passphrase kept;
     # should the shell miss it, a new one is a click away.
@@ -496,9 +501,10 @@ def enable(user, request, name, device):
     note_start("tpm")
 
 
-def undo_enable(name, device, disk, rebuilt):
+def undo_enable(name, device, disk, new_key, rebuilt):
     """Puts back what enable changed before it failed, as far as it can; the start images too, when they
-    were already rebuilt with the TPM."""
+    were already rebuilt with the TPM. A recovery key goes only when enable made it: until then, one there
+    is the user's own."""
     for step in (
         lambda: set_autologin(None),
         lambda: set_pam(False),
@@ -507,7 +513,7 @@ def undo_enable(name, device, disk, rebuilt):
         lambda: run(
             [
                 "systemd-cryptenroll",
-                "--wipe-slot=tpm2,recovery",
+                "--wipe-slot=tpm2,recovery" if new_key else "--wipe-slot=tpm2",
                 "--unlock-key-file=/dev/stdin",
                 device,
             ],
