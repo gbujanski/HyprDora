@@ -16,6 +16,8 @@ Singleton {
     property bool active: false
     // Applications learn of it from the portal backend, as org.freedesktop.ScreenSaver.
     onActiveChanged: Quickshell.execDetached(["busctl", "--user", "call", "org.freedesktop.impl.portal.desktop.hyprdora", "/org/freedesktop/portal/desktop", "org.hyprdora.Lock", "SetLocked", "bs", String(active), Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ?? ""])
+    // Whether the shell stopping now would end the session: from the lock until its marker is gone.
+    readonly property bool stopEndsSession: active || markerRemoval.running
     // True while PAM checks a password.
     readonly property bool checking: pam.active
     // Bumped after a wrong password, so the lock screen can flash.
@@ -75,7 +77,7 @@ Singleton {
             if (result === PamResult.Success) {
                 root.message = "";
                 root.active = false;
-                Quickshell.execDetached(["rm", "-f", root.marker]);
+                markerRemoval.running = true;
             } else {
                 root.message = root.pamLines.join("\n");
                 root.failures++;
@@ -89,6 +91,11 @@ Singleton {
             root.pamLines = [];
             root.failures++;
         }
+    }
+
+    Process {
+        id: markerRemoval
+        command: ["rm", "-f", root.marker]
     }
 
     FileView {
