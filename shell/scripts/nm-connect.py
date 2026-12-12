@@ -51,6 +51,7 @@ DEVICE_REASON_WRONG_PASSWORD = {7, 8}  # NO_SECRETS, SUPPLICANT_DISCONNECT
 TIMEOUT_SECONDS = 45
 WIFI_CAPABILITY_AP = 0x40
 HOTSPOT_ID = "Hotspot"
+PASSPHRASE_KEY_MGMT = {"wpa-psk", "sae"}
 SSID_MAX_BYTES = 32
 # No l, o, 0 or 1, which are easy to mistake for one another when typed from a screen. Ten of 32 characters
 # make 50 bits, beyond guessing from a captured handshake.
@@ -81,6 +82,17 @@ def valid_passphrase(password):
     return 8 <= len(password) <= 63 and all(" " <= char <= "~" for char in password)
 
 
+def hotspot_security(password):
+    """WPA2 with AES only: every phone joins it, and no older cipher is offered."""
+    return {
+        "key-mgmt": GLib.Variant("s", "wpa-psk"),
+        "proto": GLib.Variant("as", ["rsn"]),
+        "pairwise": GLib.Variant("as", ["ccmp"]),
+        "group": GLib.Variant("as", ["ccmp"]),
+        "psk": GLib.Variant("s", password),
+    }
+
+
 def hotspot_settings(ssid, password, uuid=None):
     """The settings of a WPA2 hotspot that shares this computer's connection, never started on its own."""
     connection = {
@@ -96,14 +108,7 @@ def hotspot_settings(ssid, password, uuid=None):
             "ssid": GLib.Variant("ay", ssid.encode()),
             "mode": GLib.Variant("s", "ap"),
         },
-        # WPA2 with AES only: every phone joins it, and no older cipher is offered.
-        "802-11-wireless-security": {
-            "key-mgmt": GLib.Variant("s", "wpa-psk"),
-            "proto": GLib.Variant("as", ["rsn"]),
-            "pairwise": GLib.Variant("as", ["ccmp"]),
-            "group": GLib.Variant("as", ["ccmp"]),
-            "psk": GLib.Variant("s", password),
-        },
+        "802-11-wireless-security": hotspot_security(password),
         "ipv4": {"method": GLib.Variant("s", "shared")},
         "ipv6": {"method": GLib.Variant("s", "ignore")},
     }
@@ -245,8 +250,13 @@ class Connector:
             if ssid:
                 settings["802-11-wireless"]["ssid"] = GLib.Variant("ay", fitted_ssid(ssid).encode())
             if password:
-                security["psk"] = GLib.Variant("s", password)
-                security["psk-flags"] = GLib.Variant("u", 0)
+                key_mgmt = security.get("key-mgmt")
+                if key_mgmt and key_mgmt.get_string() in PASSPHRASE_KEY_MGMT:
+                    security["psk"] = GLib.Variant("s", password)
+                    security["psk-flags"] = GLib.Variant("u", 0)
+                else:
+                    # An open profile, or one with WEP, has no use for a passphrase until it gets WPA2.
+                    settings["802-11-wireless-security"] = hotspot_security(password)
             self.call(path, NM + ".Settings.Connection", "Update", GLib.Variant("(a{sa{sv}})", (settings,)), None)
         self.active_path = self.call(
             NM_PATH, NM, "ActivateConnection", GLib.Variant("(ooo)", (path, device, "/")), "(o)",
