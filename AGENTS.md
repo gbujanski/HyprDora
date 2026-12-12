@@ -15,7 +15,7 @@ Read `docs/development.md` before changing anything; its code conventions apply 
 ## Commands
 
 - `make deps`: installs the tools the other targets need, with `sudo`; a target names it when a tool is missing.
-- `make lint`: `qmllint`, `qmlformat`, `shellcheck`, `ruff`, `stylua`, quoting, sizes and the translations, about 17 s. It passes before every commit; CI runs the same. `make lint-changed` checks only the changed files, for while working.
+- `make lint`: `qmllint`, `qmlformat`, `shellcheck`, `ruff`, `stylua`, quoting, sizes and the translations, about 17 s. It prints only what is wrong, then `lint: ok`. It passes before every commit; CI runs the same. `make lint-changed` checks only the changed files, for while working.
 - `Hyprland --verify-config --config hypr/init.lua`: errors in the Lua config.
 - `tools/nested-test.sh NAME BODY`: runs a test file against the repository's shell in a nested Hyprland, out of the author's sight; its header lists the variables, `docs/testing.md` shows an example. Settle what a change does there before handing it over.
 - `tools/vm.sh KIND COMMAND`: a whole system in QEMU, installed from COPR, the ISO or onto an encrypted disk with a TPM; `docs/testing.md` says when. It runs under a 3 GB memory limit.
