@@ -56,7 +56,9 @@ deps-rpm:
 deps-iso:
 	$(DNF) install $(DEPS_ISO)
 
+# The linters print only what is wrong, not the files they were given.
 lint: lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make lint-workarounds
+	@echo "lint: ok"
 
 # The files changed since the last commit, new ones included, for a quick check while working; make lint
 # before a commit checks them all.
@@ -69,7 +71,7 @@ lint-changed:
 lint-qml:
 ifneq ($(QML_FILES),)
 	$(call need,$(QT_BIN)/qmllint)
-	$(QT_BIN)/qmllint $(QML_FILES)
+	@$(QT_BIN)/qmllint $(QML_FILES)
 	@for file in $(QML_FILES); do \
 		$(QT_BIN)/qmlformat "$$file" | diff -u "$$file" - || exit 1; \
 	done
@@ -79,46 +81,46 @@ endif
 # through Strings.luaString.
 lint-quoting:
 ifneq ($(QML_FILES),)
-	python3 -I tools/check-quoting.py $(QML_FILES)
+	@python3 -I tools/check-quoting.py $(QML_FILES)
 endif
 
 lint-shell:
 ifneq ($(SHELL_FILES),)
 	$(call need,shellcheck)
-	shellcheck $(SHELL_FILES)
+	@shellcheck $(SHELL_FILES)
 endif
 
 lint-python:
 ifneq ($(PYTHON_FILES),)
 	$(call need,ruff)
-	ruff check $(PYTHON_FILES)
+	@ruff check --quiet $(PYTHON_FILES)
 endif
 
 # A size written as a bare number rather than through the text size.
 lint-sizes:
 ifneq ($(QML_FILES),)
-	python3 -I tools/check-sizes.py $(QML_FILES)
+	@python3 -I tools/check-sizes.py $(QML_FILES)
 endif
 
 # Every language has the same keys as English, in alphabetical order.
 lint-i18n:
-	python3 -I tools/check-i18n.py shell/i18n/*.json
+	@python3 -I tools/check-i18n.py shell/i18n/*.json
 
 # Every target in make help is documented, and every make target the documentation names exists.
 lint-make:
-	python3 -I tools/check-make-docs.py Makefile docs/development.md AGENTS.md -- \
+	@python3 -I tools/check-make-docs.py Makefile docs/development.md AGENTS.md -- \
 		$$(find docs .claude -name '*.md') README.md
 
 # Every workaround of another program's fault named in the code has an entry in docs/workarounds.md, and
 # every entry a workaround.
 lint-workarounds:
-	git ls-files -co --exclude-standard -z shell hypr configs packaging kickstart tools | \
+	@git ls-files -co --exclude-standard -z shell hypr configs packaging kickstart tools | \
 		python3 -I tools/check-workarounds.py docs/workarounds.md
 
 lint-lua:
 ifneq ($(LUA_FILES),)
 	$(call need,stylua)
-	stylua --check $(LUA_FILES)
+	@stylua --check $(LUA_FILES)
 endif
 
 # A nested Hyprland leaves the session's systemd alone: by itself Hyprland imports its environment at start
