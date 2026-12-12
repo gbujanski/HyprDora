@@ -72,7 +72,7 @@ Before the features, as the author uses this laptop every day. Checked on 2026-1
 
 ### 9. Found in daily use on the Dell
 
-Found by the author on 2026-12-10, before the features that remain, as this is the laptop used every day. The monitor's sound first, by the author's choice; then faults that interrupt work, what looks wrong, and additions. The five from the network's restart to the hotspot's deleted profile were found by a code review on 2026-12-11; those still open are not reproduced yet.
+Found by the author on 2026-12-10, before the features that remain, as this is the laptop used every day. The monitor's sound first, by the author's choice; then faults that interrupt work, what looks wrong, and additions. The five from the network's restart to the hotspot's deleted profile were found by a code review on 2026-12-11; those still open are not reproduced yet, nor are the five after them, from the recovery key to the time zone, found by another on 2026-12-12.
 
 - [x] A monitor on USB-C with its own audio output, speakers plugged into it, gave no sound output: its DisplayPort audio is on the built-in card's other profile, which the sound panel now offers by the monitor's name
 - [x] The screen dimmed and the laptop locked while a video played in the browser: Zen asks for the screen to stay on, but `hypridle` took the request and kept it to itself, while the shell does the dimming. The portal backend now takes such requests and passes them to Hyprland, which the shell follows
@@ -81,6 +81,11 @@ Found by the author on 2026-12-10, before the features that remain, as this is t
 - [ ] A new password for a hotspot whose saved profile is open is dropped without a word, and the hotspot starts open
 - [ ] Recently used files with `&` or an apostrophe in their path are missing from the launcher, as the XML entities in the list are not decoded
 - [ ] A hotspot profile deleted outside the shell after the shell made it: the hotspot does not turn on again until the shell restarts (to confirm)
+- [ ] One password at start: the recovery key on screen is lost when the shell restarts by itself before it is saved, as after NetworkManager's restart
+- [ ] A secret note's draft can be lost when the keyring's unlock prompt is cancelled while saving: a failed read is taken for a draft without text
+- [ ] One password at start: turning it off can report that nothing changed although the disk's password already has, when a later step such as building the start images fails
+- [ ] One password at start: an account password changed while it is being turned on does not reach the TPM
+- [ ] The automatic time zone does not try again after a failed request for the zone, and stays wrong until the next move or restart of the shell
 - [ ] Update and power off, and Update and restart, are offered when only a Flatpak application has an update, which the update at restart does not install and the bar rightly does not show
 - [ ] An application set to start on workspace 2 (Zen) opens on the active workspace instead
 - [ ] ONLYOFFICE opens smaller than its tile, with empty space around it, until maximized
