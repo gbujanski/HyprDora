@@ -72,11 +72,11 @@ Before the features, as the author uses this laptop every day. Checked on 2026-1
 
 ### 9. Found in daily use on the Dell
 
-Found by the author on 2026-12-10, before the features that remain, as this is the laptop used every day. The monitor's sound first, by the author's choice; then faults that interrupt work, what looks wrong, and additions. The five from the network's restart to the hotspot's deleted profile were found by a code review on 2026-12-11 and are not reproduced yet.
+Found by the author on 2026-12-10, before the features that remain, as this is the laptop used every day. The monitor's sound first, by the author's choice; then faults that interrupt work, what looks wrong, and additions. The five from the network's restart to the hotspot's deleted profile were found by a code review on 2026-12-11; those still open are not reproduced yet.
 
 - [x] A monitor on USB-C with its own audio output, speakers plugged into it, gave no sound output: its DisplayPort audio is on the built-in card's other profile, which the sound panel now offers by the monitor's name
 - [x] The screen dimmed and the laptop locked while a video played in the browser: Zen asks for the screen to stay on, but `hypridle` took the request and kept it to itself, while the shell does the dimming. The portal backend now takes such requests and passes them to Hyprland, which the shell follows
-- [ ] NetworkManager restarting while the screen is locked ends the session, unsaved work with it: the shell restarts to read it again, and the shell stopping while locked logs out. The restart should wait for the unlock
+- [x] NetworkManager restarting while the screen is locked ended the session, unsaved work with it: the shell restarts to read it again, and the shell stopping while locked logs out. The restart now waits for the unlock, and for the end of the update screen, which holds the session lock too
 - [ ] One password at start: when the TPM refuses the PIN at the end of turning it on, the changes made so far (crypttab, autologin, PAM, the TPM's slot) are not undone
 - [ ] A new password for a hotspot whose saved profile is open is dropped without a word, and the hotspot starts open
 - [ ] Recently used files with `&` or an apostrophe in their path are missing from the launcher, as the XML entities in the list are not decoded

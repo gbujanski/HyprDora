@@ -56,7 +56,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - The low-battery warning comes once below each level rather than again every minute or two, and plugging in closes every warning on screen
 - A long note or event description follows the cursor while typing, and shows a scroll bar
 - A text field takes a click anywhere in its frame, not only on its line of text
-- The shell starts again when NetworkManager comes back after a restart
+- The shell starts again when NetworkManager comes back after a restart, once the screen is unlocked if it was locked
 - Pairing a Bluetooth device that asks for a code works again after the Bluetooth service restarts, without closing the Bluetooth page
 - A keyboard or touchpad name with a quote in it no longer breaks the input settings Hyprland reads
 - The camera indicator no longer shows while WirePlumber merely offers the camera, as on laptops with an Intel IPU6 camera; it names the application that takes the camera through PipeWire, and the screen indicator names the application that shares the screen
