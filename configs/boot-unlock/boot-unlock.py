@@ -9,9 +9,12 @@ Usage: boot-unlock COMMAND, run as root through pkexec by the shell's account se
     change-password  {"current": ..., "new": ...}, after passwd has changed it
 or, run by PAM when SDDM logs in by itself:
     login
+or, run by the package's removal:
+    release
 
 The request is one line of JSON on stdin, so no password is in the arguments. The answer is JSON lines on
-stdout: {"recoveryKey": ...} as soon as one exists, then {"result": "done"}, or {"result": "wrong",
+stdout: {"recoveryKey": ...}, a key that counts only once {"result": "done"} follows; {"leftover": true}
+before that "done" when an earlier passphrase or key could not be removed and still opens the disk; or {"result": "wrong",
 "field": "disk" | "password" | "recoveryKey"}, or {"result": "failed", "message": ...}.
 
 The TPM keeps the disk's key sealed to PCR 7, the Secure Boot state, and gives it out only with a PIN, which
@@ -20,11 +23,17 @@ systemd-cryptsetup keeps the PIN in root's kernel keyring as luks2-pin, pam_syst
 SDDM's autologin, pam_unix checks it is the account's password, and pam_gnome_keyring opens the keyring with
 it. The disk's other passphrases are removed; a recovery key, shown once, opens it when the TPM refuses.
 
+Every command adds the new ways into the disk beside the old ones, tries them, and removes the old ones last,
+once nothing else can fail. Until then whatever opened the disk still does, so a failure is undone by
+removing what was added, and a power cut at any moment leaves a disk that opens. Only a TPM binding cannot
+wait beside its successor: systemd-cryptenroll replaces one to the same PCRs itself, the new one first.
+
 A PIN reaches systemd-cryptenroll only through its PIN and NEWPIN variables, which it has no other way to
 take without a terminal; a root process's environment is readable by root alone. Each PIN is checked first
 with cryptsetup, which gives up after one wrong try, where systemd-cryptenroll would ask again and wait.
 """
 
+import contextlib
 import ctypes
 import errno
 import json
@@ -49,6 +58,14 @@ SESSION = "hyprdora.desktop"
 PIN_KEY = "luks2-pin"
 PASSPHRASE_KEY = "cryptsetup"  # noqa: S105
 KEY_SPEC_USER_KEYRING = -4
+# The files turning it on and off changes.
+FILES = (CRYPTTAB, PAM, GREETER_PAM, AUTOLOGIN, SDDM_DROPIN)
+# The kinds of key slots: the types of systemd-cryptenroll's tokens, and a passphrase, which has no token.
+TPM_SLOT = "systemd-tpm2"
+RECOVERY_SLOT = "systemd-recovery"
+PASSWORD_SLOT = "password"  # noqa: S105
+# Whether rebuild_initramfs has begun, so a failure after it has the images to write again.
+images_changed = False
 
 PAM_BEGIN = (
     "# hyprdora boot-unlock: the password typed at start, checked as the account's"
@@ -156,6 +173,22 @@ def write_file(path, lines, mode=0o644):
     os.replace(temporary, path)
 
 
+def read_file(path):
+    """Returns a file's lines and mode, for restore_file, or None if it is missing."""
+    try:
+        return read_lines(path), os.stat(path).st_mode & 0o7777
+    except FileNotFoundError:
+        return None
+
+
+def restore_file(path, was):
+    """Puts a file back as read_file found it."""
+    if was is None:
+        remove_file(path)
+    else:
+        write_file(path, *was)
+
+
 def remove_file(path):
     """Removes a file if it is there."""
     try:
@@ -164,13 +197,114 @@ def remove_file(path):
         pass
 
 
-def opens(device, passphrase):
-    """Whether a passphrase or recovery key still opens the disk."""
+def key_slots(device):
+    """Reads the disk's key slots. A slot's number is given again once the slot is gone, so two readings are
+    compared by their items, which hold the slot's random salt too.
+
+    Returns:
+        dict: for each slot's number, (kind, token, salt): the type of its token, such as TPM_SLOT, and the
+        token's number, or PASSWORD_SLOT and None for a passphrase, which has none.
+    """
+    header = json.loads(run(["cryptsetup", "luksDump", "--dump-json-metadata", device]))
+    tokens = {
+        slot: (about["type"], token)
+        for token, about in header["tokens"].items()
+        for slot in about["keyslots"]
+    }
+    return {
+        slot: (
+            *tokens.get(slot, (PASSWORD_SLOT, None)),
+            about.get("kdf", {}).get("salt"),
+        )
+        for slot, about in header["keyslots"].items()
+    }
+
+
+def wipe_slots(device, slots):
+    """Removes key slots, given as key_slots's items; systemd-cryptenroll never removes the last one."""
+    if slots:
+        numbers = ",".join(number for number, _ in slots)
+        run(["systemd-cryptenroll", f"--wipe-slot={numbers}", device])
+
+
+@contextlib.contextmanager
+def replacing(device, kinds):
+    """Replaces the disk's slots of some kinds with those the block adds, and removes them as the last step.
+    A failure, in the block or before the first of them is removed, is undone by put_back. Once one is
+    removed, or may be, there is no way back, so the change counts as done: the rest are tried once more,
+    and the answer says when one is left, as it still opens the disk.
+
+    Args:
+        device: the encrypted partition.
+        kinds: the kinds of slots, as key_slots names them, that the new ones replace.
+
+    Raises:
+        Failure: the block's, or the removal's, with what could not be put back.
+    """
+    global images_changed
+    images_changed = False
+    before = key_slots(device)
+    files = {path: read_file(path) for path in FILES}
+    old = set()
     try:
-        check_passphrase(device, passphrase, "disk")
-    except Wrong:
-        return False
-    return True
+        yield
+        old = {
+            slot
+            for slot in before.items() & key_slots(device).items()
+            if slot[1][0] in kinds
+        }
+        wipe_slots(device, old)
+    except (Failure, Wrong, OSError) as error:
+        # Empty until the removal begins.
+        if old and slots_left(device, old) != old:
+            with contextlib.suppress(Failure):
+                wipe_slots(device, slots_left(device, old))
+            if slots_left(device, old) != set():
+                answer(leftover=True)
+            return
+        left = put_back(device, before, files)
+        # A secret the block found wrong is one it has just set, not one the user typed.
+        reason = (
+            "a new key does not open the disk" if isinstance(error, Wrong) else error
+        )
+        raise Failure("; not undone: ".join([str(reason), *left])) from error
+
+
+def slots_left(device, slots):
+    """Returns which of these key slots are still there, or None when the disk does not say."""
+    try:
+        return slots & key_slots(device).items()
+    except Failure:
+        return None
+
+
+def put_back(device, before, files):
+    """Undoes what a failed change did, each step whether or not another fails: the files as they were, the
+    slots it added removed, and the start images written again if it began to. With a slot from before gone,
+    the added ones stay, as one of them has taken its place.
+
+    Args:
+        device: the encrypted partition.
+        before: key_slots before the change.
+        files: read_file of each of FILES before the change.
+
+    Returns:
+        list: the reasons of the steps that failed.
+    """
+    changed = [path for path, was in files.items() if read_file(path) != was]
+    steps = [lambda path=path: restore_file(path, files[path]) for path in changed]
+    if changed:
+        steps.append(lambda: run(["systemctl", "daemon-reload"]))
+    steps.append(lambda: wipe_added(device, before))
+    if images_changed:
+        steps.append(rebuild_initramfs)
+    left = []
+    for step in steps:
+        try:
+            step()
+        except (Failure, OSError) as error:
+            left.append(str(error))
+    return left
 
 
 def check_passphrase(device, passphrase, field):
@@ -197,13 +331,19 @@ def check_passphrase(device, passphrase, field):
         raise Wrong(field) from error
 
 
-def check_pin(device, pin):
+def check_pin(device, pin, token=None):
     """Checks that the TPM gives the disk's key for this PIN, with one try, which its lockout counts.
+
+    Args:
+        device: the encrypted partition.
+        pin: the PIN.
+        token: the number of the binding to try, or None for any.
 
     Raises:
         Wrong: "pin", when it does not: the TPM refuses since the firmware or Secure Boot changed, or the
         password changed without it.
     """
+    which = ["--token-type", TPM_SLOT] if token is None else ["--token-id", token]
     try:
         run(
             [
@@ -211,8 +351,7 @@ def check_pin(device, pin):
                 "open",
                 "--test-passphrase",
                 "--token-only",
-                "--token-type",
-                "systemd-tpm2",
+                *which,
                 "--tries",
                 "1",
                 device,
@@ -249,23 +388,44 @@ def check_password(user, password):
         raise Wrong("password")
 
 
+def wipe_added(device, before):
+    """Removes the slots added since key_slots gave before, unless one from then is gone."""
+    now = key_slots(device)
+    if before.items() <= now.items():
+        wipe_slots(device, now.items() - before.items())
+
+
 def enroll_tpm(device, unlock, pin):
-    """Binds the disk's key to the TPM with a PIN, replacing an earlier binding.
+    """Binds the disk's key to the TPM with a PIN and tries it. An earlier binding to the same PCRs goes with
+    it, as systemd-cryptenroll replaces that itself; one to others stays.
 
     Args:
         device: the encrypted partition.
         unlock: ("key", passphrase or recovery key) or ("pin", the current PIN).
         pin: the new PIN.
     """
+    before = key_slots(device)
     command = [
         "systemd-cryptenroll",
         "--tpm2-device=auto",
         "--tpm2-with-pin=yes",
         "--tpm2-pcrs=7",
-        "--wipe-slot=tpm2",
     ]
     cryptenroll(command, device, unlock, {"NEWPIN": pin})
-    check_pin(device, pin)
+    for _, (kind, token, _) in key_slots(device).items() - before.items():
+        if kind == TPM_SLOT:
+            check_pin(device, pin, token)
+            return
+    raise Failure("systemd-cryptenroll added no TPM slot")
+
+
+def rebind_tpm(device, unlock, pin):
+    """Binds the TPM with a new PIN in place of every earlier binding; arguments as for enroll_tpm. There is
+    nothing to undo: a failure leaves the earlier binding or the new one, and the recovery key."""
+    before = key_slots(device)
+    enroll_tpm(device, unlock, pin)
+    still = before.items() & key_slots(device).items()
+    wipe_slots(device, [slot for slot in still if slot[1][0] == TPM_SLOT])
 
 
 def cryptenroll(command, device, unlock, env):
@@ -287,7 +447,7 @@ def cryptenroll(command, device, unlock, env):
 
 
 def new_recovery_key(device, unlock):
-    """Makes a recovery key in place of the old one.
+    """Makes a recovery key, beside an earlier one, and tries it.
 
     Args:
         device: the encrypted partition.
@@ -296,12 +456,14 @@ def new_recovery_key(device, unlock):
     Returns:
         str: the new key.
     """
-    command = ["systemd-cryptenroll", "--recovery-key", "--wipe-slot=recovery"]
+    command = ["systemd-cryptenroll", "--recovery-key"]
     output = cryptenroll(command, device, unlock, {})
     match = RECOVERY_KEY.search(output)
     if not match:
         raise Failure("no recovery key in systemd-cryptenroll's output")
-    return match.group(0)
+    key = match.group(0)
+    check_passphrase(device, key, "recoveryKey")
+    return key
 
 
 def set_crypttab(name, on):
@@ -318,7 +480,8 @@ def set_crypttab(name, on):
             options = [
                 o
                 for o in fields[3].split(",")
-                if o not in ("none", "") and not o.startswith(("tpm2-device=", "tries="))
+                if o not in ("none", "")
+                and not o.startswith(("tpm2-device=", "tries="))
             ]
             if on:
                 options += ["tpm2-device=auto", "tries=0"]
@@ -338,7 +501,8 @@ def set_pam(on, check=False):
     Raises:
         Failure: when the file has no single pam_permit line to replace, as after a change by hand.
     """
-    lines = read_lines(PAM)
+    was = read_lines(PAM)
+    lines = list(was)
     if PAM_BEGIN in lines and PAM_END in lines:
         start, end = lines.index(PAM_BEGIN), lines.index(PAM_END)
         lines[start : end + 1] = [PAM_PERMIT]
@@ -349,7 +513,8 @@ def set_pam(on, check=False):
         return
     if on:
         lines[permits[0] : permits[0] + 1] = PAM_LINES
-    write_file(PAM, lines)
+    if lines != was:
+        write_file(PAM, lines)
 
 
 def set_greeter(on, check=False):
@@ -364,7 +529,8 @@ def set_greeter(on, check=False):
     Raises:
         Failure: when the file has no session module, as after a change by hand.
     """
-    lines = read_lines(GREETER_PAM)
+    was = read_lines(GREETER_PAM)
+    lines = list(was)
     if GREETER_BEGIN in lines and PAM_END in lines:
         start, end = lines.index(GREETER_BEGIN), lines.index(PAM_END)
         del lines[start : end + 1]
@@ -375,7 +541,8 @@ def set_greeter(on, check=False):
         return
     if on:
         lines[sessions[0] : sessions[0]] = GREETER_LINES
-    write_file(GREETER_PAM, lines)
+    if lines != was:
+        write_file(GREETER_PAM, lines)
 
 
 def set_autologin(user):
@@ -416,6 +583,8 @@ def owner():
 def rebuild_initramfs():
     """Writes every kernel's initramfs again, as it carries crypttab: an older kernel would ask for a
     passphrase that is gone."""
+    global images_changed
+    images_changed = True
     run(["dracut", "--force", "--regenerate-all"])
 
 
@@ -454,9 +623,8 @@ def protect_tpm():
 
 
 def enable(user, request, name, device):
-    """Turns it on: the TPM with the password, a recovery key, the autologin, and the installer's
-    passphrase removed last, once all else is in place; a step that fails undoes the rest, so the disk
-    opens as before."""
+    """Turns it on: the TPM with the password, a recovery key and the autologin, in place of the installer's
+    passphrase and any recovery key or TPM binding there was."""
     if owner() not in ("", user):
         raise Failure("it is on for another account")
     disk, password = request["disk"], request["password"]
@@ -465,66 +633,18 @@ def enable(user, request, name, device):
     set_pam(False, check=True)
     set_greeter(False, check=True)
     protect_tpm()
-    key = None
-    rebuilt = False
-    try:
-        set_crypttab(name, True)
-        set_greeter(True)
-        set_pam(True)
+    with replacing(device, (PASSWORD_SLOT, RECOVERY_SLOT, TPM_SLOT)):
         enroll_tpm(device, ("key", disk), password)
         key = new_recovery_key(device, ("key", disk))
-        set_autologin(user)
+        set_crypttab(name, True)
         rebuild_initramfs()
-        rebuilt = True
-        run(
-            [
-                "systemd-cryptenroll",
-                "--wipe-slot=password",
-                "--unlock-key-file=/dev/stdin",
-                device,
-            ],
-            stdin=key,
-        )
-    except (Failure, Wrong, OSError) as error:
-        # Once the wipe has begun, undone only while the passphrase still opens the disk: a wipe that removed
-        # it and failed after leaves the TPM and the new key as the only ways in, so it counts as done.
-        if not rebuilt or opens(device, disk):
-            undo_enable(name, device, disk, key is not None, rebuilt)
-            # The password was checked before; only the TPM, just bound to it, can have refused it here, and
-            # "pin" would have the settings ask for the recovery key.
-            if isinstance(error, Wrong):
-                raise Failure("the TPM refused the password it was bound to") from error
-            raise
-    # Shown once the passphrase is gone, so a failure never leaves the switch on with the passphrase kept;
-    # should the shell miss it, a new one is a click away.
-    answer(recoveryKey=key)
+        set_greeter(True)
+        set_pam(True)
+        # Last of the files, as it says that it is on.
+        set_autologin(user)
+        # Before the old ways in go: with the shell gone, nobody would see the key, and it is undone.
+        answer(recoveryKey=key)
     note_start("tpm")
-
-
-def undo_enable(name, device, disk, new_key, rebuilt):
-    """Puts back what enable changed before it failed, as far as it can; the start images too, when they
-    were already rebuilt with the TPM. A recovery key goes only when enable made it: until then, one there
-    is the user's own."""
-    for step in (
-        lambda: set_autologin(None),
-        lambda: set_pam(False),
-        lambda: set_greeter(False),
-        lambda: set_crypttab(name, False),
-        lambda: run(
-            [
-                "systemd-cryptenroll",
-                "--wipe-slot=tpm2,recovery" if new_key else "--wipe-slot=tpm2",
-                "--unlock-key-file=/dev/stdin",
-                device,
-            ],
-            stdin=disk,
-        ),
-        lambda: rebuilt and rebuild_initramfs(),
-    ):
-        try:
-            step()
-        except (Failure, OSError):
-            pass
 
 
 def disable(user, request, name, device):
@@ -539,13 +659,24 @@ def disable(user, request, name, device):
     else:
         check_pin(device, password)
         unlock = ("pin", password)
-    command = ["systemd-cryptenroll", "--password", "--wipe-slot=tpm2,recovery"]
-    cryptenroll(command, device, unlock, {"NEWPASSWORD": disk})
-    set_autologin(None)
-    set_pam(False)
-    set_greeter(False)
-    set_crypttab(name, False)
-    rebuild_initramfs()
+    with replacing(device, (RECOVERY_SLOT, TPM_SLOT)):
+        command = ["systemd-cryptenroll", "--password"]
+        cryptenroll(command, device, unlock, {"NEWPASSWORD": disk})
+        check_passphrase(device, disk, "disk")
+        set_crypttab(name, False)
+        rebuild_initramfs()
+        release()
+
+
+def release():
+    """Takes the autologin and its PAM lines out, which also run this program: on turning it off, and when
+    the package is removed. The disk is then left as it is, since without its passphrase nothing else could
+    open it: systemd alone still asks the TPM, with the password of that moment, or the recovery key."""
+    try:
+        set_autologin(None)
+    finally:
+        set_pam(False)
+        set_greeter(False)
 
 
 def recovery_key(user, request, name, device):
@@ -553,16 +684,18 @@ def recovery_key(user, request, name, device):
     password = request["password"]
     check_password(user, password)
     check_pin(device, password)
-    answer(recoveryKey=new_recovery_key(device, ("pin", password)))
+    with replacing(device, (RECOVERY_SLOT,)):
+        answer(recoveryKey=new_recovery_key(device, ("pin", password)))
 
 
 def recovery_key_from(request):
-    """Returns the recovery key as typed, without spaces and in lower case.
+    """Returns the recovery key as typed, in lower case, whatever dashes and spaces it was typed with.
 
     Raises:
         Wrong: for its field, when it is not shaped as one.
     """
-    key = re.sub(r"\s+", "", request["recoveryKey"]).lower()
+    letters = re.sub(r"[\s-]+", "", request["recoveryKey"]).lower()
+    key = "-".join(letters[i : i + 8] for i in range(0, len(letters), 8))
     if not RECOVERY_KEY.fullmatch(key):
         raise Wrong("recoveryKey")
     return key
@@ -574,16 +707,22 @@ def rebind(user, request, name, device):
     key = recovery_key_from(request)
     check_passphrase(device, key, "recoveryKey")
     check_password(user, password)
-    enroll_tpm(device, ("key", key), password)
+    rebind_tpm(device, ("key", key), password)
     note_start("tpm")
 
 
 def change_password(user, request, name, device):
-    """Gives the TPM the account's new password; the old one, which the TPM must take, is the proof."""
+    """Gives the TPM the account's new password; the old one, which the TPM must take, is the proof. A
+    failure leaves the old one at start, which is noted as such a start is, so that a shell started later
+    offers to set it up again."""
     current, new = request["current"], request["new"]
-    check_pin(device, current)
-    check_password(user, new)
-    enroll_tpm(device, ("pin", current), new)
+    try:
+        check_pin(device, current)
+        check_password(user, new)
+        rebind_tpm(device, ("pin", current), new)
+    except (Failure, Wrong, OSError):
+        note_start("mismatch")
+        raise
     note_start("tpm")
 
 
@@ -684,7 +823,7 @@ def note_start(state):
 
 def main():
     """Reads the request, runs the command and answers; returns the exit code."""
-    if len(sys.argv) != 2 or (sys.argv[1] not in COMMANDS and sys.argv[1] != "login"):
+    if len(sys.argv) != 2 or sys.argv[1] not in (*COMMANDS, "login", "release"):
         print(__doc__.strip().splitlines()[2], file=sys.stderr)
         return 2
     if os.geteuid() != 0:
@@ -692,6 +831,10 @@ def main():
         return 2
     if sys.argv[1] == "login":
         return login()
+    if sys.argv[1] == "release":
+        if owner():
+            release()
+        return 0
     if "PKEXEC_UID" not in os.environ:
         print("boot-unlock: run it through pkexec", file=sys.stderr)
         return 2

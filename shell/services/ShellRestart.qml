@@ -5,14 +5,15 @@ import Quickshell
 
 // Restarts the shell's service for what Quickshell reads only at start. The restart waits while the shell
 // holds the session lock: stopping then would log out from the lock screen, and leave Hyprland's fallback
-// screen in place of the update screen.
+// screen in place of the update screen. It waits too while one password at start is being changed, and while
+// its recovery key is shown and not yet saved, as only the shell still has it.
 Singleton {
     id: root
 
     property bool pending: false
 
     /**
-     * Restarts the shell, once the screen is unlocked. A development shell leaves the installed one alone
+     * Restarts the shell, once nothing needs it any more. A development shell leaves the installed one alone
      * and only says so.
      * @param {string} reason  what changed, for the log
      */
@@ -28,7 +29,7 @@ Singleton {
     // Time for a changed settings file to be written.
     Timer {
         interval: 500
-        running: root.pending && !Lock.stopEndsSession && !Updates.updating
+        running: root.pending && !Lock.stopEndsSession && !Updates.updating && BootUnlock.busy === "" && BootUnlock.recoveryKey === ""
         onTriggered: {
             root.pending = false;
             Quickshell.execDetached(["systemctl", "--user", "restart", "hyprdora-shell.service"]);

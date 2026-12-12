@@ -15,8 +15,6 @@ Column {
     property bool copied: false
     // Turning off with the recovery key, once the TPM refused the password; until the form closes.
     property bool keyNeeded: false
-    // The TPM refused the password: binding again is the way back.
-    readonly property bool refused: BootUnlock.startState === "none" || BootUnlock.startState === "mismatch" || BootUnlock.wrongField === "pin"
     readonly property bool needsKey: form === "rebind" || (form === "disable" && keyNeeded)
     readonly property bool matching: form !== "disable" || newDisk.text === repeatDisk.text
     readonly property bool ready: BootUnlock.busy === "" && password.text !== "" && matching && (form !== "enable" || disk.text !== "") && (form !== "disable" || newDisk.text !== "") && (!needsKey || recoveryKey.text !== "")
@@ -74,7 +72,7 @@ Column {
         case "recoveryKey":
             return I18n.t("bootUnlock.wrongRecoveryKey");
         case "pin":
-            return I18n.t(BootUnlock.lastCommand === "change-password" ? "bootUnlock.notChanged" : "bootUnlock.refused");
+            return I18n.t("bootUnlock.refused");
         }
         return BootUnlock.error;
     }
@@ -151,7 +149,7 @@ Column {
         spacing: Theme.px(8)
 
         TextButton {
-            visible: root.refused
+            visible: BootUnlock.refused
             text: I18n.t("bootUnlock.bindAgain")
             primary: true
             onClicked: root.open("rebind")
@@ -288,11 +286,11 @@ Column {
             font.pixelSize: Theme.fontSizeTitle
         }
 
-        // Two groups a line, to read and write down; not selectable, so it leaves only through the sensitive
+        // Two groups a line, to read and write down, with every dash, as the start takes all of them or none; not selectable, so it leaves only through the sensitive
         // copy.
         Label {
             width: root.width
-            text: BootUnlock.recoveryKey.split("-").reduce((lines, group, i) => lines + (i === 0 ? "" : i % 2 === 0 ? "\n" : "-") + group, "")
+            text: BootUnlock.recoveryKey.split("-").reduce((lines, group, i) => lines + (i === 0 ? "" : i % 2 === 0 ? "-\n" : "-") + group, "")
             font.family: "monospace"
             font.pixelSize: Theme.fontSizeLarge
         }

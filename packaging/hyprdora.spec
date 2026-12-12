@@ -416,6 +416,8 @@ if [ "$1" -eq 0 ]; then
     systemctl disable hyprdora-hint.service >/dev/null 2>&1 || :
     # KDE Connect's ports, if HyprDora opened them; before removal, while the script is still there.
     %{_libexecdir}/%{name}/kdeconnect-firewall close >/dev/null 2>&1 || :
+    # One password at start, if it is on: no login by itself. The TPM goes on opening the disk.
+    %{_libexecdir}/%{name}/boot-unlock release >/dev/null 2>&1 || :
 fi
 
 %postun

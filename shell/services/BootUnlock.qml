@@ -20,9 +20,9 @@ Singleton {
     // The account the disk opens for, or "" when it is off.
     property string owner: ""
     readonly property bool enabled: owner !== "" && owner === UserAccount.login
-    // How the disk was opened at this start: "tpm", "mismatch", "none", "expired" (the password was kept no
-    // longer, which says nothing of the TPM), or "" before it is read, when off, or with no entry.
-    property string startState: ""
+    // The TPM does not take the account's password: the start went without it, it refused the password since,
+    // or a password change did not reach it. Until it is set up again.
+    property bool refused: false
     // The command running, or "".
     property string busy: ""
     property string error: ""
@@ -30,8 +30,7 @@ Singleton {
     property string wrongField: ""
     // A recovery key just made, kept only until the user says it is saved.
     property string recoveryKey: ""
-    // The last command run, and whether it finished.
-    property string lastCommand: ""
+    // Whether the last command finished.
     property bool done: false
     // The start is read once, when the shell starts; set up again since, the helper notes a new start.
     property bool startChecked: false
@@ -97,15 +96,17 @@ Singleton {
     }
 
     /**
-     * Gives the TPM the account's new password, right after passwd changed it; nothing when it is off.
+     * Gives the TPM the account's new password, right after passwd changed it; nothing when it is off. While
+     * another command runs it waits, turning it on included, which binds the TPM to the old password.
      * @param {string} current  the old password, which the TPM takes now
      * @param {string} next  the new one
      */
     function changePassword(current, next) {
-        if (!enabled)
+        if (!enabled && busy !== "enable")
             return;
         const request = {
-            current: current,
+            // Of two changes waiting, the TPM has the password from before the first.
+            current: pendingPasswordChange?.current ?? current,
             new: next
         };
         if (busy !== "")
@@ -144,7 +145,6 @@ Singleton {
         if (busy !== "")
             return;
         busy = command;
-        lastCommand = command;
         error = "";
         wrongField = "";
         done = false;
@@ -153,11 +153,12 @@ Singleton {
         helper.running = true;
     }
 
-    /** Offers in a notification to bind the TPM again, when the start did not go through it. */
-    function announce() {
-        if (startState !== "none" && startState !== "mismatch")
-            return;
-        announcement.command = ["notify-send", `--app-name=${I18n.t("settings.user")}`, ...Notifications.glyphArgs(Icons.lock, "warning"), `--action=show=${I18n.t("bootUnlock.bindAgain")}`, I18n.t(`bootUnlock.start.${startState}`), I18n.t("bootUnlock.start.body")];
+    /**
+     * Offers in a notification to bind the TPM again, as the start did not go through it.
+     * @param {string} state  "none", the TPM refused, or "mismatch", the password was an old one
+     */
+    function announce(state) {
+        announcement.command = ["notify-send", `--app-name=${I18n.t("settings.user")}`, ...Notifications.glyphArgs(Icons.lock, "warning"), `--action=show=${I18n.t("bootUnlock.bindAgain")}`, I18n.t(`bootUnlock.start.${state}`), I18n.t("bootUnlock.start.body")];
         announcement.running = true;
     }
 
@@ -227,8 +228,11 @@ Singleton {
                 } catch (e) {
                     // No entry: SDDM did not try to log in by itself at this start.
                 }
-                root.startState = state;
-                root.announce();
+                // Otherwise "tpm", or "expired": the password was kept no longer, which says nothing of the TPM.
+                if (state === "none" || state === "mismatch") {
+                    root.refused = true;
+                    root.announce(state);
+                }
             }
         }
     }
@@ -238,12 +242,18 @@ Singleton {
 
         property string pendingRequest: ""
         property bool answered: false
+        // A key the helper made, which opens the disk only if the command then finishes.
+        property string newKey: ""
+        // An earlier password or key of the disk could not be removed.
+        property bool leftover: false
 
         stdinEnabled: true
 
         // The request holds passwords: it goes only through stdin and is never stored.
         onStarted: {
             answered = false;
+            newKey = "";
+            leftover = false;
             write(pendingRequest + "\n");
             pendingRequest = "";
         }
@@ -257,7 +267,11 @@ Singleton {
                     return;
                 }
                 if (answer.recoveryKey) {
-                    root.recoveryKey = answer.recoveryKey;
+                    helper.newKey = answer.recoveryKey;
+                    return;
+                }
+                if (answer.leftover) {
+                    helper.leftover = true;
                     return;
                 }
                 helper.answered = true;
@@ -265,10 +279,18 @@ Singleton {
                 if (answer.result === "done") {
                     root.done = true;
                     root.startChecked = true;
-                    if (["enable", "rebind", "change-password"].includes(root.busy))
-                        root.startState = "tpm";
+                    // Each has just had the TPM take the password, or turned it off.
+                    root.refused = false;
+                    if (helper.newKey !== "")
+                        root.recoveryKey = helper.newKey;
+                    if (helper.leftover) {
+                        console.warn(log, root.busy, "left an earlier password or key on the disk");
+                        root.error = I18n.t("bootUnlock.leftover");
+                    }
                 } else if (answer.result === "wrong") {
                     root.wrongField = answer.field;
+                    if (answer.field === "pin")
+                        root.refused = true;
                 } else {
                     console.warn(log, root.busy, "failed:", answer.message);
                     root.error = I18n.t("bootUnlock.failed");
@@ -280,13 +302,20 @@ Singleton {
             // 126 is pkexec's for a password not given.
             if (!answered && exitCode !== 126)
                 root.error = I18n.t("bootUnlock.failed");
+            newKey = "";
+            if (root.busy === "change-password" && !root.done) {
+                // The account's password has changed already, whatever stopped the TPM's.
+                root.refused = true;
+                root.wrongField = "";
+                root.error = I18n.t("bootUnlock.notChanged");
+            }
+            const on = root.busy === "enable" ? root.done : root.busy !== "disable" || !root.done;
+            const request = root.pendingPasswordChange;
+            root.pendingPasswordChange = null;
             root.busy = "";
             autologinFile.reload();
-            if (root.pendingPasswordChange !== null) {
-                const request = root.pendingPasswordChange;
-                root.pendingPasswordChange = null;
+            if (request !== null && on)
                 root.run("change-password", request);
-            }
         }
     }
 
