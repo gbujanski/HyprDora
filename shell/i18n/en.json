@@ -220,6 +220,7 @@
   "bootUnlock.diskPassword": "Current disk password",
   "bootUnlock.failed": "It could not be changed.",
   "bootUnlock.keepKey": "It opens the disk when the TPM refuses, as after a firmware update. Keep it away from this computer: without it and the TPM, the data is lost.",
+  "bootUnlock.leftover": "It is changed, but an earlier password or key of the disk could not be removed and still opens it.",
   "bootUnlock.newDiskPassword": "New disk password",
   "bootUnlock.newRecoveryKey": "New recovery key",
   "bootUnlock.noTpm": "This computer has no TPM 2.0, so the disk asks for a password of its own at start.",

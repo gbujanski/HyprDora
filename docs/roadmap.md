@@ -81,17 +81,17 @@ Found by the author on 2026-12-10, before the features that remain, as this is t
 - [x] A new password for a hotspot whose saved profile is open was dropped without a word, and the hotspot started open. The profile now gets WPA2 with the password, as does one with WEP
 - [ ] Recently used files with `&` or an apostrophe in their path are missing from the launcher, as the XML entities in the list are not decoded
 - [ ] A hotspot profile deleted outside the shell after the shell made it: the hotspot does not turn on again until the shell restarts (to confirm)
-- [ ] One password at start: the recovery key on screen is lost when the shell restarts by itself before it is saved, as after NetworkManager's restart
+- [x] One password at start: the recovery key on screen was lost when the shell restarted by itself before it was saved, as after NetworkManager's restart. That restart now waits for the key to be saved, and for any change to it to finish
 - [ ] A secret note's draft can be lost when the keyring's unlock prompt is cancelled while saving: a failed read is taken for a draft without text
-- [ ] One password at start: turning it off can report that nothing changed although the disk's password already has, when a later step such as building the start images fails
-- [ ] One password at start: an account password changed while it is being turned on does not reach the TPM
+- [x] One password at start: turning it off could report that nothing changed although the disk's password already had, when a later step such as building the start images failed. The old ways into the disk now go last, and a failure before that puts everything back
+- [x] One password at start: an account password changed while it was being turned on did not reach the TPM; it now follows as soon as turning it on ends
 - [ ] The automatic time zone does not try again after a failed request for the zone, and stays wrong until the next move or restart of the shell
-- [ ] One password at start: after a password change the TPM did not take, the button to set it up again disappears once its form or the settings are closed, until the next start
-- [ ] One password at start: removing the package while it is on leaves the autologin, the PAM lines and crypttab changed, with no tool left to undo them
+- [x] One password at start: after a password change the TPM did not take, the button to set it up again disappeared once its form or the settings were closed; it now stays until it is set up again
+- [x] One password at start: removing the package while it was on left the autologin and the PAM lines, with no tool to undo them. They are now taken out, and the TPM goes on opening the disk, which has no other password
 - [ ] An external monitor dimmed for idleness that disconnects while asleep can stay at 10% brightness after the user comes back
 - [ ] The time zone can still change just after the automatic time zone is turned off, when a request for the zone is under way
 - [ ] The MD5 sum of a copied secret is in a process's arguments for a moment 30 seconds later, where other accounts on the computer can read it and guess a short password from it
-- [ ] One password at start: turning it on wipes a recovery key the user already had before the last steps are done, so when one of those fails, as with a full `/boot`, neither that key nor the new one opens the disk, and the settings only say it could not be changed
+- [x] One password at start: turning it on wiped a recovery key the user already had before the last steps were done, so when one of those failed, as with a full `/boot`, neither that key nor the new one opened the disk. The earlier key now stays until all else is done
 - [ ] Setting the current wallpaper again after its file changed leaves the old picture on the screen
 - [ ] A turned-off default shortcut whose keys go to another shortcut brings a warning of a duplicate keybinding each time Hyprland loads its config
 - [ ] A saved hotspot profile made outside the shell that is open or has WEP starts unprotected, without a warning, when the hotspot is turned on
