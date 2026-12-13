@@ -45,6 +45,9 @@ Singleton {
     // The drafts' texts the keyring did not take, by their note's id. Each is the note's latest, newer than
     // its draft in the keyring, and is lost with the shell, as nothing else may keep a secret.
     property var held: ({})
+    // Whether the shell still has something of a secret note to bring to the keyring, or a change there under
+    // way, which its stopping would lose or cut short.
+    readonly property bool unsettled: working || Object.keys(held).length > 0
 
     // A secret note's text read for showing it.
     signal secretRead(int id, string text)
@@ -194,6 +197,20 @@ Singleton {
     }
 
     /**
+     * Holds a secret note's draft text in memory, or lets go of it.
+     * @param {int} id  note
+     * @param {string} text  the text, or null to let go
+     */
+    function hold(id, text) {
+        const next = Object.assign({}, held);
+        if (text === null)
+            delete next[id];
+        else
+            next[id] = text;
+        held = next;
+    }
+
+    /**
      * Marks a secret note's draft in the database, with the title typed. A new draft has no text yet, whatever
      * an earlier one left in the keyring.
      * @param {int} id  note
@@ -333,7 +350,7 @@ Singleton {
      */
     function clearNote(id) {
         enqueue(done => {
-            delete held[id];
+            hold(id, null);
             clear(id, false, () => clear(id, true, done));
         });
     }
@@ -368,9 +385,9 @@ Singleton {
                     // Only now, so that a text an earlier draft left there is never taken for this one's.
                     db.transaction(tx => tx.executeSql("UPDATE notes SET draftText = 1 WHERE id = ? AND secret = 1 AND draft IS NOT NULL", [id]));
                     reload();
-                    delete held[id];
+                    hold(id, null);
                 } else {
-                    held[id] = text;
+                    hold(id, text);
                 }
                 done();
             });
@@ -390,7 +407,7 @@ Singleton {
             // The draft's item goes before its mark, so the keyring never holds a draft the database does not
             // know of.
             const finish = () => clear(id, true, () => {
-                    delete held[id];
+                    hold(id, null);
                     db.transaction(tx => tx.executeSql("UPDATE notes SET title = ?, draft = NULL, modified = ? WHERE id = ? AND secret = 1", [title.trim(), Date.now(), id]));
                     reload();
                     secretSaved(id);
@@ -406,7 +423,7 @@ Singleton {
                         return;
                     }
                     // The note may have closed meanwhile, so nothing else has the text.
-                    held[id] = secret;
+                    hold(id, secret);
                     done();
                 });
             };
@@ -522,7 +539,7 @@ Singleton {
             return;
         }
         enqueue(done => clear(id, true, () => {
-                delete held[id];
+                hold(id, null);
                 drop();
                 done();
             }));
