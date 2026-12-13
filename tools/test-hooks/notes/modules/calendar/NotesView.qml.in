@@ -11,6 +11,8 @@ import Quickshell.Io
             Notes.unlockedUntil = Notes.now + 5 * 60 * 1000;
             content.reveal();
         }
+        // Ends the time the password counts for.
+        function expire(): void { Notes.unlockedUntil = 0; }
         function title(text: string): void { titleField.text = text; }
         function type(text: string): void {
             if (content.secret)
