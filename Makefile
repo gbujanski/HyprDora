@@ -29,7 +29,7 @@ PYTHON_FILES := $(shell find shell/scripts configs/nautilus configs/boot-unlock 
 LUA_FILES := $(shell find hypr configs/nvim -name '*.lua' 2>/dev/null)
 
 .DEFAULT_GOAL := help
-.PHONY: help deps deps-lint deps-rpm deps-iso dev emoji lint lint-changed lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make archive rpm install iso
+.PHONY: help deps deps-lint deps-rpm deps-iso dev emoji lint lint-changed lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make lint-guard archive rpm install iso
 
 help:
 	@echo "make deps   install what lint, rpm and install need"
@@ -57,7 +57,7 @@ deps-iso:
 	$(DNF) install $(DEPS_ISO)
 
 # The linters print only what is wrong, not the files they were given.
-lint: lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make lint-workarounds
+lint: lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make lint-workarounds lint-guard
 	@echo "lint: ok"
 
 # The files changed since the last commit, new ones included, for a quick check while working; make lint
@@ -116,6 +116,10 @@ lint-make:
 lint-workarounds:
 	@git ls-files -co --exclude-standard -z shell hypr configs packaging kickstart tools | \
 		python3 -I tools/check-workarounds.py docs/workarounds.md
+
+# The hook that keeps Claude's commands off the running system still refuses and allows what it should.
+lint-guard:
+	@python3 -I tools/test-host-guard.py
 
 lint-lua:
 ifneq ($(LUA_FILES),)

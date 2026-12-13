@@ -13,10 +13,7 @@
 #   STATE         a state folder to start with, such as an earlier test's build/test/NAME/state
 #   DATA          a data folder to start with, such as an earlier test's build/test/NAME/data
 #   EMPTY_CONFIG  start without the config folders, as on a new account
-#   OWN_BUS       a session bus of its own, so the nested shell is the notification server and `notify-send`
-#                 in the body reaches it; nothing starts on it by itself (tools/test-bus.conf)
-#   KEYRING       a gnome-keyring of its own, empty and unlocked, its password "test", on a bus of its own
-#                 (OWN_BUS is implied); in the body `keyring lock`, `keyring stop` and `keyring start`, which
+#   KEYRING       a gnome-keyring of its own, empty and unlocked, its password "test"; in the body `keyring lock`, `keyring stop` and `keyring start`, which
 #                 also unlocks it again. No prompt can show, so an unlock the shell asks for fails, until
 #                 `keyring prompter` lets the real one show in the nested session; then `keyring answer TEXT`
 #                 types a password of small letters and digits into it, wherever the keyboard is, and `keyring cancel` closes it
@@ -53,39 +50,123 @@
 #                 WAYLAND-1, as a monitor, and HYPRDORA-TEST is not put back at every reload. A laptop's screen
 #                 is `hyprctl output create headless eDP-1` in the body
 #   TIMEOUT       seconds until the nested Hyprland is ended, 120 at first; a test that runs into it says so
-# The real session is not touched, but for a window rule while the test runs: the nested one has its own
-# config, state and data folders and Wayland socket, and its window opens on workspace 10, out of sight; it
-# draws on a headless output, HYPRDORA-TEST, 1440x900, which screenshots show. The keyring is the session's own, unless OWN_BUS gives a bus without it
-# or KEYRING another one.
+#   In the body, `power` prints the restarts, power offs and suspends the shell asked for since the last time, one
+#   a line: tools/test-bin/systemctl notes them and does nothing.
+# Everything, the body too, runs in a sandbox (bwrap) the computer cannot be reached from: no system bus, so no
+# logind, NetworkManager, BlueZ or UDisks; none of the session's sockets, so not its Hyprland, shell, sound,
+# keyring or D-Bus; no processes but the test's own, no network, no devices but the graphics card, and every file
+# read-only but the result folder and a /tmp of its own. The folder of BODY_FILE can be read there. The session and
+# system buses are the test's own and empty, the nested shell the notification server. What needs sound, a network or
+# a device is tried in a test machine instead (tools/vm.sh).
+# The nested window opens on workspace 10, out of sight, by a window rule that lasts as long as the test; it draws on a
+# headless output, HYPRDORA-TEST, 1440x900, which screenshots show.
 set -u
 [ -n "${1:-}" ] && [ -f "${2:-}" ] || { sed -n '3,4p' "$0"; exit 2; }
+[[ "$1" =~ ^[A-Za-z0-9_-][A-Za-z0-9._-]*$ ]] || { echo "NAME takes letters, digits and . _ -" >&2; exit 2; }
 R=$(cd "$(dirname "$0")/.." && pwd)
-if [ -n "${OWN_BUS:-}${KEYRING:-}" ] && [ -z "${NESTED_TEST_BUS:-}" ]; then
-    exec env NESTED_TEST_BUS=1 dbus-run-session --config-file="$R/tools/test-bus.conf" -- "$0" "$@"
-fi
 BODY_FILE=$(realpath "$2")
 SH=$(realpath "${3:-$R/shell}")
 T=$R/build/test/$1
-rm -rf "$T"
-mkdir -p "$T/config/hypr" "$T/config/hyprdora" "$T/shots"
-[ -n "${SETTINGS:-}" ] && cp "$SETTINGS" "$T/config/hyprdora/settings.json"
-if [ -n "${STATE:-}" ]; then cp -r "$(realpath "$STATE")" "$T/state"; else mkdir -p "$T/state"; fi
-if [ -n "${DATA:-}" ]; then cp -r "$(realpath "$DATA")" "$T/data"; else mkdir -p "$T/data"; fi
-if [ -n "${EMPTY_CONFIG:-}" ]; then
-    rm -rf "$T/config/hypr" "$T/config/hyprdora"
-    mkdir -p "$T/config/hypr"
-else
-    printf 'hl.monitor({ output = "HYPRDORA-TEST", mode = "1440x900", position = "0x0", scale = 1 })\n' >"$T/config/hypr/monitors.lua"
-fi
-# The nested Hyprland draws on a headless output of its own, HYPRDORA-TEST, rather than its window, which is
-# out of sight and gets no frames there; settings.lua turns the window's output off, after any reload too.
-printf 'hl.monitor({ output = "WAYLAND-1", disabled = true })\nhl.monitor({ output = "HYPRDORA-TEST", mode = "1440x900", position = "0x0", scale = 1 })\n' >"$T/config/hypr/settings.lua"
+RUNTIME=/run/user/$(id -u)
 
-[ -z "${LAYOUT:-}" ] || sed -i '/HYPRDORA-TEST/d' "$T/config/hypr/settings.lua"
+# The computer's side: the result folder, what the test starts with, the window rule, then the sandbox.
+outside() {
+    command -v bwrap >/dev/null || { echo "bwrap is missing: sudo dnf install bubblewrap" >&2; exit 1; }
+    rm -rf "$T"
+    mkdir -p "$T/config/hypr" "$T/config/hyprdora" "$T/shots" "$T/cache"
+    [ -n "${SETTINGS:-}" ] && cp "$SETTINGS" "$T/config/hyprdora/settings.json"
+    if [ -n "${STATE:-}" ]; then cp -r "$(realpath "$STATE")" "$T/state"; else mkdir -p "$T/state"; fi
+    if [ -n "${DATA:-}" ]; then cp -r "$(realpath "$DATA")" "$T/data"; else mkdir -p "$T/data"; fi
+    if [ -n "${EMPTY_CONFIG:-}" ]; then
+        rm -rf "$T/config/hypr" "$T/config/hyprdora"
+        mkdir -p "$T/config/hypr"
+    else
+        printf 'hl.monitor({ output = "HYPRDORA-TEST", mode = "1440x900", position = "0x0", scale = 1 })\n' >"$T/config/hypr/monitors.lua"
+    fi
+    # The nested Hyprland draws on a headless output of its own, HYPRDORA-TEST, rather than its window, which is
+    # out of sight and gets no frames there; settings.lua turns the window's output off, after any reload too.
+    printf 'hl.monitor({ output = "WAYLAND-1", disabled = true })\nhl.monitor({ output = "HYPRDORA-TEST", mode = "1440x900", position = "0x0", scale = 1 })\n' >"$T/config/hypr/settings.lua"
+
+    [ -z "${LAYOUT:-}" ] || sed -i '/HYPRDORA-TEST/d' "$T/config/hypr/settings.lua"
+    if [ "$SH" != "$R/shell" ]; then cp -r "$SH" "$T/shell"; fi
+
+    # wtype is unpacked into build/ rather than installed, as the system does not need it.
+    if [ ! -x "$R/build/test/wtype/usr/bin/wtype" ]; then
+        (mkdir -p "$R/build/test/wtype" && cd "$R/build/test/wtype" && dnf -q download wtype >/dev/null 2>&1 &&
+            rpm2cpio wtype-*.rpm | cpio -idm --quiet)
+    fi
+
+    # The nested window opens on workspace 10 of the running session without taking the view or the focus, so a
+    # test does not get in the way of work there; the rule is turned off when the test ends.
+    # The running session by its Wayland socket: HYPRLAND_INSTANCE_SIGNATURE may be left from an earlier login,
+    # as in a terminal that outlived it, and the rule would then go nowhere and the window show on screen.
+    outer=$(instances | awk -v socket="${WAYLAND_DISPLAY:-}" '$2 == socket { print $1; exit }')
+    [ -n "$outer" ] || { echo "no running Hyprland on WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-}"; exit 1; }
+    export HYPRLAND_INSTANCE_SIGNATURE=$outer
+    hyprctl eval 'HyprDoraNestedTest = hl.window_rule({ name = "hyprdora-nested-test", match = { class = "^(aquamarine)$" }, workspace = "10 silent" })' >/dev/null
+    trap 'hyprctl eval "HyprDoraNestedTest:set_enabled(false)" >/dev/null 2>&1' EXIT
+
+    local args=(--ro-bind / / --dev /dev --proc /proc --tmpfs /tmp --tmpfs /run
+        --ro-bind-try /run/udev /run/udev --perms 0700 --dir "$RUNTIME"
+        --unshare-pid --unshare-net --unshare-ipc --die-with-parent --new-session --clearenv) name
+    # The graphics card for drawing alone, not the screens.
+    for name in /dev/dri/renderD*; do args+=(--dev-bind "$name" "$name"); done
+    # Only what a test needs to know, so no variable leads to the session.
+    for name in HOME USER LOGNAME LANG LC_ALL LC_TIME PATH TIMEOUT HOOKS KEYRING OPENMETEO SCREENS LAYOUT; do
+        [ -z "${!name:-}" ] || args+=(--setenv "$name" "${!name}")
+    done
+    args+=(--setenv XDG_RUNTIME_DIR "$RUNTIME" --setenv XDG_SESSION_TYPE wayland --setenv XDG_CURRENT_DESKTOP Hyprland
+        --setenv NESTED_SANDBOX 1)
+    # A body in /tmp itself goes in alone, as the rest of /tmp is the session's.
+    case $BODY_FILE in
+    /tmp/*/*) args+=(--ro-bind "$(dirname "$BODY_FILE")" "$(dirname "$BODY_FILE")") ;;
+    /tmp/*) args+=(--ro-bind "$BODY_FILE" "$BODY_FILE") ;;
+    esac
+    # Sockets can be connected to even where files are read-only: those of Flatpaks and test machines.
+    for name in "$HOME/.var" "$R/build/vm"; do
+        [ ! -d "$name" ] || args+=(--tmpfs "$name")
+    done
+    args+=(--bind "$T" "$T")
+    [ ! -d "$T/shell" ] || SH=$T/shell
+    # Hyprland needs a window to run in. It gets one open connection to the session rather than its socket,
+    # which nothing in the sandbox could then connect to again.
+    python3 -I - "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" bwrap "${args[@]}" -- "$R/tools/nested-test.sh" "${T##*/}" "$BODY_FILE" "$SH" <<'PY'
+import os, socket, sys
+window = socket.socket(socket.AF_UNIX)
+window.connect(sys.argv[1])
+os.set_inheritable(window.fileno(), True)
+# Nothing else the caller has open goes along.
+os.closerange(3, window.fileno())
+os.closerange(window.fileno() + 1, 65536)
+os.dup2(os.open(os.devnull, os.O_RDONLY), 0)
+os.execvp(sys.argv[2], [*sys.argv[2:-4], "/usr/bin/env", f"NESTED_WINDOW={window.fileno()}", *sys.argv[-4:]])
+PY
+}
+instances() { hyprctl instances -j | python3 -I -c 'import json, sys; [print(i["instance"], i["wl_socket"]) for i in json.load(sys.stdin)]'; }
+
+if [ -z "${NESTED_SANDBOX:-}" ]; then
+    outside
+    exit
+fi
+# Not taken on trust: started with the variable set by hand, it would run on the computer itself.
+if [ -e /run/systemd/system ] || [ -e /run/dbus/system_bus_socket ] || [ -w "$R/tools" ]; then
+    echo "not in the test's sandbox" >&2
+    exit 1
+fi
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+    DBUS_SYSTEM_BUS_ADDRESS=$(dbus-daemon --config-file="$R/tools/test-bus.conf" --fork --print-address) || exit 1
+    export DBUS_SYSTEM_BUS_ADDRESS
+    exec dbus-run-session --config-file="$R/tools/test-bus.conf" -- "$0" "$@"
+fi
+
+# The shell's copy in the result folder, which a test can change.
+own_shell() {
+    [ "$SH" = "$T/shell" ] || cp -r "$SH" "$T/shell"
+    SH=$T/shell
+}
 
 if [ -n "${HOOKS:-}" ]; then
-    cp -r "$SH" "$T/shell"
-    SH=$T/shell
+    own_shell
     read -ra names <<<"$HOOKS"
     for name in "${names[@]}"; do
         hooks=$R/tools/test-hooks/$name
@@ -105,10 +186,7 @@ fi
 # Changes a line of the shell's copy for the test: FILE PATTERN TEXT, for sed. Each has to find its line, or the
 # test would reach the real thing.
 replace() {
-    if [ "$SH" != "$T/shell" ]; then
-        cp -r "$SH" "$T/shell"
-        SH=$T/shell
-    fi
+    own_shell
     grep -q "$2" "$SH/$1" || { echo "the shell's $1 has no $2 to replace for the test"; exit 1; }
     sed -i "s#$2#$3#" "$SH/$1"
 }
@@ -165,6 +243,8 @@ if [ -n "${OPENMETEO:-}" ]; then
     replace services/Weather.qml 'https://api\.open-meteo\.com' "$server"
     replace services/Location.qml 'interval: 15000' 'interval: 2000'
     replace config/Settings.qml 'timezoneRetry: .*' 'timezoneRetry: 3000'
+    # The server is in the sandbox, where the shell finds no network.
+    replace services/Network.qml 'property bool online: .*' 'property bool online: true'
 fi
 # Prints a file of notes and empties it.
 take() { cat "$1" && : >"$1"; }
@@ -234,36 +314,28 @@ prompt_key() {
     hyprctl dispatch "hl.dsp.send_shortcut({ mods = \"\", key = \"$1\", window = \"class:^gcr-prompter\$\" })" >/dev/null
 }
 
-# The nested window opens on workspace 10 of the running session without taking the view or the focus, so a
-# test does not get in the way of work there; the rule is turned off when the test ends.
-instances() { hyprctl instances -j | python3 -I -c 'import json, sys; [print(i["instance"], i["wl_socket"]) for i in json.load(sys.stdin)]'; }
-# The running session by its Wayland socket: HYPRLAND_INSTANCE_SIGNATURE may be left from an earlier login,
-# as in a terminal that outlived it, and the rule would then go nowhere and the window show on screen.
-outer=$(instances | awk -v socket="${WAYLAND_DISPLAY:-}" '$2 == socket { print $1; exit }')
-[ -n "$outer" ] || { echo "no running Hyprland on WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-}"; exit 1; }
-export HYPRLAND_INSTANCE_SIGNATURE=$outer
-hyprctl eval 'HyprDoraNestedTest = hl.window_rule({ name = "hyprdora-nested-test", match = { class = "^(aquamarine)$" }, workspace = "10 silent" })' >/dev/null
-trap '[ -z "$openmeteo_pid" ] || kill "$openmeteo_pid" 2>/dev/null; [ -z "$prompter_pid" ] || kill "$prompter_pid" 2>/dev/null; keyring stop; HYPRLAND_INSTANCE_SIGNATURE=$outer hyprctl eval "HyprDoraNestedTest:set_enabled(false)" >/dev/null 2>&1' EXIT
+trap '[ -z "$openmeteo_pid" ] || kill "$openmeteo_pid" 2>/dev/null; [ -z "$prompter_pid" ] || kill "$prompter_pid" 2>/dev/null; keyring stop' EXIT
 
 if [ -n "${KEYRING:-}" ]; then
     keyring start || exit 1
     export KEYRING_REFUSE=$T/keyring-refuse
 fi
-export NESTED_RESTARTED=$T/restarted PATH=$R/tools/test-bin:$PATH
+export NESTED_RESTARTED=$T/restarted NESTED_POWER=$T/power PATH=$R/tools/test-bin:$PATH
 [ -z "${SCREENS:-}" ] || PATH=$R/tools/test-screens:$PATH
 restarted() { if rm "$NESTED_RESTARTED" 2>/dev/null; then echo yes; else echo no; fi; }
 
-before=$(instances)
+touch "$NESTED_POWER"
+power() { take "$NESTED_POWER"; }
+
 cd "$R" || exit 1
-# Hyprland by itself imports its environment into systemd at start and stops graphical-session.target at
-# exit, which ended the real session's shell and portals; the variables turn both off.
-HYPRLAND_NO_SD_VARS=1 HYPRLAND_NO_SD_TARGET=1 HYPRLAND_NO_SD_NOTIFY=1 \
-    XDG_CONFIG_HOME=$T/config XDG_STATE_HOME=$T/state XDG_DATA_HOME=$T/data HYPRDORA_SHELL=$SH timeout "${TIMEOUT:-120}" Hyprland --config "$R/hypr/init.lua" >"$T/hyprland.out" 2>&1 &
+WAYLAND_SOCKET=$NESTED_WINDOW HYPRLAND_NO_SD_VARS=1 HYPRLAND_NO_SD_TARGET=1 HYPRLAND_NO_SD_NOTIFY=1 \
+    XDG_CONFIG_HOME=$T/config XDG_STATE_HOME=$T/state XDG_DATA_HOME=$T/data XDG_CACHE_HOME=$T/cache HYPRDORA_SHELL=$SH timeout "${TIMEOUT:-120}" Hyprland --config "$R/hypr/init.lua" >"$T/hyprland.out" 2>&1 &
 # shellcheck disable=SC2034 # used by test bodies
 TPID=$!
+exec {NESTED_WINDOW}>&-
 nested=""
 for _ in $(seq 1 40); do
-    nested=$(instances | grep -vxF "$before" | head -1)
+    nested=$(instances 2>/dev/null | head -1)
     [ -n "$nested" ] && break
     sleep 0.25
 done
@@ -280,18 +352,14 @@ for _ in $(seq 1 40); do
 done
 sleep 1
 
-# wtype is unpacked into build/ rather than installed, as the system does not need it.
-wtype_bin=$R/build/test/wtype/usr/bin/wtype
-if [ ! -x "$wtype_bin" ]; then
-    (mkdir -p "$R/build/test/wtype" && cd "$R/build/test/wtype" && dnf -q download wtype >/dev/null 2>&1 &&
-        rpm2cpio wtype-*.rpm | cpio -idm --quiet)
-fi
-W() { "$wtype_bin" "$@"; }
+W() { "$R/build/test/wtype/usr/bin/wtype" "$@"; }
 
 # shellcheck source=/dev/null
 . "$BODY_FILE"
 
 kill -0 "$TPID" 2>/dev/null || echo "the nested Hyprland ended before the test did, after ${TIMEOUT:-120} s at most; see TIMEOUT"
 
-XDG_CONFIG_HOME=$T/config qs -p "$SH" log 2>/dev/null | grep -E 'ERROR|TypeError|ReferenceError' | head -5
+# There is no sound and no network in the sandbox, which the shell reports.
+XDG_CONFIG_HOME=$T/config qs -p "$SH" log 2>/dev/null | grep -E 'ERROR|TypeError|ReferenceError' |
+    grep -vE 'quickshell\.(service\.pipewire|network)' | head -5
 hyprctl dispatch 'hl.dsp.exit()' >/dev/null 2>&1
