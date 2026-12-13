@@ -19,8 +19,11 @@ Scope {
     property int maxRaw: 0
     property int raw: 0
     property int pendingRaw: -1
-    // A level asked for before the first read, such as the one from before idle dimming; set once read.
-    property real wantedLevel: -1
+    // The value the monitor is known to have, from the last read or write that succeeded.
+    property int confirmedRaw: 0
+
+    // The monitor has taken the last level asked for.
+    signal written
 
     readonly property bool available: maxRaw > 0
     readonly property real level: available ? raw / maxRaw : 0
@@ -30,10 +33,8 @@ Scope {
      * @param {real} value  level, 0..1
      */
     function setLevel(value) {
-        if (!available) {
-            wantedLevel = value;
+        if (!available)
             return;
-        }
         pendingRaw = Math.round(Math.max(0, Math.min(1, value)) * maxRaw);
         raw = pendingRaw;
         flush();
@@ -60,6 +61,7 @@ Scope {
     function flush() {
         if (writer.running || reader.running || pendingRaw < 0)
             return;
+        writer.value = pendingRaw;
         writer.command = ["ddcutil", "--skip-ddc-checks", "setvcp", "10", String(pendingRaw), "--bus", String(bus)];
         pendingRaw = -1;
         writer.running = true;
@@ -76,13 +78,10 @@ Scope {
                 const match = /^VCP 10 C (\d+) (\d+)/m.exec(text);
                 if (!match || root.pendingRaw >= 0)
                     return;
-                root.maxRaw = parseInt(match[2]);
                 root.raw = parseInt(match[1]);
-                if (root.wantedLevel >= 0 && root.available) {
-                    const wanted = root.wantedLevel;
-                    root.wantedLevel = -1;
-                    root.setLevel(wanted);
-                }
+                root.confirmedRaw = root.raw;
+                // Last, as it makes the monitor available, and a level may be set on it at once.
+                root.maxRaw = parseInt(match[2]);
             }
         }
         onExited: root.flush()
@@ -90,7 +89,15 @@ Scope {
 
     Process {
         id: writer
+
+        property int value: 0
+
         onExited: code => {
+            if (code === 0) {
+                root.confirmedRaw = value;
+                if (root.pendingRaw < 0)
+                    root.written();
+            }
             // A failed write leaves the monitor where it was; showing that beats showing the wish.
             if (code !== 0 && root.pendingRaw < 0)
                 root.refresh();
