@@ -40,7 +40,7 @@ Column {
         if (!monitor)
             return [];
         const rates = monitor.modes.filter(m => m.width === monitor.width && m.height === monitor.height).map(m => m.refresh);
-        if (!rates.some(r => Math.abs(r - monitor.refresh) < 0.01))
+        if (!rates.includes(monitor.refresh))
             rates.unshift(monitor.refresh);
         return rates.map(r => ({
                     value: r,
