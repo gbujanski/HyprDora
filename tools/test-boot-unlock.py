@@ -10,6 +10,7 @@ Usage: tools/test-boot-unlock.py [SCENARIO...], with the enc machine of tools/vm
     change-password    the account's new password
     disable-full-boot  turning it off with no room left in /boot
     disable            turning it off
+    rollback           a snapshot from before it was turned on or off, made to agree with the disk
     start              turning it on with nothing broken, and a restart
 Without a SCENARIO all of them run: after a small change choose those it touches.
 
@@ -181,14 +182,16 @@ class Test:
         command = [*command.split(), "--tries", "1", self.device]
         return run(*command, input=pin).returncode == 0
 
-    def is_on(self):
-        """Tells whether the files are those of one password at start, rather than partly or not at all."""
+    def is_on(self, root=""):
+        """Tells whether the files, of the system in root, are those of one password at start, rather than
+        partly or not at all."""
+        files = [root + path for path in FILES]
         on = [
-            "tpm2-device" in pathlib.Path(FILES[0]).read_text(),
-            "pam_systemd_loadkey" in pathlib.Path(FILES[1]).read_text(),
-            "hyprdora boot-unlock" in pathlib.Path(FILES[2]).read_text(),
-            os.path.exists(FILES[3]),
-            os.path.exists(FILES[4]),
+            "tpm2-device" in pathlib.Path(files[0]).read_text(),
+            "pam_systemd_loadkey" in pathlib.Path(files[1]).read_text(),
+            "hyprdora boot-unlock" in pathlib.Path(files[2]).read_text(),
+            os.path.exists(files[3]),
+            os.path.exists(files[4]),
         ]
         return on[0] if len(set(on)) == 1 else None
 
@@ -471,6 +474,48 @@ class Test:
             ),
             several=True,
         )
+
+    def rollback(self):
+        """Snapshots from while it was off and while it was on, returned to in both states."""
+        snapshots = {False: str(WORK / "off"), True: str(WORK / "on")}
+        for turn, on in ((self.turn_off, False), (self.turn_on, True)):
+            turn()
+            must("btrfs", "subvolume", "snapshot", "/", snapshots[on])
+        # The package removed while it is on: the disk stays with the TPM, so crypttab alone follows.
+        files = self.save()
+        must("/usr/bin/python3", "-I", HELPER, "release")
+        must("/usr/bin/python3", "-I", HELPER, "restored", snapshots[False])
+        self.runs += 1
+        agrees = [
+            "tpm2-device" in pathlib.Path(snapshots[False] + CRYPTTAB).read_text(),
+            not os.path.exists(snapshots[False] + FILES[3]),
+        ]
+        self.check(all(agrees), "a snapshot with it off, after release: wrong files")
+        self.restore(files)
+        # PAM changed by hand in the snapshot: the login screen, with crypttab still following the disk.
+        pam = pathlib.Path(snapshots[False] + FILES[1])
+        was = pam.read_text()
+        pam.write_text(was.replace("pam_permit.so", "pam_deny.so"))
+        must("/usr/bin/python3", "-I", HELPER, "restored", snapshots[False])
+        self.runs += 1
+        agrees = [
+            "tpm2-device" in pathlib.Path(snapshots[False] + CRYPTTAB).read_text(),
+            not os.path.exists(snapshots[False] + FILES[3]),
+        ]
+        self.check(all(agrees), "a snapshot with other PAM files: wrong files")
+        pam.write_text(was)
+        for turn, on in ((self.turn_on, True), (self.turn_off, False)):
+            turn()
+            here = self.files()
+            for was, root in snapshots.items():
+                what = f"a snapshot with it {'on' if was else 'off'}, returned to while {'on' if on else 'off'}"
+                self.runs += 1
+                result = run("/usr/bin/python3", "-I", HELPER, "restored", root)
+                self.check(result.returncode == 0, f"{what}: {result.stderr.strip()}")
+                self.check(self.is_on(root) is on, f"{what}: its files do not agree")
+                self.check(self.files() == here, f"{what}: the running system changed")
+        for root in snapshots.values():
+            must("btrfs", "subvolume", "delete", root)
 
     def start(self):
         """Turning it on whole, the start images included; the restart follows from outside."""

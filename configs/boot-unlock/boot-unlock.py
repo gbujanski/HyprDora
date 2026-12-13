@@ -11,6 +11,8 @@ or, run by PAM when SDDM logs in by itself:
     login
 or, run by the package's removal:
     release
+or, run by hyprdora's rollback, on the system about to take the running one's place:
+    restored DIRECTORY
 
 The request is one line of JSON on stdin, so no password is in the arguments. The answer is JSON lines on
 stdout: {"recoveryKey": ...}, a key that counts only once {"result": "done"} follows; {"leftover": true}
@@ -53,6 +55,7 @@ SDDM_DROPIN = "/etc/systemd/system/sddm.service.d/hyprdora-boot-unlock.conf"
 # The journal entry that says how the disk was opened at start, for the shell.
 MESSAGE_ID = "742a13f111d145a0ba21c36352987ea6"
 SESSION = "hyprdora.desktop"
+PROGRAM = "/usr/libexec/hyprdora/boot-unlock"
 # The names under which systemd-cryptsetup keeps the PIN after unlocking with a TPM token, and a passphrase
 # or recovery key; neither is a secret itself.
 PIN_KEY = "luks2-pin"
@@ -76,7 +79,7 @@ PAM_LINES = [
     PAM_BEGIN,
     f"auth       required    pam_systemd_loadkey.so keyname={PIN_KEY}",
     # The PIN leaves root's keyring at once: SDDM's greeter shares that keyring and could read it.
-    "auth       optional    pam_exec.so quiet /usr/libexec/hyprdora/boot-unlock login",
+    f"auth       optional    pam_exec.so quiet {PROGRAM} login",
     "auth       required    pam_unix.so use_first_pass",
     "-auth      optional    pam_gnome_keyring.so",
     PAM_END,
@@ -150,6 +153,18 @@ def system_disk():
             if run(["cryptsetup", "luksDump", "--dump-json-metadata", device]):
                 return name, device
     raise Failure("the root file system is not on a disk in crypttab")
+
+
+def check_not_replaced():
+    """Refuses to turn it on or off between a rollback and its restart: the system that starts next has been
+    made to agree with the disk already, and would no longer.
+
+    Raises:
+        Failure: when the running system is the one hyprdora's rollback has put aside.
+    """
+    subvolume = run(["findmnt", "--noheadings", "--output", "FSROOT", "/"]).strip()
+    if subvolume.startswith("/root.replaced-"):
+        raise Failure("restart first, to finish the return to a snapshot")
 
 
 def read_lines(path):
@@ -554,7 +569,7 @@ def set_autologin(user):
         write_file(
             AUTOLOGIN,
             [
-                "# Written by /usr/libexec/hyprdora/boot-unlock: the password typed at start logs in.",
+                f"# Written by {PROGRAM}: the password typed at start logs in.",
                 "[Autologin]",
                 f"User={user}",
                 f"Session={SESSION}",
@@ -564,12 +579,11 @@ def set_autologin(user):
         write_file(
             SDDM_DROPIN,
             [
-                "# Written by /usr/libexec/hyprdora/boot-unlock: pam_systemd_loadkey reads root's keyring.",
+                f"# Written by {PROGRAM}: pam_systemd_loadkey reads root's keyring.",
                 "[Service]",
                 "KeyringMode=shared",
             ],
         )
-    run(["systemctl", "daemon-reload"])
 
 
 def owner():
@@ -642,6 +656,7 @@ def enable(user, request, name, device):
         set_pam(True)
         # Last of the files, as it says that it is on.
         set_autologin(user)
+        run(["systemctl", "daemon-reload"])
         # Before the old ways in go: with the shell gone, nobody would see the key, and it is undone.
         answer(recoveryKey=key)
     note_start("tpm")
@@ -666,6 +681,7 @@ def disable(user, request, name, device):
         set_crypttab(name, False)
         rebuild_initramfs()
         release()
+        run(["systemctl", "daemon-reload"])
 
 
 def release():
@@ -677,6 +693,47 @@ def release():
     finally:
         set_pam(False)
         set_greeter(False)
+
+
+def restored(root):
+    """Makes a system returned to a snapshot agree with the disk, whose key slots no snapshot holds: on, when
+    the snapshot is from before it was turned on, or off, when it was turned off since. The start images, in
+    /boot, are not in a snapshot either and agree already. With the TPM bound and the running system without
+    the autologin, as once the package is removed, only crypttab follows, the login files stay the snapshot's.
+
+    Args:
+        root: the directory of the system to change, not started yet.
+    """
+    name, device = system_disk()
+    bound = any(kind == TPM_SLOT for kind, _, _ in key_slots(device).values())
+    user = owner()
+    asks_tpm = any(
+        line.split()[:1] == [name] and "tpm2-device=" in line
+        for line in read_lines(CRYPTTAB)
+    )
+    # From here every path is the other system's, its links too. Nothing is run in it.
+    os.chroot(root)
+    os.chdir("/")
+    if bound and asks_tpm:
+        set_crypttab(name, True)
+    if bound and user:
+        accounts = [line.split(":")[0] for line in read_lines("/etc/passwd")]
+        # An older snapshot may lack the account or this program, which the autologin runs, or have PAM files
+        # changed by hand: the login screen then.
+        fits = False
+        with contextlib.suppress(Failure):
+            set_greeter(True, check=True)
+            set_pam(True, check=True)
+            fits = user in accounts and os.path.exists(PROGRAM)
+        if fits:
+            set_greeter(True)
+            set_pam(True)
+            set_autologin(user)
+        else:
+            release()
+    elif not bound and owner():
+        set_crypttab(name, False)
+        release()
 
 
 def recovery_key(user, request, name, device):
@@ -823,7 +880,13 @@ def note_start(state):
 
 def main():
     """Reads the request, runs the command and answers; returns the exit code."""
-    if len(sys.argv) != 2 or sys.argv[1] not in (*COMMANDS, "login", "release"):
+    arguments = 3 if sys.argv[1:2] == ["restored"] else 2
+    if len(sys.argv) != arguments or sys.argv[1] not in (
+        *COMMANDS,
+        "login",
+        "release",
+        "restored",
+    ):
         print(__doc__.strip().splitlines()[2], file=sys.stderr)
         return 2
     if os.geteuid() != 0:
@@ -834,6 +897,18 @@ def main():
     if sys.argv[1] == "release":
         if owner():
             release()
+            run(["systemctl", "daemon-reload"])
+        return 0
+    if sys.argv[1] == "restored":
+        # Not through pkexec, whose prompt says nothing of a directory to change.
+        if "PKEXEC_UID" in os.environ:
+            print("boot-unlock: restored is for hyprdora's rollback", file=sys.stderr)
+            return 2
+        try:
+            restored(sys.argv[2])
+        except (Failure, OSError) as error:
+            print(f"boot-unlock: {error}", file=sys.stderr)
+            return 1
         return 0
     if "PKEXEC_UID" not in os.environ:
         print("boot-unlock: run it through pkexec", file=sys.stderr)
@@ -847,6 +922,8 @@ def main():
             raise ValueError
         if sys.argv[1] != "enable" and owner() != user:
             raise Failure("it is not on for this account")
+        if sys.argv[1] in ("enable", "disable"):
+            check_not_replaced()
         name, device = system_disk()
         COMMANDS[sys.argv[1]](user, request, name, device)
     except (ValueError, KeyError):
