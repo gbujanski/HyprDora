@@ -119,7 +119,8 @@ Singleton {
                     description: m.description ?? "",
                     width: m.width,
                     height: m.height,
-                    refresh: m.refreshRate,
+                    // Rounded as in availableModes, whose 60.00 is 60.00100 here, so that it equals its mode's.
+                    refresh: Number(m.refreshRate.toFixed(2)),
                     x: m.x,
                     y: m.y,
                     scale: m.scale,

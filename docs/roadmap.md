@@ -111,7 +111,7 @@ Found by the author on 2026-12-10, before the features that remain, as this is t
 - [ ] Update and power off, and Update and restart, are offered when only a Flatpak application has an update, which the update at restart does not install and the bar rightly does not show
 - [ ] An application set to start on workspace 2 (Zen) opens on the active workspace instead
 - [ ] ONLYOFFICE opens smaller than its tile, with empty space around it, until maximized
-- [ ] Display settings: a choice shows "None" at first although its highest value is the current one, and choosing that value shows no Save, while choosing another does
+- [x] Display settings: the refresh rate showed "None" although a rate of the list was the current one, as Hyprland gives 60.00100 Hz for the mode it lists as 60.00. Both are now rounded alike
 - [ ] The microphone mute key's light stays as it is: the kernel's `audio-micmute` trigger follows the built-in card's capture switch, which muting in PipeWire, or a USB microphone being the default, does not change
 - [ ] A dock or a monitor with a USB hub plays the USB sound once for each device behind it; one sound for devices that arrive together
 - [ ] The display mode key, which on the Dell probably sends `SUPER + P` and so pseudotiles the window today (to confirm with `wev`), cycles through laptop only, external only, mirror and extend with an overlay: the first press shows the current mode and highlights the next, each further press moves on, and the mode chosen applies about 1.5 s after the last press, with the display confirmation as for any monitor change
