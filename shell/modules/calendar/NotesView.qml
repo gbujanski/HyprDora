@@ -198,8 +198,8 @@ Item {
 
     /**
      * Hides a secret note on its own, after a while or with the calendar. Its changes are kept as its draft,
-     * the text in the keyring: never left in memory, and never dropped, nor saved over the secret, before
-     * Save or Cancel says which.
+     * the text in the keyring, or held by the service while the keyring does not take it: never dropped, nor
+     * saved over the secret, before Save or Cancel says which.
      */
     function hide() {
         keepDraft();
@@ -286,7 +286,8 @@ Item {
             content.reading = false;
             content.secretText = text;
             content.secretShown = text;
-            content.secretKept = text;
+            // Text the keyring did not take is offered to it again on hiding.
+            content.secretKept = Notes.isHeld(id) ? null : text;
             secretEditor.text = text;
             content.revealed = true;
             hideTimer.restart();
