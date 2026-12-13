@@ -1,8 +1,9 @@
 # HyprDora boot theme: black, with the login screen's ">:" prompt in the same place, so the login screen
 # follows without a visible change. Starting types a short log, each line moving up when the next begins,
 # with "[ ok ]" in place of the prompt, starting where ">:" does; the pace follows Plymouth's estimate of the boot, so it never makes the boot longer.
-# Powering off or restarting types a shorter one. Installing updates shows a text progress bar, and a disk
-# password shows as stars after the prompt. A driver being built for a new kernel shows under the
+# Powering off or restarting types a shorter one. Installing updates shows a text progress bar. A disk
+# password is a line of the log: asked for after the prompt, with stars for what is typed, it becomes
+# "unlocking disk", which the rest of the log follows. A driver being built for a new kernel shows under the
 # prompt, or under the progress bar while updates install. Plymouth scripts read only decimal numbers.
 
 # The released version, written when the package is built.
@@ -14,8 +15,9 @@ Window.SetBackgroundBottomColor(0, 0, 0);
 # The login screen's accent, #2fcf5e, and a dimmer shade for finished lines.
 green.r = 47 / 255; green.g = 207 / 255; green.b = 94 / 255;
 dim.r = 28 / 255; dim.g = 124 / 255; dim.b = 56 / 255;
-# The login screen uses 16 pixels.
-font = "Monospace 16px";
+# The login screen's font. Before the disk is mounted the splash draws with a plainer library, which takes
+# the font from the initramfs, where HyprDora's dracut module puts the same one.
+font = "JetBrainsMono Nerd Font Bold 16px";
 
 fun green_text(s) {
     return Image.Text(s, green.r, green.g, green.b, 1, font);
@@ -25,35 +27,43 @@ fun dim_text(s) {
     return Image.Text(s, dim.r, dim.g, dim.b, 1, font);
 }
 
-# The login screen centers a row of ">:", 10 pixels, and a 300 pixel field; the prompt sits where it does.
+# Everything sits on a grid of characters: a line starts 12 of them left of the center, and its text after
+# ">: ". The login and lock screens place theirs the same way.
+char = (green_text("00000000000000000000").GetWidth() - green_text("0000000000").GetWidth()) / 10;
 prompt.image = green_text(">:");
 prompt.sprite = Sprite(prompt.image);
-prompt.x = Math.Int(Window.GetWidth() / 2 - (prompt.image.GetWidth() + 10 + 300) / 2);
+prompt.x = Math.Int(Window.GetWidth() / 2 - char * 12);
 prompt.y = Math.Int(Window.GetHeight() / 2 - prompt.image.GetHeight() / 2);
 prompt.sprite.SetPosition(prompt.x, prompt.y, 10);
-field.x = prompt.x + prompt.image.GetWidth() + 10;
+field.x = Math.Int(prompt.x + char * 3);
+log_x = Math.Int(prompt.x + char * 7);
 line_height = Math.Int(prompt.image.GetHeight() * 1.6);
 
 current.sprite = Sprite();
 current.sprite.SetPosition(field.x, prompt.y, 10);
 current.shown = "-";
 
-cursor.image = green_text("█");
+# Blocks are drawn from a picture of one green pixel, as the library of the initramfs has only ASCII.
+pixel = Image("pixel.png");
+fun block(cells) {
+    return pixel.Tile(Math.Int(char * cells), prompt.image.GetHeight());
+}
+
+cursor.image = block(1);
 cursor.sprite = Sprite(cursor.image);
 cursor.sprite.SetPosition(field.x, prompt.y, 10);
 
 ok.image = green_text("[ ok ]");
 
 # Each line, and the share of the boot after which it may start. "mounting root filesystem" ends when
-# Plymouth reports the root filesystem mounted, a real event.
+# Plymouth reports the root filesystem mounted, and the last line shows as the splash ends, real events both.
 boot.text[0] = "hyprdora " + version; boot.at[0] = 0;
 boot.text[1] = "initializing kernel"; boot.at[1] = 0.05;
 boot.text[2] = "mounting root filesystem"; boot.at[2] = 0.15;
 boot.text[3] = "loading drivers"; boot.at[3] = 0.35;
 boot.text[4] = "starting system services"; boot.at[4] = 0.55;
 boot.text[5] = "securing session"; boot.at[5] = 0.80;
-boot.text[6] = "ready"; boot.at[6] = 0.95;
-boot.count = 7;
+boot.count = 6;
 
 down.text[0] = "stopping services"; down.at[0] = 0;
 down.text[1] = "syncing disks"; down.at[1] = 0.3;
@@ -61,6 +71,7 @@ down.text[2] = "goodbye"; down.at[2] = 0.6;
 down.count = 3;
 
 frame = 0;
+blink = 0;
 progress = 0;
 root_mounted = 0;
 step = 0;
@@ -68,6 +79,12 @@ typed = 0;
 logged = 0;
 password.active = 0;
 password.prompt = "";
+password.x = 0;
+# The password asked for last is the account's, which logs in too, so the desktop comes next.
+password.logs_in = 0;
+# From the password to the root filesystem, which is mounted only once the password was right.
+unlocking = 0;
+finished = 0;
 update.progress = 0;
 update.shown = -1;
 akmod.text = "";
@@ -107,20 +124,24 @@ fun may_start(i) {
     return global.progress >= global.boot.at[i] || global.frame >= global.boot.at[i] * 600;
 }
 
-# Shows text after the prompt with the cursor right behind it, redrawing only when it changes.
-fun show_current(s) {
+# Shows text after the prompt, from x on, with the cursor right behind it, redrawing only when it changes.
+fun show_at(x, s) {
     if (s != global.current.shown) {
         global.current.shown = s;
         if (s == "") {
             global.current.sprite.SetOpacity(0);
-            global.cursor.sprite.SetX(global.field.x);
         } else {
             global.current.image = green_text(s);
             global.current.sprite.SetImage(global.current.image);
+            global.current.sprite.SetX(x);
             global.current.sprite.SetOpacity(1);
-            global.cursor.sprite.SetX(global.field.x + global.current.image.GetWidth());
         }
+        global.cursor.sprite.SetX(Math.Int(x + global.char * String(s).Length()));
     }
+}
+
+fun show_current(s) {
+    show_at(global.field.x, s);
 }
 
 # Moves the finished line up into the log: earlier lines rise by one line, the newest sits just above.
@@ -134,7 +155,7 @@ fun log_line(s) {
     global.log[global.logged].ok = Sprite(global.ok.image);
     global.log[global.logged].ok.SetPosition(global.prompt.x, local.y, 10);
     global.log[global.logged].text = Sprite(dim_text(s));
-    global.log[global.logged].text.SetPosition(global.prompt.x + global.ok.image.GetWidth() + 10, local.y, 10);
+    global.log[global.logged].text.SetPosition(global.log_x, local.y, 10);
     global.logged++;
 }
 
@@ -143,6 +164,13 @@ fun set_log_opacity(opacity) {
         global.log[local.i].text.SetOpacity(opacity);
         global.log[local.i].ok.SetOpacity(opacity);
     }
+}
+
+# Puts the current line in the log, complete, and begins the next.
+fun next_line() {
+    log_line(line_text(global.step));
+    global.step++;
+    global.typed = 0;
 }
 
 # Types the current line; when it is complete and the next may start, logs it and begins the next. Typing
@@ -159,23 +187,9 @@ fun advance() {
         if (global.typed > local.length)
             global.typed = local.length;
     } else if (global.step + 1 < line_count() && may_start(global.step + 1)) {
-        log_line(local.text);
-        global.step++;
-        global.typed = 0;
+        next_line();
     }
     show_current(String(line_text(global.step)).SubString(0, global.typed));
-}
-
-# Twenty blocks, one per 5%, such as [█████████░░░░░░░░░░░] 45%.
-fun progress_bar(percent) {
-    local.bar = "[";
-    for (local.i = 0; local.i < 20; local.i++) {
-        if (local.i < percent / 5)
-            local.bar = local.bar + "█";
-        else
-            local.bar = local.bar + "░";
-    }
-    return local.bar + "] " + Math.Int(percent) + "%";
 }
 
 fun show_update() {
@@ -183,9 +197,18 @@ fun show_update() {
     show_current("installing updates");
     if (global.update.shown != global.update.progress) {
         global.update.shown = global.update.progress;
-        global.bar.image = green_text(progress_bar(global.update.progress));
-        global.bar.sprite = Sprite(global.bar.image);
-        global.bar.sprite.SetPosition(global.field.x, global.prompt.y + global.line_height * 2, 10);
+        # A bar of twenty characters, one per 5%, dim where it is still to fill, and the number after it.
+        local.y = global.prompt.y + global.line_height * 2;
+        local.cells = Math.Int(global.update.progress / 5);
+        global.bar.rest = Sprite(block(20));
+        global.bar.rest.SetPosition(global.field.x, local.y, 9);
+        global.bar.rest.SetOpacity(0.25);
+        global.bar.done = Sprite();
+        if (local.cells > 0)
+            global.bar.done.SetImage(block(local.cells));
+        global.bar.done.SetPosition(global.field.x, local.y, 10);
+        global.bar.number = Sprite(green_text(Math.Int(global.update.progress) + "%"));
+        global.bar.number.SetPosition(Math.Int(global.field.x + global.char * 21), local.y, 10);
         global.note.image = dim_text("do not power off");
         global.note.sprite = Sprite(global.note.image);
         global.note.sprite.SetPosition(global.field.x, global.prompt.y + global.line_height * 4, 10);
@@ -193,21 +216,31 @@ fun show_update() {
 }
 
 fun refresh() {
-    global.frame++;
+    global.blink++;
     if (is_update_mode()) {
         show_update();
+    } else if (global.password.active) {
+        # Waiting for the password is no part of the boot, so the frames that pace the log stand still.
+        local.stars = "";
+        for (local.i = 0; local.i < global.password.bullets; local.i++)
+            local.stars = local.stars + "*";
+        show_at(global.password.x, local.stars);
+    } else if (global.unlocking) {
+        show_current("unlocking disk");
+    } else if (global.finished) {
+        # The splash stays for a driver still being built.
+        if (global.akmod.text != "")
+            show_current("waiting for drivers");
+        else if (global.password.logs_in)
+            show_current("starting desktop");
+        else
+            show_current("ready");
     } else {
-        if (global.password.active) {
-            local.stars = "";
-            for (local.i = 0; local.i < global.password.bullets; local.i++)
-                local.stars = local.stars + "*";
-            show_current(local.stars);
-        } else {
-            advance();
-        }
+        global.frame++;
+        advance();
     }
     # The cursor blinks every half second, as on the login screen; refresh runs 50 times a second.
-    if (Math.Int(global.frame / 25) == Math.Int(global.frame / 50) * 2)
+    if (Math.Int(global.blink / 25) == Math.Int(global.blink / 50) * 2)
         global.cursor.sprite.SetOpacity(1);
     else
         global.cursor.sprite.SetOpacity(0);
@@ -221,13 +254,16 @@ fun boot_progress(duration, value) {
 
 fun root_mounted_now() {
     global.root_mounted = 1;
+    if (global.unlocking) {
+        global.unlocking = 0;
+        log_line("unlocking disk");
+    }
 }
 
-# systemd-cryptsetup asks "Please enter passphrase for disk MODEL (luks-UUID):", too long for the space
-# right of the prompt; with one encrypted disk its name adds nothing. Unlocked through the TPM, it asks for
-# the PIN, which is the account's password, and once the TPM refuses, for the recovery key; a disk with both
-# a passphrase and a recovery key asks for either. Any other
-# question is cut to fit.
+# systemd-cryptsetup asks "Please enter passphrase for disk MODEL (luks-UUID):", too long for the line; with
+# one encrypted disk its name adds nothing. Unlocked through the TPM, it asks for the PIN, which is the
+# account's password, and once the TPM refuses, for the recovery key; a disk with both a passphrase and a
+# recovery key asks for either. Any other question is cut to fit.
 fun question_text(s) {
     if (starts_with(s, "Please enter passphrase for disk ") || starts_with(s, "Please enter passphrase or recovery key for disk "))
         return "disk password";
@@ -235,35 +271,50 @@ fun question_text(s) {
         return "password";
     if (starts_with(s, "Please enter recovery key for disk "))
         return "recovery key";
-    local.room = Window.GetWidth() - global.field.x - 20;
-    local.length = String(s).Length();
-    local.width = dim_text(s).GetWidth();
-    if (local.width <= local.room)
+    # Twenty characters stay free for the answer.
+    local.fits = Math.Int((Window.GetWidth() - global.field.x) / global.char) - 20;
+    if (String(s).Length() <= local.fits)
         return s;
-    # Monospace: every character is as wide as the next.
-    local.fits = Math.Int(local.room / (local.width / local.length)) - 3;
-    return String(s).SubString(0, local.fits) + "...";
+    return String(s).SubString(0, local.fits - 3) + "...";
 }
 
 fun display_password(prompt_text, bullets) {
-    global.password.active = 1;
     global.password.bullets = bullets;
-    if (prompt_text != global.password.prompt) {
-        global.password.prompt = prompt_text;
-        global.question.image = dim_text(question_text(prompt_text));
-        global.question.sprite = Sprite(global.question.image);
-        global.question.sprite.SetPosition(global.field.x, global.prompt.y + global.line_height * 2, 10);
-    }
+    if (global.password.active && prompt_text == global.password.prompt)
+        return;
+    global.password.active = 1;
+    global.password.prompt = prompt_text;
+    global.password.logs_in = starts_with(prompt_text, "Please enter LUKS2 token PIN");
+    # The kernel runs by the time anything asks.
+    while (!is_update_mode() && !is_down_mode() && global.step < 2)
+        next_line();
+    local.text = question_text(prompt_text);
+    global.question.image = dim_text(local.text);
+    global.question.sprite = Sprite(global.question.image);
+    global.question.sprite.SetPosition(global.field.x, global.prompt.y, 10);
+    global.password.x = Math.Int(global.field.x + global.char * (String(local.text).Length() + 1));
+    global.current.shown = "-";
 }
 
-# After the password the log carries on where it was.
+# A wrong password is asked for again right away; the line is then the question once more.
 fun display_normal() {
     if (global.password.active) {
         global.password.active = 0;
-        global.password.prompt = "";
+        global.unlocking = !global.root_mounted;
         global.question.sprite.SetOpacity(0);
         global.current.shown = "-";
     }
+}
+
+# systemd names each unit once it has started. This one comes right before the splash ends, whose last picture
+# stays until the login screen or the desktop draws over it, a few seconds for the desktop, so the last line
+# says what comes next. Drawing as the splash quits is too late to show.
+fun unit_started(name) {
+    if (name != "systemd-user-sessions.service" || is_update_mode() || is_down_mode())
+        return;
+    while (global.step < line_count())
+        next_line();
+    global.finished = 1;
 }
 
 fun system_update(value) {
@@ -348,6 +399,41 @@ fun hide_message(s) {
     }
 }
 
+fun shift(sprite, x, y) {
+    if (sprite) {
+        sprite.SetX(sprite.GetX() + x);
+        sprite.SetY(sprite.GetY() + y);
+    }
+}
+
+# Window has the size of the largest screen, with the smaller ones in its middle. Screens are found one after
+# another, the later ones once the first lines are placed, so a larger one moves everything to its center.
+fun screen_added() {
+    local.x = Math.Int(Window.GetWidth() / 2 - global.char * 12) - global.prompt.x;
+    local.y = Math.Int(Window.GetHeight() / 2 - global.prompt.image.GetHeight() / 2) - global.prompt.y;
+    global.prompt.x += local.x;
+    global.prompt.y += local.y;
+    global.field.x += local.x;
+    global.log_x += local.x;
+    global.password.x += local.x;
+    shift(global.prompt.sprite, local.x, local.y);
+    shift(global.current.sprite, local.x, local.y);
+    shift(global.cursor.sprite, local.x, local.y);
+    shift(global.question.sprite, local.x, local.y);
+    shift(global.bar.rest, local.x, local.y);
+    shift(global.bar.done, local.x, local.y);
+    shift(global.bar.number, local.x, local.y);
+    shift(global.note.sprite, local.x, local.y);
+    shift(global.akmod.line.sprite, local.x, local.y);
+    shift(global.akmod.note.sprite, local.x, local.y);
+    shift(global.message.sprite, local.x, local.y);
+    for (local.i = 0; local.i < global.logged; local.i++) {
+        shift(global.log[local.i].text, local.x, local.y);
+        shift(global.log[local.i].ok, local.x, local.y);
+    }
+}
+
+Plymouth.SetDisplayHotplugFunction(screen_added);
 Plymouth.SetBootProgressFunction(boot_progress);
 Plymouth.SetRootMountedFunction(root_mounted_now);
 Plymouth.SetDisplayPasswordFunction(display_password);
@@ -355,3 +441,4 @@ Plymouth.SetDisplayNormalFunction(display_normal);
 Plymouth.SetSystemUpdateFunction(system_update);
 Plymouth.SetDisplayMessageFunction(show_message);
 Plymouth.SetHideMessageFunction(hide_message);
+Plymouth.SetUpdateStatusFunction(unit_started);

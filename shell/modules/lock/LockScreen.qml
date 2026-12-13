@@ -10,8 +10,9 @@ import qs.services
 Scope {
     id: root
 
-    // The login screen's size, so the two look the same.
+    // The login screen's size and font, so the two look the same.
     readonly property int terminalFontSize: Theme.px(16)
+    readonly property string terminalFontFamily: "JetBrainsMono Nerd Font"
 
     property var promptScreen: null
 
@@ -81,18 +82,29 @@ Scope {
                     onTriggered: content.failed = false
                 }
 
+                TextMetrics {
+                    id: character
+                    font: input.font
+                    text: "0"
+                }
+
+                // On the login screen's grid: a line starts 12 characters left of the center.
                 Row {
                     id: promptRow
-                    anchors.centerIn: parent
+                    x: Math.floor(parent.width / 2 - character.advanceWidth * 12)
+                    anchors.verticalCenter: parent.verticalCenter
                     visible: content.hasPrompt
-                    spacing: Theme.px(10)
 
                     Text {
-                        text: ">:"
+                        text: ">: "
                         color: content.promptColor
-                        font.family: "monospace"
-                        font.pixelSize: root.terminalFontSize
-                        font.bold: true
+                        font: input.font
+                    }
+
+                    Text {
+                        text: "password "
+                        color: Qt.darker(content.promptColor, 1.67)
+                        font: input.font
                     }
 
                     TextInput {
@@ -100,18 +112,19 @@ Scope {
 
                         width: Theme.px(300)
                         color: content.promptColor
-                        font.family: "monospace"
+                        font.family: root.terminalFontFamily
                         font.pixelSize: root.terminalFontSize
+                        font.bold: true
                         // Nothing typed is shown, commands included, so no part of a password can ever appear.
                         echoMode: TextInput.NoEcho
                         focus: content.hasPrompt
                         readOnly: Lock.checking
 
-                        cursorDelegate: Rectangle {
+                        cursorDelegate: Text {
                             id: cursorBlock
-                            width: Theme.px(8)
-                            height: Theme.px(32)
+                            text: "█"
                             color: content.promptColor
+                            font: input.font
 
                             Timer {
                                 interval: 500
@@ -150,8 +163,7 @@ Scope {
                     visible: content.hasPrompt && Lock.message !== ""
                     text: Lock.message
                     color: Theme.error
-                    font.family: "monospace"
-                    font.pixelSize: root.terminalFontSize
+                    font: input.font
                     horizontalAlignment: Text.AlignHCenter
                 }
 
@@ -167,16 +179,14 @@ Scope {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         color: content.promptColor
-                        font.family: "monospace"
-                        font.pixelSize: root.terminalFontSize
+                        font: input.font
                         text: "SYSTEM CMDS:   /help   |   /poweroff   |   /reboot   |   /suspend"
                     }
 
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         color: content.promptColor
-                        font.family: "monospace"
-                        font.pixelSize: root.terminalFontSize
+                        font: input.font
                         text: "RECOVERY:   Ctrl+Alt+F3 console   |   hyprdora -h   |   hyprdora rollback"
                     }
                 }

@@ -49,11 +49,12 @@ quiet_console() {
     touch "$state/console-cleared"
 }
 
-# The initramfs holds the splash shown before the disk is mounted, its settings, and what HyprDora's dracut
+# The initramfs holds the splash shown before the disk is mounted, its font and settings, and what HyprDora's dracut
 # settings leave out.
 rebuild_initramfs() {
     local sum
-    sum=$(cat "$dir"/* "$conf" /usr/lib/dracut/dracut.conf.d/90-hyprdora.conf 2>/dev/null | sha256sum | cut -d' ' -f1)
+    sum=$(cat "$dir"/* "$conf" /usr/lib/dracut/dracut.conf.d/90-hyprdora.conf \
+        /usr/lib/dracut/modules.d/46hyprdora-splash/module-setup.sh 2>/dev/null | sha256sum | cut -d' ' -f1)
     [ "$(cat "$state/boot-theme.sum" 2>/dev/null)" = "$sum" ] && return 0
     if [ "$mode" = installer ]; then
         dracut -f --regenerate-all || return 1
