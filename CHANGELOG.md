@@ -71,6 +71,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - The calendar sends the account's app password only to its own server over https: a path or a redirect that leads elsewhere is refused
 - A note made secret starts without a title and asks for one: before, its first line stayed readable as the title, even when it was the password itself. Check the titles of notes made secret earlier
 - A copied secret's checksum, from which a short password could be guessed, no longer shows for a moment to other accounts on the computer
+- A copied secret, such as a secret note or the disk's recovery key, leaves the clipboard after 30 seconds even when the shell restarts meanwhile; before, it then stayed there
 
 [All changes since 0.3.0](https://github.com/gbujanski/HyprDora/compare/v0.3.0...main)
 
