@@ -18,6 +18,15 @@
   "hooks": {
     "PreToolUse": [
       {
+        "matcher": "Bash|Monitor|Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR\"/tools/host-guard.py || exit 2"
+          }
+        ]
+      },
+      {
         "matcher": "Edit|Write",
         "hooks": [
           {

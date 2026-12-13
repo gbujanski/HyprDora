@@ -1,8 +1,15 @@
 #!/bin/bash
-# systemctl for tools/nested-test.sh: a restart of the shell's service, which is the running session's own,
-# is only noted, for `restarted` in the test's body; every other call goes to the real one.
+# systemctl for tools/nested-test.sh: what would restart, turn off or suspend the computer, or restart the shell's
+# service, is only noted, for `power` and `restarted` in the test's body. Every other call goes to the real one,
+# which finds no systemd in the test's sandbox.
 if [ "$*" = "--user restart hyprdora-shell.service" ]; then
     touch "$NESTED_RESTARTED"
     exit
 fi
+case " $* " in
+*" poweroff "* | *" reboot "* | *" suspend "* | *" hibernate "* | *" halt "*)
+    echo "$*" >>"$NESTED_POWER"
+    exit
+    ;;
+esac
 exec /usr/bin/systemctl "$@"

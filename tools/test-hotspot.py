@@ -2,16 +2,17 @@
 """Tests what shell/scripts/nm-connect.py does to a saved hotspot profile before it turns it on: one that is
 open, has WEP or allows WPA1 or TKIP must come out with WPA2 and AES only, and the rest of it unchanged.
 
-The profiles are made in the real NetworkManager with made-up passwords, and each is deleted at once. Only the
-activation is left out, so the Wi-Fi connection is not touched; turning the hotspot on is not tested.
+The profiles are made in the system's NetworkManager with made-up passwords, and each is deleted at once, so it runs
+only in a test machine. The activation is left out; turning the hotspot on is not tested.
 
-Usage: test-hotspot.py [HELPER], the helper from the repository by default
+Usage: tools/vm.sh KIND push tools/test-hotspot.py shell/scripts/nm-connect.py
+       tools/vm.sh KIND root python3 /var/tmp/test-hotspot.py /var/tmp/nm-connect.py
 """
 
 import importlib.util
+import subprocess
 import sys
 import uuid
-from pathlib import Path
 
 from gi.repository import GLib
 
@@ -113,8 +114,10 @@ def faults(helper, profile, ssid, password):
 
 def main():
     """Try every profile with every request and return an exit code."""
-    default = Path(__file__).resolve().parent.parent / "shell/scripts/nm-connect.py"
-    helper = load(sys.argv[1] if len(sys.argv) > 1 else default)
+    if len(sys.argv) != 2 or subprocess.run(["systemd-detect-virt", "--quiet", "--vm"], check=False).returncode != 0:
+        print("only in a test machine; see the usage above", file=sys.stderr)
+        return 2
+    helper = load(sys.argv[1])
     failed = 0
     for profile in PROFILES:
         for request, (ssid, password) in REQUESTS.items():

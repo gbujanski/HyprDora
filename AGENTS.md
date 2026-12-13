@@ -20,6 +20,7 @@ Read `docs/development.md` before changing anything; its code conventions apply 
 - `tools/nested-test.sh NAME BODY`: runs a test file against the repository's shell in a nested Hyprland, out of the author's sight; its header lists the variables, `docs/testing.md` shows an example. Settle what a change does there before handing it over.
 - `tools/vm.sh KIND COMMAND`: a whole system in QEMU, installed from COPR, the ISO or onto an encrypted disk with a TPM; `docs/testing.md` says when. `start`, `root`, `packages`, `backup` and the rest are in its header: use them rather than SSH, waiting loops or copies by hand. It takes a quarter of the computer's memory, at least 2.5 GB, under a hard limit.
 - `make emoji`: the emoji picker's data in `build/data/`, which a nested shell reads.
+- Nothing is tried on the running system or session, which is the author's: not its power, network, sound, settings, packages, services, Hyprland or shell. What has to act on a system goes through `tools/nested-test.sh` or `tools/vm.sh`, which cannot reach it; where neither can do it, a script is added that reaches only the sandbox or the test machine.
 - `make dev` and `make install` are the author's: a visible nested session, and an install on the running system with `sudo`.
 
 ## Documentation
