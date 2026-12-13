@@ -50,8 +50,9 @@ Singleton {
     signal secretRead(int id, string text)
     // A secret note's title and text saved.
     signal secretSaved(int id)
-    // The keyring did not take a secret note's text or draft.
-    signal keyringFailed(int id)
+    // The keyring did not do its part for a secret note: "save" its text, keep its "draft" or "read" it. Other
+    // work for the same note may still be waiting its turn.
+    signal keyringFailed(int id, string work)
 
     readonly property var db: LocalStorage.openDatabaseSync("hyprdora-notes", "", "HyprDora notes", 1000000, created => {
         created.changeVersion("", "3", tx => tx.executeSql("CREATE TABLE notes (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', secret INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, modified INTEGER NOT NULL, draft TEXT, draftText INTEGER NOT NULL DEFAULT 0)"));
@@ -290,7 +291,7 @@ Singleton {
         secretTool(["store", `--label=HyprDora: note${draft ? " (draft)" : ""}`].concat(keyringItem(id, draft)), text, (output, ok) => {
             if (!ok) {
                 console.warn(log, "the keyring did not take note", id);
-                keyringFailed(id);
+                keyringFailed(id, draft ? "draft" : "save");
             }
             done(ok);
         });
@@ -422,7 +423,7 @@ Singleton {
                     } else {
                         console.warn(log, "the keyring did not give the draft of note", id);
                         markSecretDraft(id, title);
-                        keyringFailed(id);
+                        keyringFailed(id, "save");
                         done();
                     }
                 });
@@ -580,7 +581,7 @@ Singleton {
                     secretRead(id, text);
                 } else {
                     console.warn(log, "the keyring did not give the text of note", id);
-                    keyringFailed(id);
+                    keyringFailed(id, "read");
                 }
                 done();
             };
