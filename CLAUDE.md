@@ -3,6 +3,7 @@
 ## For Claude
 
 - What a script can check, a script checks: a lint rule, a hook, a tool in `tools/`, rather than reading or a rule to remember. When work shows that something repeats, was got wrong twice or is checked by eye, propose a script, hook, skill or rule for it, or a fix to one that turned out wrong.
+- Each time something is done by hand or with a throwaway script (in the scratchpad, `build/` or a long command) that a later session would need again, tell the author at the latest when handing the work over: what it does, which script in `tools/` it would go into or a new one, and ask whether to add it. Look first whether a script there already does it.
 - Read command output narrowed (`tail`, `grep`, `cut`, `git log --oneline`), not whole logs; check a shell's state through IPC as text, and take a screenshot only where the look changes.
 - Before a feature's commit, run `/code-review` on its diff; `/security-review` too when it touches a place `.claude/rules/security.md` lists, or how a secret is stored, shown, copied or removed.
 - The review fits the change: `/code-review low` for a small fix in one place; the usual level for a larger change, and for anything that touches secrets, root, polkit or the disk.
