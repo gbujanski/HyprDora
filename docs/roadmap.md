@@ -80,7 +80,7 @@ Found by the author on 2026-12-10, before the features that remain, as this is t
 - [x] One password at start: when the TPM refused the password right after being bound to it, the changes made so far (crypttab, PAM, the TPM's slot) stayed, and the settings asked for a recovery key that did not exist yet. They are now undone, and the settings say it could not be changed
 - [x] A new password for a hotspot whose saved profile is open was dropped without a word, and the hotspot started open. The profile now gets WPA2 with the password, as does one with WEP
 - [ ] Recently used files with `&` or an apostrophe in their path are missing from the launcher, as the XML entities in the list are not decoded
-- [ ] A hotspot profile deleted outside the shell after the shell made it: the hotspot does not turn on again until the shell restarts (to confirm)
+- [x] A hotspot profile deleted outside the shell after the shell made it: the hotspot did not turn on again until the shell restarted. A new one is now made
 - [x] One password at start: the recovery key on screen was lost when the shell restarted by itself before it was saved, as after NetworkManager's restart. That restart now waits for the key to be saved, and for any change to it to finish
 - [x] A secret note's draft was lost when the keyring's unlock prompt was cancelled while saving, as a failed read was taken for a draft without text. The draft now stays, and the note says it is not saved
 - [x] One password at start: turning it off could report that nothing changed although the disk's password already had, when a later step such as building the start images failed. The old ways into the disk now go last, and a failure before that puts everything back
