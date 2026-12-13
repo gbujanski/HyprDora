@@ -289,7 +289,7 @@ Singleton {
         while ((m = pattern.exec(recentFile.text())) !== null) {
             let path;
             try {
-                path = decodeURIComponent(m[1]);
+                path = decodeURIComponent(Strings.unescaped(m[1]));
             } catch (e) {
                 continue;
             }
