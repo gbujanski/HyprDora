@@ -82,6 +82,8 @@ Singleton {
     readonly property bool location: overrides.location === true
     // Whether the time zone follows the location, which it needs on as well.
     readonly property bool automaticTimezone: overrides.automaticTimezone === true
+    // Time before asking again for the zone of a place, after no answer.
+    readonly property int timezoneRetry: 5 * 60 * 1000
     // Icon theme for applications, the launcher and GTK: one of iconThemes. The shell reads it at start.
     readonly property var iconThemes: ["Papirus", "Adwaita"]
     readonly property string iconTheme: iconThemes.includes(overrides.iconTheme) ? overrides.iconTheme : "Papirus"

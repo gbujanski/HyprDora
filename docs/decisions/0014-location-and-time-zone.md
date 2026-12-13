@@ -9,7 +9,7 @@
 - Open-Meteo, already the weather's service, gives the zone for the place, rounded to about a kilometre, from the zones' borders.
 - A polkit rule lets an administrator at the computer change the time zone, and only the zone, without a password.
 
-**Consequences.** Applications have no location until it is turned on. A program running as the user can set a wrong time zone; the journal, file times and one-time codes keep UTC, so the harm is a wrong clock until the zone is set again. Without the network the zone waits, as the location does.
+**Consequences.** Applications have no location until it is turned on. A program running as the user can set a wrong time zone; the journal, file times and one-time codes keep UTC, so the harm is a wrong clock until the zone is set again. Without the network or an answer the zone waits and is asked for again, as the location does.
 
 **Rejected.**
 
