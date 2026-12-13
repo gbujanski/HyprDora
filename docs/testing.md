@@ -6,7 +6,7 @@ Changes are checked with `make lint`, `Hyprland --verify-config` for the Lua con
 
 ## Nested test runner
 
-`tools/nested-test.sh NAME BODY` starts a nested Hyprland with the shell from the repository, runs a short bash file against it, and closes it, in a few seconds. The real session is not touched: the nested one has its own config, state and data folders and Wayland socket, and its window opens on workspace 10, out of sight, drawing on a headless output of its own. Results go to `build/test/NAME`; the script's header lists its options, such as real settings, an empty account, or a session bus of its own for notifications.
+`tools/nested-test.sh NAME BODY` starts a nested Hyprland with the shell from the repository, runs a short bash file against it, and closes it, in a few seconds. It runs in a sandbox (`bwrap`) that cannot reach the computer: no system bus, network, sound, devices or processes of the session, and every file read-only but the results. Its window opens on workspace 10, out of sight, drawing on a headless output of its own. Results go to `build/test/NAME`; the script's header lists its options, such as real settings or an empty account.
 
 ```bash
 cat > /tmp/sound.sh <<'EOF'
@@ -18,15 +18,15 @@ EOF
 tools/nested-test.sh sound /tmp/sound.sh
 ```
 
-In the test file, `q` calls the nested shell's IPC, `W` types or presses keys with `wtype`, and `$T` is the result folder. Wi-Fi, Bluetooth, sound, drives and brightness act on the real hardware. `HOOKS=notes` adds IPC for the test alone, from `tools/test-hooks/notes`, to a copy of the shell, to drive what cannot be clicked there; the shell itself never has it. `OPENMETEO=1` answers in place of Open-Meteo and keeps a time zone of the test's own, for the weather and the automatic time zone, whose real change a test must not make. `SCREENS=1` gives the test monitors, a laptop screen and a light sensor of its own, for the brightness, dimming when idle and the automatic brightness; without it the brightness is the real screen's. `LAYOUT=1` lets a test change the display layout, with virtual monitors. A test is ended after 120 seconds, or `TIMEOUT`.
+In the test file, `q` calls the nested shell's IPC, `W` types or presses keys with `wtype`, and `$T` is the result folder. Wi-Fi, Bluetooth, sound and drives are missing there, as on a computer without them; they are tried in a test machine. A restart, power off or suspend the shell asks for is only noted, for `power` in the test file. `HOOKS=notes` adds IPC for the test alone, from `tools/test-hooks/notes`, to a copy of the shell, to drive what cannot be clicked there; the shell itself never has it. `OPENMETEO=1` answers in place of Open-Meteo and keeps a time zone of the test's own, for the weather and the automatic time zone. `SCREENS=1` gives the test monitors, a laptop screen and a light sensor of its own, for the brightness, dimming when idle and the automatic brightness. `LAYOUT=1` lets a test change the display layout, with virtual monitors. A test is ended after 120 seconds, or `TIMEOUT`.
 
 ## Saved hotspots
 
-`tools/test-hotspot.py` tries the hotspot's helper on profiles that are open, have WEP or allow old ciphers, made for a moment in the real NetworkManager. It turns nothing on, so the Wi-Fi connection stays. Run it after a change to `shell/scripts/nm-connect.py`; joining the hotspot with a phone is left to do by hand.
+`tools/test-hotspot.py` tries the hotspot's helper on profiles that are open, have WEP or allow old ciphers, made for a moment in a test machine's NetworkManager; it refuses to run elsewhere, and its header says how to start it. Run it after a change to `shell/scripts/nm-connect.py`; joining the hotspot with a phone is left to do by hand.
 
 ## Test machines
 
-`tools/vm.sh KIND COMMAND` installs and runs a whole system in QEMU, for what a nested session cannot show: an install from COPR on a minimal Fedora (`copr`), from the ISO (`iso`), or onto an encrypted disk with Secure Boot and a TPM (`enc`); a computer with no network card (`bare`). The install answers the installer's questions itself; the disk and logs stay in `build/vm/KIND`. Its header lists the commands: starting and stopping, SSH, scripts as root, the repository's packages, the shell's IPC, QEMU's monitor, screenshots and clicks. `record` restarts it and records the start as it looks on a computer, from the disk password to the desktop; `splash` draws the boot splash without a restart. `wifi` adds virtual Wi-Fi cards, so a hotspot is tried without touching the computer's own connection.
+`tools/vm.sh KIND COMMAND` installs and runs a whole system in QEMU, for what a nested session cannot show: an install from COPR on a minimal Fedora (`copr`), from the ISO (`iso`), or onto an encrypted disk with Secure Boot and a TPM (`enc`); a computer with no network card (`bare`). QEMU runs in a sandbox that writes only to its own folder, and a command for the machine is refused unless the machine itself answers. The install answers the installer's questions itself; the disk and logs stay in `build/vm/KIND`. Its header lists the commands: starting and stopping, SSH, scripts as root, the repository's packages, the shell's IPC, QEMU's monitor, screenshots and clicks. `record` restarts it and records the start as it looks on a computer, from the disk password to the desktop; `splash` draws the boot splash without a restart. `wifi` adds virtual Wi-Fi cards, so a hotspot is tried without touching the computer's own connection.
 
 ```bash
 tools/vm.sh iso install     # after make iso

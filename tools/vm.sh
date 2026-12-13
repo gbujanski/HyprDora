@@ -11,7 +11,7 @@
 #            reboot [TEXT] restarts it, as start does
 #            run           boots it, SSH forwarded from 127.0.0.1 (copr 2226, iso 2225, enc 2224)
 #            bare          boots it without a network card, SSH over vsock; `mon device_add …` adds one
-#                          with run or bare, `mon device_add usb-host,vendorid=0x…,productid=0x…,id=NAME`
+#                          with USB=1 and run or bare, `mon device_add usb-host,vendorid=0x…,productid=0x…,id=NAME`
 #                          passes a USB device of the host through and `mon device_del NAME` gives it back
 #            ssh [CMD]     a command in it as tester, or a shell
 #            root [CMD]    a command in it as root, or the script on standard input
@@ -39,6 +39,9 @@
 #            click X Y     a left click at X Y
 # A test that changes the account's password writes the new one to build/vm/KIND/password, the disk's
 # to build/vm/KIND/disk-password, and a recovery key to build/vm/KIND/recovery-key, where root and start read them.
+# A command for the machine goes nowhere else: it is refused unless the machine runs and answers as another system than
+# this computer. QEMU runs in a sandbox (bwrap) where it can write to build/vm/KIND alone and sees no device of the
+# computer, but for USB=1, which is the author's; the network is the computer's, which the machine reaches as 10.0.2.2.
 # GL=1 with start, run or bare gives it a GPU through the host's (virgl). QEMU runs under a hard memory limit,
 # so the host stops it rather than freezing the desktop; the disk lives in build/, never in tmpfs.
 # It gets a quarter of the computer's memory, at least 2.5 GB, and half its processors; MEMORY=MB and CPUS=N
@@ -77,15 +80,36 @@ s.close()
 PY
 }
 
-guest() {
+# SSH to the machine. Only `guest` and boot_id use it.
+connect() {
     local target=(-p "$PORT" tester@127.0.0.1)
     [ "$(cat "$W/mode" 2>/dev/null)" = bare ] && target=("tester@vsock/$CID")
     ssh -i "$KEY" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
-        -o ServerAliveInterval=30 -o ConnectTimeout=5 "${target[@]}" "$@"
+        -o ServerAliveInterval=30 -o ConnectTimeout=5 "${target[@]}" -- "$@"
+}
+
+# A command in the machine, its standard input passed on, and only there: the machine has to run, and what answers on
+# its port to have booted apart from this computer.
+proven=""
+guest() {
+    local id
+    if [ -z "$proven" ]; then
+        running || { echo "$KIND is off" >&2; return 1; }
+        id=$(boot_id)
+        [ -n "$id" ] || { echo "$KIND does not answer" >&2; return 1; }
+        [ "$id" != "$(cat /proc/sys/kernel/random/boot_id)" ] || { echo "this is not $KIND but the computer itself" >&2; return 1; }
+        proven=yes
+    fi
+    connect "$@"
 }
 
 running() {
-    pgrep -f -- "^[^ ]*qemu-system-x86_64 -name hyprdora-$KIND " >/dev/null
+    pgrep -f -- "^[^ ]*qemu-system-x86_64 .*-name hyprdora-$KIND " >/dev/null
+}
+
+# A name for a file or folder in build/vm/KIND, which no path can lead out of.
+need_name() {
+    [[ "$1" =~ ^[A-Za-z0-9_-][A-Za-z0-9._-]*$ ]] || { echo "a name takes letters, digits and . _ -" >&2; exit 2; }
 }
 
 need_off() {
@@ -132,7 +156,7 @@ console() {
 }
 
 boot_id() {
-    guest cat /proc/sys/kernel/random/boot_id 2>/dev/null
+    connect cat /proc/sys/kernel/random/boot_id 2>/dev/null </dev/null
 }
 
 # Waits for a boot to end in SSH, answering the disk's questions on the way: the PIN, and the passphrase
@@ -229,6 +253,7 @@ CPUS=${CPUS:-$(($(nproc) < 4 ? 2 : $(nproc) / 2))}
 
 qemu() {
     need qemu-system-x86_64 qemu-kvm
+    need bwrap bubblewrap
     [ -e "$W/disk.qcow2" ] || qemu-img create -q -f qcow2 "$W/disk.qcow2" 40G
     [ -e "$W/vars.qcow2" ] || cp "$vars" "$W/vars.qcow2"
     local args=(-name "hyprdora-$KIND" -machine "$machine" -enable-kvm -cpu host -smp "$CPUS" -m "$MEMORY"
@@ -251,8 +276,16 @@ qemu() {
     else
         args+=(-display none -vga virtio)
     fi
+    # QEMU writes to the machine's folder alone, and reaches neither the session's sockets nor the devices: its
+    # monitor could otherwise write files, run commands and take a device over.
+    local sandbox=(--ro-bind / / --bind "$W" "$W" --dev /dev --dev-bind /dev/kvm /dev/kvm
+        --dev-bind-try /dev/vhost-vsock /dev/vhost-vsock --proc /proc --tmpfs /run --tmpfs /tmp --clearenv --setenv PATH /usr/bin
+        --ro-bind-try /run/systemd/resolve/stub-resolv.conf /run/systemd/resolve/stub-resolv.conf --unshare-pid --unshare-ipc --die-with-parent)
+    [ -z "${GL:-}" ] || sandbox+=(--dev-bind /dev/dri /dev/dri)
+    [[ "${iso:-}" != /tmp/* ]] || sandbox+=(--ro-bind "$iso" "$iso")
+    [ -z "${USB:-}" ] || sandbox+=(--dev-bind /dev/bus/usb /dev/bus/usb --ro-bind /run/udev /run/udev)
     systemd-run --user --scope --quiet -p MemoryMax="$((MEMORY + 512))M" -p MemorySwapMax=0 \
-        qemu-system-x86_64 "${args[@]}" "$@"
+        bwrap "${sandbox[@]}" qemu-system-x86_64 -sandbox on,obsolete=deny,elevateprivileges=deny,spawn=deny "${args[@]}" "$@"
     echo "qemu exit: $?"
 }
 
@@ -353,6 +386,7 @@ SH
 log) console ;;
 backup | restore)
     need_off
+    need_name "${1:-default}"
     copy=$W/backup/${1:-default}
     from=$W to=$copy
     [ "$COMMAND" = restore ] && from=$copy to=$W
@@ -376,6 +410,7 @@ keys)
     # The installer keeps the serial console on the kernel's command line, so the system asks there.
     type_keys "$@" ;;
 shot)
+    need_name "${1:-}"
     mkdir -p "$W/shots"
     if [ -n "${GL:-}" ]; then
         guest "$SESSION; WAYLAND_DISPLAY=\$(ls \$XDG_RUNTIME_DIR | grep -m1 '^wayland-[0-9]\$') grim -" >"$W/shots/$1.png"
