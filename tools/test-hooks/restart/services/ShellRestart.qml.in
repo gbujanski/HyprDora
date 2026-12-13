@@ -1,0 +1,10 @@
+import Quickshell.Io
+
+    // Asks for the restart as NetworkManager's does, past the check that leaves a development shell alone;
+    // tools/test-bin/systemctl only notes it.
+    IpcHandler {
+        target: "restarttest"
+
+        function ask(): void { root.pending = true; }
+        function pending(): bool { return root.pending; }
+    }

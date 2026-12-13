@@ -1,0 +1,8 @@
+#!/bin/bash
+# systemctl for tools/nested-test.sh: a restart of the shell's service, which is the running session's own,
+# is only noted, for `restarted` in the test's body; every other call goes to the real one.
+if [ "$*" = "--user restart hyprdora-shell.service" ]; then
+    touch "$NESTED_RESTARTED"
+    exit
+fi
+exec /usr/bin/systemctl "$@"
