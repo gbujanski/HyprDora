@@ -107,6 +107,7 @@ Found by the author on 2026-12-10, before the features that remain, as this is t
 - [ ] The login screen with an external monitor: its elements sit left of centre on the laptop's screen and slightly left on the ultrawide, as if laid out for the combined width
 - [ ] The disk password screen at start and the login screen alike: the same font, weight, size and colours, so the start does not jump from one look to another; whether both can feel like one screen
 - [ ] `make iso` downloads Fedora's netinst ISO into `build/iso/source` when it is missing, checked against Fedora's signed checksum, rather than leaving that to be done by hand after a fresh clone
+- [ ] `tools/vm.sh` does what loose scripts beside the test machines do now: start the encrypted one and type its password, run a script in it as root, and copy a machine before a test and put it back after
 
 ### 10. Features
 
