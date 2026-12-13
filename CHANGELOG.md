@@ -53,6 +53,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - A keyboard light with a few levels changes a level at a time: its slider stops at each and the keys step through them, where before the first quarter of the slider and a key pressed from off did nothing; the laptop's own key for it shows in the action center too
 - A USB microphone or sound card shows its own name in the sound panel rather than "Microphone" or "Speakers"; the built-in card's devices are called built-in speakers and microphone, and what is plugged into its jack wired headphones and microphone
 - A panel open on one monitor closes on a click on another, as on its own screen, and its button on the other monitor's bar moves it there
+- An application given a workspace of its own opens there also when its windows go by another name than its desktop entry says, as with Zen from Flathub, which opened on the workspace in view
 - The three-finger swipe goes to the workspace next by number, even an empty one, so it no longer stops on workspace 3 once the windows on 1 and 2 are closed
 - A computer without a Wi-Fi card says so in the Wi-Fi tile and page, rather than searching for networks for ever, and its bar has no Wi-Fi icon
 - Buttons such as Apply and Cancel that appear in a long page of settings scroll into view rather than staying below the edge, and an arrow at the top or bottom shows there is more to scroll to
