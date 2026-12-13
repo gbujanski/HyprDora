@@ -18,6 +18,8 @@
 #   KEYRING       a gnome-keyring of its own, empty and unlocked, its password "test", on a bus of its own
 #                 (OWN_BUS is implied); in the body `keyring lock`, `keyring stop` and `keyring start`, which
 #                 also unlocks it again. No prompt can show, so an unlock the shell asks for fails.
+#                 `keyring refuse draft|note|lookup` fails the next write of a note's draft or text, or the
+#                 next read, after a second, as a prompt cancelled (tools/test-bin/secret-tool)
 #   HOOKS         a name in tools/test-hooks, such as notes: the shell runs from a copy in build/test/NAME/shell
 #                 with IPC of its own for the test, to drive what has no IPC and cannot be clicked. Each file
 #                 there, PATH.qml.in, goes into the copy's PATH.qml before its last brace, its imports on top.
@@ -94,6 +96,7 @@ keyring() {
         busctl --user call org.freedesktop.secrets /org/freedesktop/secrets org.freedesktop.Secret.Service \
             Lock ao 1 /org/freedesktop/secrets/collection/login >/dev/null
         ;;
+    refuse) echo "$2" >"$KEYRING_REFUSE" ;;
     esac
 }
 
@@ -108,7 +111,10 @@ export HYPRLAND_INSTANCE_SIGNATURE=$outer
 hyprctl eval 'HyprDoraNestedTest = hl.window_rule({ name = "hyprdora-nested-test", match = { class = "^(aquamarine)$" }, workspace = "10 silent" })' >/dev/null
 trap 'keyring stop; HYPRLAND_INSTANCE_SIGNATURE=$outer hyprctl eval "HyprDoraNestedTest:set_enabled(false)" >/dev/null 2>&1' EXIT
 
-if [ -n "${KEYRING:-}" ]; then keyring start || exit 1; fi
+if [ -n "${KEYRING:-}" ]; then
+    keyring start || exit 1
+    export KEYRING_REFUSE=$T/keyring-refuse PATH=$R/tools/test-bin:$PATH
+fi
 
 before=$(instances)
 cd "$R" || exit 1
