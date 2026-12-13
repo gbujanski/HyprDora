@@ -127,6 +127,8 @@ Item {
             return;
         if (secret) {
             draftTimer.stop();
+            // The text stays until the keyring has it, as the save may wait for its unlocking and fail.
+            hideTimer.stop();
             saving = true;
             failed = false;
             Notes.saveSecret(openId, titleField.text, revealed ? secretText : null);
@@ -300,8 +302,10 @@ Item {
             content.saving = false;
             content.reading = false;
             content.failed = true;
-            if (content.revealed)
+            if (content.revealed) {
                 content.secretKept = null;
+                hideTimer.restart();
+            }
         }
     }
 

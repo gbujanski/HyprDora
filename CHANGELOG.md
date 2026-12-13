@@ -62,14 +62,15 @@ What changed for someone using HyprDora, release by release. A change goes under
 - The camera indicator no longer shows while WirePlumber merely offers the camera, as on laptops with an Intel IPU6 camera; it names the application that takes the camera through PipeWire, and the screen indicator names the application that shares the screen
 - A monitor's speakers, over HDMI, DisplayPort or USB-C, are in the sound panel by the monitor's name, and plugging the monitor in asks whether to switch to them; on a laptop's built-in sound card they were missing while its own speakers played. Should a change of output fail, the output from before comes back and the panel says so
 - The screen no longer dims, locks or goes to sleep while a video plays in a browser, or while another application asks for the screen to stay on; with a `~/.config/hypr/hypridle.conf` of your own, add `ignore_dbus_inhibit = true` to its `general` section
+- A secret note's unsaved changes are no longer lost when the keyring's unlock prompt is cancelled while saving them
 
 ### Security
 
 - The SSH server is off on a new installation; `sudo systemctl enable --now sshd` turns it on
 - The file manager no longer looks for Windows computers on the network, which left a service listening until logout; a share opens at `smb://address`
 - The calendar sends the account's app password only to its own server over https: a path or a redirect that leads elsewhere is refused
-- A copied secret's checksum, from which a short password could be guessed, no longer shows for a moment to other accounts on the computer
 - A note made secret starts without a title and asks for one: before, its first line stayed readable as the title, even when it was the password itself. Check the titles of notes made secret earlier
+- A copied secret's checksum, from which a short password could be guessed, no longer shows for a moment to other accounts on the computer
 
 [All changes since 0.3.0](https://github.com/gbujanski/HyprDora/compare/v0.3.0...main)
 
