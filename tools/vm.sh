@@ -31,6 +31,8 @@
 # to build/vm/KIND/disk-password, and a recovery key to build/vm/KIND/recovery-key, where root and start read them.
 # GL=1 with start, run or bare gives it a GPU through the host's (virgl). QEMU runs under a hard memory limit,
 # so the host stops it rather than freezing the desktop; the disk lives in build/, never in tmpfs.
+# It gets a quarter of the computer's memory, at least 2.5 GB, and half its processors; MEMORY=MB and CPUS=N
+# with start, run, bare or install choose others.
 set -u
 [ -n "${1:-}" ] && [ -n "${2:-}" ] || { sed -n '2,3p' "$0"; exit 2; }
 KIND=$1 COMMAND=$2
@@ -204,11 +206,15 @@ if [ "$KIND" = enc ]; then
     machine=q35,smm=on
 fi
 
+# A quarter of the computer's memory and half its processors, but no less than the installer needs.
+MEMORY=${MEMORY:-$(awk '/^MemTotal:/ { m = int($2 / 4096); print m < 2560 ? 2560 : m }' /proc/meminfo)}
+CPUS=${CPUS:-$(($(nproc) < 4 ? 2 : $(nproc) / 2))}
+
 qemu() {
     need qemu-system-x86_64 qemu-kvm
     [ -e "$W/disk.qcow2" ] || qemu-img create -q -f qcow2 "$W/disk.qcow2" 40G
     [ -e "$W/vars.qcow2" ] || cp "$vars" "$W/vars.qcow2"
-    local args=(-name "hyprdora-$KIND" -machine "$machine" -enable-kvm -cpu host -smp 2 -m 2560
+    local args=(-name "hyprdora-$KIND" -machine "$machine" -enable-kvm -cpu host -smp "$CPUS" -m "$MEMORY"
         -drive "if=pflash,format=qcow2,readonly=on,file=$firmware"
         -drive "if=pflash,format=qcow2,file=$W/vars.qcow2"
         -drive "file=$W/disk.qcow2,if=virtio,cache=unsafe"
@@ -228,7 +234,7 @@ qemu() {
     else
         args+=(-display none -vga virtio)
     fi
-    systemd-run --user --scope --quiet -p MemoryMax=3G -p MemorySwapMax=0 \
+    systemd-run --user --scope --quiet -p MemoryMax="$((MEMORY + 512))M" -p MemorySwapMax=0 \
         qemu-system-x86_64 "${args[@]}" "$@"
     echo "qemu exit: $?"
 }
