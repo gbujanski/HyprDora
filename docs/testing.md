@@ -36,7 +36,7 @@ tools/vm.sh iso stop
 
 Before a test that could break the machine, `backup` copies it while it is off, and `restore` puts it back; on Btrfs the copy takes no time and little space.
 
-`tools/test-boot-unlock.py` tests one password at start in the encrypted machine: every step of turning it on and off and of changing it fails in turn, and the disk must still open after each. Run it after a change to `configs/boot-unlock/`; it takes about half an hour and leaves the machine as it was.
+`tools/test-boot-unlock.py` tests one password at start in the encrypted machine: every step of turning it on and off and of changing it fails in turn, and the disk must still open after each. Run it after a change to `configs/boot-unlock/`; after a small change give it the scenarios the change touches, as in `tools/test-boot-unlock.py rebind`; its header lists them. It leaves the machine as it was.
 
 ## Manual checklist
 
