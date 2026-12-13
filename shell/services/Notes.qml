@@ -12,17 +12,18 @@ import Quickshell.Services.Pam
 // keyring, which the login password encrypts on disk; showing that text asks for the account's password,
 // which counts for five minutes. A note may have a draft, what was typed and not saved yet, kept apart from
 // the note itself: an ordinary note's text in the database; a secret note's title in the database and its
-// text as a second item in the keyring, never beside the database's text. The database says what there is:
-// a keyring item it does not back is left over from work cut short, and is removed; a draft it marks without
-// an item in the keyring has a title of its own alone, or its text was cut short, and the saved text shows.
+// text as a second item in the keyring, never beside the database's text. The database says what there is, a
+// draft's text too: a keyring item it does not back, left over from work cut short or from a keyring locked
+// when it was to go, is never read, and is removed once it can be.
 // Text the keyring did not take, as when its unlocking is cancelled, is held in memory alone until it does.
 // Each database has an id of its own, an attribute of each of its items, so that another database, as a
 // test's, never reads, writes or removes this one's items.
 Singleton {
     id: root
 
-    // [{ id, title, body, draft, secret, created, modified }], the last changed first; body is empty for a
-    // secret. draft is null without one; for a secret it is the title, its text being in the keyring.
+    // [{ id, title, body, draft, draftText, secret, created, modified }], the last changed first; body is empty
+    // for a secret. draft is null without one; for a secret it is the title, and draftText says whether the
+    // keyring has a text of the draft's own.
     property var notes: []
     // Until when the account's password counts for showing secrets, in milliseconds since the epoch.
     property real unlockedUntil: 0
@@ -53,7 +54,7 @@ Singleton {
     signal keyringFailed(int id)
 
     readonly property var db: LocalStorage.openDatabaseSync("hyprdora-notes", "", "HyprDora notes", 1000000, created => {
-        created.changeVersion("", "2", tx => tx.executeSql("CREATE TABLE notes (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', secret INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, modified INTEGER NOT NULL, draft TEXT)"));
+        created.changeVersion("", "3", tx => tx.executeSql("CREATE TABLE notes (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', secret INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, modified INTEGER NOT NULL, draft TEXT, draftText INTEGER NOT NULL DEFAULT 0)"));
     })
 
     /**
@@ -94,9 +95,18 @@ Singleton {
 
     /** Brings a database made by an older version up to date. */
     function migrate() {
-        // Version 2: drafts.
-        if (db.version === "1")
-            db.changeVersion("1", "2", tx => tx.executeSql("ALTER TABLE notes ADD COLUMN draft TEXT"));
+        const from = db.version;
+        if (from !== "1" && from !== "2")
+            return;
+        db.changeVersion(from, "3", tx => {
+            // Version 2: drafts.
+            if (from === "1")
+                tx.executeSql("ALTER TABLE notes ADD COLUMN draft TEXT");
+            // Version 3: whether a secret's draft has a text of its own. Not known of those there are, so the
+            // keyring is asked.
+            tx.executeSql("ALTER TABLE notes ADD COLUMN draftText INTEGER NOT NULL DEFAULT 0");
+            tx.executeSql("UPDATE notes SET draftText = 1 WHERE secret = 1 AND draft IS NOT NULL");
+        });
     }
 
     /**
@@ -120,6 +130,7 @@ Singleton {
                     title: r.title,
                     body: r.body,
                     draft: r.hasDraft ? r.draft : null,
+                    draftText: r.hasDraft === 1 && r.draftText === 1,
                     secret: r.secret === 1,
                     created: r.created,
                     modified: r.modified
@@ -164,12 +175,12 @@ Singleton {
     }
 
     /**
-     * Gives whether a note has a draft.
+     * Gives whether a secret note's draft has a text of its own in the keyring.
      * @param {int} id  note
      * @returns {bool}
      */
-    function hasDraft(id) {
-        return notes.find(n => n.id === id)?.draft != null;
+    function hasDraftText(id) {
+        return notes.find(n => n.id === id)?.draftText ?? false;
     }
 
     /**
@@ -182,12 +193,13 @@ Singleton {
     }
 
     /**
-     * Marks a secret note's draft in the database, with the title typed.
+     * Marks a secret note's draft in the database, with the title typed. A new draft has no text yet, whatever
+     * an earlier one left in the keyring.
      * @param {int} id  note
      * @param {string} title  the title typed
      */
     function markSecretDraft(id, title) {
-        db.transaction(tx => tx.executeSql("UPDATE notes SET draft = ? WHERE id = ? AND secret = 1", [title.trim(), id]));
+        db.transaction(tx => tx.executeSql("UPDATE notes SET draftText = draftText AND draft IS NOT NULL, draft = ? WHERE id = ? AND secret = 1", [title.trim(), id]));
         reload();
     }
 
@@ -345,17 +357,20 @@ Singleton {
      */
     function saveSecretDraft(id, title, text) {
         enqueue(done => {
-            // The mark first, so the keyring never holds a draft the database does not know of.
             markSecretDraft(id, title);
             if (text === null) {
                 done();
                 return;
             }
             write(id, true, text, ok => {
-                if (ok)
+                if (ok) {
+                    // Only now, so that a text an earlier draft left there is never taken for this one's.
+                    db.transaction(tx => tx.executeSql("UPDATE notes SET draftText = 1 WHERE id = ? AND secret = 1 AND draft IS NOT NULL", [id]));
+                    reload();
                     delete held[id];
-                else
+                } else {
                     held[id] = text;
+                }
                 done();
             });
         });
@@ -398,7 +413,7 @@ Singleton {
                 store(text);
             else if (isHeld(id))
                 store(held[id]);
-            else if (hasDraft(id))
+            else if (hasDraftText(id))
                 read(id, true, (draft, absent) => {
                     if (draft !== null) {
                         store(draft);
@@ -451,13 +466,13 @@ Singleton {
 
     /**
      * Gives this database's id to the items an older version left without one, where this database has
-     * their secret note, and their draft's mark for a draft's item; others are left as they are. Tried at
+     * their secret note, and a draft with a text for a draft's item; others are left as they are. Tried at
      * each start until it has once seen the whole keyring unlocked.
      */
     function adoptKeyring() {
         enqueue(done => forEachNoteItem([], (path, id, draft, attributes, next) => {
                 const note = notes.find(n => n.id === id);
-                if (attributes["notes-db"] !== undefined || !note?.secret || (draft && note.draft === null)) {
+                if (attributes["notes-db"] !== undefined || !note?.secret || (draft && !note.draftText)) {
                     next();
                     return;
                 }
@@ -478,12 +493,12 @@ Singleton {
 
     /**
      * Removes this database's keyring items it does not back: a note's text where it is not a secret note,
-     * a draft's where it marks no draft. Those of a locked keyring wait for another time.
+     * a draft's where it knows of no draft's text. Those of a locked keyring wait for another time.
      */
     function tidyKeyring() {
         enqueue(done => forEachNoteItem(["notes-db", keyringId], (path, id, draft, attributes, next) => {
                 const note = notes.find(n => n.id === id);
-                if (note?.secret && (!draft || note.draft !== null)) {
+                if (note?.secret && (!draft || note.draftText)) {
                     next();
                     return;
                 }
@@ -573,7 +588,7 @@ Singleton {
             // the saved text in its place, as a change to that would be kept over the draft.
             if (isHeld(id))
                 give(held[id]);
-            else if (hasDraft(id))
+            else if (hasDraftText(id))
                 read(id, true, (text, absent) => absent ? read(id, false, give) : give(text));
             else
                 read(id, false, give);
