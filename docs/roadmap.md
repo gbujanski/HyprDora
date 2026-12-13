@@ -82,7 +82,7 @@ Found by the author on 2026-12-10, before the features that remain, as this is t
 - [ ] Recently used files with `&` or an apostrophe in their path are missing from the launcher, as the XML entities in the list are not decoded
 - [ ] A hotspot profile deleted outside the shell after the shell made it: the hotspot does not turn on again until the shell restarts (to confirm)
 - [x] One password at start: the recovery key on screen was lost when the shell restarted by itself before it was saved, as after NetworkManager's restart. That restart now waits for the key to be saved, and for any change to it to finish
-- [ ] A secret note's draft can be lost when the keyring's unlock prompt is cancelled while saving: a failed read is taken for a draft without text
+- [x] A secret note's draft was lost when the keyring's unlock prompt was cancelled while saving, as a failed read was taken for a draft without text. The draft now stays, and the note says it is not saved
 - [x] One password at start: turning it off could report that nothing changed although the disk's password already had, when a later step such as building the start images failed. The old ways into the disk now go last, and a failure before that puts everything back
 - [x] One password at start: an account password changed while it was being turned on did not reach the TPM; it now follows as soon as turning it on ends
 - [ ] The automatic time zone does not try again after a failed request for the zone, and stays wrong until the next move or restart of the shell
