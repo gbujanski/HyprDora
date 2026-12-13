@@ -2,7 +2,8 @@
 # System restore for the shell's settings, run as root through pkexec.
 #   list         one snapshot per line: number, type, date (UTC), description, separated by tabs
 #   create NAME  takes a snapshot of the system now
-#   restore N    replaces the system with snapshot N and restarts
+#   restore N    replaces the system with snapshot N and restarts; when one password at start could not be
+#                matched to it, exits with 3 instead, for the shell to say so before the restart
 set -u
 SNAPSHOTS=/.snapshots
 

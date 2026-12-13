@@ -5,6 +5,8 @@
 set -uo pipefail
 
 SNAPSHOTS=/.snapshots
+# The exit code of a rollback that is done, but with one password at start not matched to the snapshot.
+UNMATCHED=3
 ROOT_SUBVOLUME=root
 # Subvolume name prefix for the system replaced by a rollback; the latest one is kept so the rollback can be undone.
 REPLACED_PREFIX=root.replaced-
@@ -54,7 +56,7 @@ EOF
     finished) echo "Done. The system returns to snapshot %s after a restart." ;;
     restart) echo "Restart now? [Y/n] " ;;
     later) echo "Restart when ready to finish the rollback." ;;
-    boot_unlock) echo "One password at start could not be matched to this snapshot; have the disk's recovery key at hand." ;;
+    boot_unlock) echo "One password at start could not be matched to this snapshot; have the disk's password or recovery key at hand." ;;
     failed) echo "Rollback failed: %s. The system was not changed." ;;
     esac
 }
@@ -90,7 +92,7 @@ EOF
     finished) echo "Gotowe. Po restarcie system wróci do migawki %s." ;;
     restart) echo "Uruchomić ponownie teraz? [T/n] " ;;
     later) echo "Uruchom komputer ponownie, aby zakończyć przywracanie." ;;
-    boot_unlock) echo "Nie udało się dopasować jednego hasła przy starcie do tej migawki; miej pod ręką klucz odzyskiwania dysku." ;;
+    boot_unlock) echo "Nie udało się dopasować jednego hasła przy starcie do tej migawki; miej pod ręką hasło dysku lub klucz odzyskiwania." ;;
     failed) echo "Przywracanie nie powiodło się: %s. System nie został zmieniony." ;;
     esac
 }
@@ -159,11 +161,12 @@ pick_kernel() {
 
 # Makes one password at start in the new system agree with the disk's keys, which a snapshot does not hold.
 # A failure does not stop the rollback: the disk still opens, with the password or the recovery key.
+# Returns UNMATCHED then.
 match_boot_unlock() {
     local new_root=$1 helper=/usr/libexec/hyprdora/boot-unlock
     # Only an encrypted disk has keys.
     [ -x "$helper" ] && [ "$(lsblk -no TYPE "$(findmnt -nvo SOURCE /)" | head -1)" = crypt ] || return 0
-    env -u PKEXEC_UID "$helper" restored "$new_root" || say boot_unlock
+    env -u PKEXEC_UID "$helper" restored "$new_root" || { say boot_unlock; return "$UNMATCHED"; }
 }
 
 # Checks that the system is a btrfs root subvolume this tool knows how to replace.
@@ -190,7 +193,8 @@ rollback() {
     read -r -p "$(say confirm "$number" "$description")" answer
     [[ "$answer" =~ ^[yYtT]$ ]] || { say cancelled; return 0; }
 
-    restore_snapshot "$number" || return 1
+    restore_snapshot "$number"
+    case $? in 0 | "$UNMATCHED") ;; *) return 1 ;; esac
     read -r -p "$(say restart)" answer
     if [[ "$answer" =~ ^[nN]$ ]]; then
         say later
@@ -201,9 +205,9 @@ rollback() {
 
 # Replaces the system with a copy of a snapshot, without asking; the change takes effect after a restart.
 # The replaced system is kept as root.replaced-<date>, so the rollback itself can be undone.
-# Arguments: snapshot number.
+# Arguments: snapshot number. Returns UNMATCHED when done but for one password at start.
 restore_snapshot() {
-    local number=$1
+    local number=$1 matched
     check_root || return 1
     if [[ ! "$number" =~ ^[0-9]+$ ]] || [ ! -d "$SNAPSHOTS/$number/snapshot" ]; then
         say bad_number "$number"
@@ -228,6 +232,7 @@ restore_snapshot() {
         return 1
     fi
     match_boot_unlock "$top/$ROOT_SUBVOLUME.new"
+    matched=$?
     # Subvolumes nested in the system, such as the snapshots themselves and Docker data, move into the new system.
     while read -r child; do
         [ -n "$child" ] || continue
@@ -243,6 +248,7 @@ restore_snapshot() {
     rmdir "$top"
 
     say finished "$number"
+    return "$matched"
 }
 
 # Writes the reminder shown on the console login screen and after an SSH login, in the system language.
