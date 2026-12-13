@@ -32,6 +32,9 @@ Singleton {
     // Names changed while ddcutil was asking about the old ones, so it asks again when done.
     property bool detectAgain: false
 
+    // An external monitor has taken the last level asked for; the argument is its DdcDisplay.
+    signal externalWritten(var display)
+
     onExternalNamesChanged: Qt.callLater(detect)
 
     /** Asks ddcutil which external monitors answer DDC/CI, unless it is already asking. */
@@ -94,7 +97,10 @@ Singleton {
         model: root.detected
 
         DdcDisplay {
+            id: external
+
             required property var modelData
+            onWritten: root.externalWritten(external)
             connector: modelData.connector
             bus: modelData.bus
         }

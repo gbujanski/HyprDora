@@ -88,7 +88,7 @@ Found by the author on 2026-12-10, before the features that remain, as this is t
 - [x] The automatic time zone did not try again after a failed request for the zone, and stayed wrong until the next move or restart of the shell. It now asks again every five minutes while there is a network, and as soon as one returns when there was none
 - [x] One password at start: after a password change the TPM did not take, the button to set it up again disappeared once its form or the settings were closed; it now stays until it is set up again
 - [x] One password at start: removing the package while it was on left the autologin and the PAM lines, with no tool to undo them. They are now taken out, and the TPM goes on opening the disk, which has no other password
-- [ ] An external monitor dimmed for idleness that disconnects while asleep can stay at 10% brightness after the user comes back
+- [x] An external monitor dimmed for idleness that disconnected while asleep stayed at 10% brightness after the user came back. Its level is now kept until it is connected again, on whatever port
 - [x] The time zone could still change just after the automatic time zone was turned off, when a request for the zone was under way; turning it off now drops the request
 - [x] The MD5 sum of a copied secret was in a process's arguments for a moment 30 seconds later, where other accounts on the computer could read it and guess a short password from it. It now goes on standard input
 - [x] One password at start: turning it on wiped a recovery key the user already had before the last steps were done, so when one of those failed, as with a full `/boot`, neither that key nor the new one opened the disk. The earlier key now stays until all else is done
