@@ -26,6 +26,14 @@
 #            keys [TEXT]   types TEXT and Enter on its serial console, such as the disk passphrase at boot;
 #                          without TEXT it asks for it unseen, for a secret typed by the author in a terminal
 #            shot NAME     its screen as build/vm/KIND/shots/NAME.png; with GL=1, taken in the session
+#            record [SECONDS [TEXT…]]  restarts it as a computer without a serial console starts, with the splash,
+#                          and records its screen for SECONDS, 40 at first, or until the last TEXT: every frame that differs in
+#                          build/vm/KIND/shots/record, their middles side by side in shots/record.png. With enc
+#                          the disk's password is typed on its keyboard, or each TEXT in turn, 6 s apart, such
+#                          as a wrong one first; the last has to open the disk
+#            splash MODE [COMMAND…]  draws the boot splash in the running system, in plymouthd's MODE, such as boot
+#                          or updates, sends it each plymouth COMMAND, such as 'system-update --progress=45',
+#                          and takes shots/splash.png; it ends the session and returns to the login screen
 #            click X Y     a left click at X Y
 # A test that changes the account's password writes the new one to build/vm/KIND/password, the disk's
 # to build/vm/KIND/disk-password, and a recovery key to build/vm/KIND/recovery-key, where root and start read them.
@@ -151,6 +159,13 @@ wait_up() {
     return 1
 }
 
+# Starts it in the background, as run does.
+boot() {
+    rm -f "$W/run.log"
+    setsid nohup "$R/tools/vm.sh" "$KIND" run >"$W/run.out" 2>&1 </dev/null &
+    for _ in $(seq 1 20); do running && break; sleep 0.5; done
+}
+
 wait_off() {
     local end=$((SECONDS + $1))
     while running; do
@@ -262,9 +277,7 @@ install)
     kill "$http" ;;
 start)
     need_off
-    rm -f "$W/run.log"
-    setsid nohup "$R/tools/vm.sh" "$KIND" run >"$W/run.out" 2>&1 </dev/null &
-    for _ in $(seq 1 20); do running && break; sleep 0.5; done
+    boot
     wait_up 0 "" "$@" ;;
 stop)
     running || { echo "$KIND is off"; exit 0; }
@@ -352,6 +365,55 @@ shot)
         magick "$W/shots/$1.ppm" "$W/shots/$1.png" && rm "$W/shots/$1.ppm"
     fi
     echo "$W/shots/$1.png" ;;
+record)
+    need magick ImageMagick
+    seconds=${1:-40}
+    shift
+    [[ "$seconds" =~ ^[1-9][0-9]*$ ]] || { echo "record takes the seconds first, then the texts" >&2; exit 2; }
+    [ -n "$(boot_id)" ] || { echo "$KIND does not answer: tools/vm.sh $KIND start" >&2; exit 1; }
+    if [ "$KIND" = enc ] && [ $# -eq 0 ]; then
+        # With one password at start, which leaves a recovery key, the disk asks for the account's.
+        if [ -s "$W/recovery-key" ]; then set -- "$(secret password tester)"; else set -- "$(secret disk-password tester-disk)"; fi
+    fi
+    # Checked before the restart, as a disk left asking is out of reach of the commands here.
+    [[ "$*" != *[!A-Za-z0-9._!\ -]* ]] || { echo "record types only letters, digits, spaces and . _ ! -" >&2; exit 2; }
+    # Taken out again once it is up: with them the disk's questions do not reach the serial console.
+    splash=" rhgb quiet plymouth.ignore-serial-consoles"
+    # Those a failed recording left are taken out with them.
+    plain="sed -E -i '/^options /s/($splash)+\$//' /boot/loader/entries/*.conf && sync"
+    as_root <<<"$plain && sed -i '/^options /s/\$/$splash/' /boot/loader/entries/*.conf && sync" || exit 1
+    "$R/tools/vm.sh" "$KIND" stop || { as_root <<<"$plain"; exit 1; }
+    frames=$W/shots/record
+    rm -rf "$frames" "$frames.png"
+    mkdir -p "$frames"
+    boot
+    { [ $# -eq 0 ] || printf '%s\n' "$@"; } | python3 -I "$R/tools/vm-record.py" "$W/monitor.sock" "$frames" "$seconds"
+    recorded=$?
+    magick mogrify -format png "$frames/*.ppm" && rm "$frames"/*.ppm
+    magick montage -label '%t s' "$frames/*.png" -gravity center -crop 700x480+0+0 +repage \
+        -tile 4x -geometry +2+2 "$frames.png"
+    if ! wait_up 0 ""; then
+        echo "its boot entries still have$splash; a backup has them as they were" >&2
+        exit 1
+    fi
+    as_root <<<"$plain" || exit 1
+    echo "$frames.png"
+    exit "$recorded" ;;
+splash)
+    mode=${1:?a mode of plymouthd, such as boot or updates}
+    shift
+    {
+        echo "systemctl stop sddm; pkill plymouthd; sleep 1"
+        # A service, so it outlives this connection; the command line is the one of a computer with the splash.
+        echo "systemd-run --quiet --collect --unit=splash-test -p Type=forking plymouthd --mode='$mode' --tty=/dev/tty1 \
+            --kernel-command-line='rhgb quiet splash plymouth.ignore-serial-consoles' || exit 1"
+        echo "plymouth show-splash; sleep 3"
+        for command in "$@"; do echo "plymouth $command; sleep 1"; done
+    } | as_root
+    drawn=$?
+    [ "$drawn" -ne 0 ] || GL='' "$R/tools/vm.sh" "$KIND" shot splash
+    as_root <<<"plymouth quit; systemctl start sddm"
+    exit "$drawn" ;;
 click)
     guest "$SESSION; hyprctl dispatch 'hl.dsp.cursor.move({ x = $1, y = $2 })' >/dev/null"
     sleep 0.3
