@@ -5,8 +5,9 @@ import qs.services
 
 // Quick notes, the calendar's notes tab: a search, the notes the last changed first, and a note opened in
 // its place. An ordinary note opens for editing as plain text, with its Markdown a click away; Save keeps the
-// change and Cancel drops it. What was typed and not saved stays as the note's draft when the calendar
-// closes, so nothing typed is lost, and the note itself stays as it was saved until Save. A secret note
+// change and Cancel drops it. Leaving a note with changes, to the list or by closing the calendar, asks whether to
+// save them; where nobody can be asked, as when the session ends, what was typed stays as the note's draft, and
+// the note itself as it was saved. A secret note
 // keeps its text hidden: showing it asks for the account's password, it hides again 30 seconds after the
 // last change and when the calendar closes, its changes then kept as its draft in the keyring, and copying
 // it keeps it out of the clipboard history.
@@ -37,8 +38,16 @@ Item {
     property bool failed: false
     property bool asking: false
     property bool copied: false
-    // Whether to drop the changes is being asked.
+    // Whether to save the changes is being asked, and what the answer lets go on, such as the calendar closing;
+    // null for the list alone.
     property bool confirming: false
+    property var leaving: null
+    // Not to be changed now: being saved, or asked about.
+    readonly property bool settling: saving || confirming
+    // A save taking long, so the keyring is probably asking to be unlocked.
+    property bool keyringWait: false
+    // For Panels: whether closing would ask.
+    readonly property bool holding: dirty && !saving
     // An ordinary note's text on its way to the keyring, not to be changed until it is there.
     readonly property bool converting: openId > 0 && Notes.converting.includes(openId)
 
@@ -65,6 +74,7 @@ Item {
         hideTimer.stop();
         forget();
         confirming = false;
+        leaving = null;
         previewing = false;
         copied = false;
         saving = false;
@@ -119,12 +129,14 @@ Item {
     }
 
     /**
-     * Saves the open note and goes back to the list; an ordinary note saved empty is deleted. A secret note
-     * goes back once the keyring has it, and stays open with its text if the keyring does not take it.
+     * Saves the open note and leaves it; an ordinary note saved empty is deleted. A secret note
+     * is left once the keyring has it, and stays open with its text if the keyring does not take it.
      */
     function save() {
-        if (!dirty || saving)
+        // While asked about, a secret hiding by itself may have its draft on the way, and not differ yet.
+        if (!(dirty || confirming) || saving)
             return;
+        confirming = false;
         if (secret) {
             draftTimer.stop();
             // The text stays until the keyring has it, as the save may wait for its unlocking and fail.
@@ -139,10 +151,17 @@ Item {
         } else {
             Notes.save(openId > 0 ? openId : Notes.create(), editor.text);
         }
-        open(-1);
+        leave();
     }
 
-    /** Drops the open note's changes and its draft, and goes back to the list; a new note is not made. */
+    /** Goes back to the list, then on to what waited for the open note. */
+    function leave() {
+        const then = leaving;
+        open(-1);
+        then?.();
+    }
+
+    /** Drops the open note's changes and its draft, and leaves it; a new note is not made. */
     function discard() {
         if (saving)
             return;
@@ -153,16 +172,57 @@ Item {
         // A secret's draft may be on its way to the keyring still, so its dropping is always asked for.
         if (secret || note?.draft != null)
             Notes.discardDraft(openId);
-        open(-1);
+        leave();
     }
 
-    /** Goes back to the list, asking first whether to drop changes not saved. */
+    /**
+     * Asks whether to save the changes.
+     * @param {function} then  what goes on after Save or Discard, or null for the list alone
+     */
+    function ask(then) {
+        leaving = then;
+        confirming = true;
+        // Esc works whatever field had the keyboard.
+        content.forceActiveFocus();
+    }
+
+    /** Closes the question and goes back to editing. */
+    function resume() {
+        confirming = false;
+        leaving = null;
+        if (revealed)
+            secretEditor.forceActiveFocus();
+        else if (!secret && !previewing)
+            editor.forceActiveFocus();
+    }
+
+    /**
+     * For Panels: holds back the calendar's closing while the open note has changes, and asks about them. A
+     * save under way holds back the closing alone until it ends: waiting with the rest too, a keyring that does
+     * not answer would keep every panel from opening.
+     * @param {function} then  what to go on with
+     * @param {bool} closes  whether the calendar only closes, with nothing to take its place
+     * @returns {bool} whether it is held back
+     */
+    function holdBack(then, closes) {
+        if (saving) {
+            // What goes on now also replaces what waited for the save.
+            leaving = closes ? then : null;
+            return closes;
+        }
+        if (!holding && !confirming)
+            return false;
+        ask(then);
+        return true;
+    }
+
+    /** Goes back to the list, asking first about changes not saved. */
     function cancel() {
         // A save under way is not to be undone halfway.
         if (saving)
             return;
         if (dirty)
-            confirming = true;
+            ask(null);
         else
             discard();
     }
@@ -170,7 +230,7 @@ Item {
     /** Esc in an open note: closes the question if it shows, otherwise cancels. */
     function stepBack() {
         if (confirming)
-            confirming = false;
+            resume();
         else
             cancel();
     }
@@ -245,9 +305,20 @@ Item {
         }
     }
 
-    Component.onCompleted: Qt.callLater(() => search.focusInput())
-    // Closing the panel or the tab keeps what was typed as the note's draft.
-    Component.onDestruction: hide()
+    Component.onCompleted: {
+        Panels.keeper = content;
+        Qt.callLater(() => search.focusInput());
+    }
+    // Closed without asking, what was typed stays as the note's draft.
+    Component.onDestruction: {
+        if (Panels.keeper === content)
+            Panels.keeper = null;
+        hide();
+    }
+    onSavingChanged: {
+        if (!saving)
+            keyringWait = false;
+    }
     // A note made secret keeps its text in the keyring alone, and asks for a title of its own.
     onSecretChanged: {
         if (!secret)
@@ -262,6 +333,12 @@ Item {
         id: hideTimer
         interval: 30 * 1000
         onTriggered: content.hide()
+    }
+
+    Timer {
+        interval: 500
+        running: content.saving
+        onTriggered: content.keyringWait = true
     }
 
     // A draft is kept a moment after typing stops, so a crash or a logout loses at most that moment; a
@@ -295,17 +372,20 @@ Item {
         }
         function onSecretSaved(id) {
             if (id === content.openId && content.saving)
-                content.open(-1);
+                content.leave();
         }
         // Ends only the waiting for the work that failed. While a save waits, its own end says what became of
         // the text.
         function onKeyringFailed(id, work) {
             if (id !== content.openId)
                 return;
-            if (work === "save")
-                content.saving = false;
-            else if (work === "read")
+            if (work === "read") {
                 content.reading = false;
+            } else if (work === "save" && content.saving) {
+                // Not for a save from before the note was closed and opened again.
+                content.saving = false;
+                content.resume();
+            }
             if (content.saving)
                 return;
             content.failed = true;
@@ -400,7 +480,7 @@ Item {
             TextButton {
                 id: cancelButton
                 anchors.verticalCenter: parent.verticalCenter
-                active: !content.saving
+                active: !content.settling
                 text: I18n.t("common.cancel")
                 onClicked: content.cancel()
             }
@@ -445,7 +525,7 @@ Item {
             IconButton {
                 anchors.verticalCenter: parent.verticalCenter
                 // Neither way for an empty note: an empty secret is no use, and an empty ordinary note is not kept.
-                active: !content.converting && !content.saving && (content.secret ? content.revealed && content.secretText.trim() !== "" : editor.text.trim() !== "")
+                active: !content.converting && !content.settling && (content.secret ? content.revealed && content.secretText.trim() !== "" : editor.text.trim() !== "")
                 icon: content.secret ? Icons.lockOpen : Icons.lock
                 iconColor: Theme.muted
                 tooltip: content.secret ? I18n.t("notes.makeOrdinary") : I18n.t("notes.makeSecret")
@@ -470,7 +550,7 @@ Item {
 
             DeleteButton {
                 anchors.verticalCenter: parent.verticalCenter
-                active: !content.saving
+                active: !content.settling
                 label: I18n.t("notes.delete")
                 onConfirmed: {
                     const id = content.openId;
@@ -484,7 +564,7 @@ Item {
                 id: saveButton
                 anchors.verticalCenter: parent.verticalCenter
                 primary: true
-                active: content.dirty && !content.saving
+                active: content.dirty && !content.settling
                 text: I18n.t("notes.save")
                 onClicked: content.save()
             }
@@ -495,7 +575,7 @@ Item {
             id: titleField
             width: parent.width
             visible: content.secret
-            enabled: !content.saving
+            enabled: !content.settling
             placeholder: I18n.t("notes.titlePlaceholder")
             // A field keeps Esc to itself.
             onCancelled: content.stepBack()
@@ -531,7 +611,7 @@ Item {
                     id: editor
                     width: noteFlick.usableWidth
                     visible: !content.previewing
-                    readOnly: content.converting
+                    readOnly: content.converting || content.confirming
                     wrapMode: TextEdit.Wrap
                     color: Theme.foreground
                     selectionColor: Theme.accent
@@ -653,7 +733,7 @@ Item {
                     TextEdit {
                         id: secretEditor
                         width: secretFlick.usableWidth
-                        readOnly: content.saving
+                        readOnly: content.settling
                         wrapMode: TextEdit.Wrap
                         color: Theme.foreground
                         selectionColor: Theme.accent
@@ -673,7 +753,7 @@ Item {
                             if (selectedText === "")
                                 return;
                             content.copySelection(selectedText);
-                            if (cut)
+                            if (cut && !readOnly)
                                 remove(selectionStart, selectionEnd);
                         }
                         onCursorRectangleChanged: {
@@ -712,7 +792,7 @@ Item {
             wrapMode: Text.WordWrap
         }
 
-        // Asked by Cancel and Esc when there is something not saved.
+        // Asked on leaving a note with something not saved.
         Column {
             id: confirmRow
             width: parent.width
@@ -721,7 +801,7 @@ Item {
 
             Label {
                 width: parent.width
-                text: I18n.t("notes.discardQuestion")
+                text: I18n.t("notes.saveQuestion")
                 wrapMode: Text.WordWrap
             }
 
@@ -735,15 +815,14 @@ Item {
                 }
 
                 TextButton {
-                    primary: true
                     text: I18n.t("notes.keepEditing")
-                    onClicked: {
-                        content.confirming = false;
-                        if (content.secret)
-                            secretEditor.forceActiveFocus();
-                        else
-                            editor.forceActiveFocus();
-                    }
+                    onClicked: content.resume()
+                }
+
+                TextButton {
+                    primary: true
+                    text: I18n.t("notes.save")
+                    onClicked: content.save()
                 }
             }
         }

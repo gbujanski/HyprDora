@@ -29,6 +29,13 @@ Singleton {
     // The calendar's right column: "day", "tasks" or "notes".
     property string calendarTab: "day"
 
+    // What in the open panel may hold back its closing, such as a note not saved: an item with `holding`, whether
+    // it would, and `holdBack(then, closes)`, which says whether it does and calls `then` once the user lets it
+    // go on; its `keyringWait` says that the panel is hidden for the keyring's prompt.
+    property var keeper: null
+    readonly property bool away: current !== "" && (keeper?.keyringWait ?? false)
+    readonly property bool holding: current !== "" && (keeper?.holding ?? false)
+
     onCurrentChanged: settingsMenuOpen = false
     onCurrentScreenChanged: settingsMenuOpen = false
     onActionCenterPageChanged: settingsMenuOpen = false
@@ -53,17 +60,34 @@ Singleton {
     }
 
     /**
+     * Does what closes the open panel or takes its place, at once or after what holds it back was asked about; not
+     * at all if the user stays. What cannot wait for an answer sets `current` by itself.
+     * @param {function} then  what to do
+     * @param {bool} closes  whether it only closes the panel, with nothing to take its place
+     */
+    function leave(then, closes) {
+        if (current === "" || !keeper?.holdBack(then, closes ?? false))
+            then();
+    }
+
+    /**
      * Opens a panel, closing any other.
      * @param {string} name  panel name
      * @param {ShellScreen} screen  target, or null for the focused screen
      */
     function open(name, screen) {
         const target = screen ?? focusedScreen();
-        if (!target)
+        if (!target || (current === name && currentScreen === target))
             return;
-        currentScreen = target;
-        currentScreenSize = Qt.size(target.width, target.height);
-        current = name;
+        leave(() => {
+            // The screen may have been unplugged before the answer.
+            const place = Quickshell.screens.includes(target) ? target : focusedScreen();
+            if (!place)
+                return;
+            currentScreen = place;
+            currentScreenSize = Qt.size(place.width, place.height);
+            current = name;
+        });
     }
 
     /**
@@ -72,7 +96,7 @@ Singleton {
      */
     function close(name) {
         if (!name || current === name)
-            current = "";
+            leave(() => current = "", true);
     }
 
     /**
@@ -95,8 +119,11 @@ Singleton {
      * @param {string} page  page name, main by default
      */
     function openActionCenter(screen, page) {
-        actionCenterPage = page || "main";
-        open("actioncenter", screen);
+        const target = screen ?? focusedScreen();
+        leave(() => {
+            actionCenterPage = page || "main";
+            open("actioncenter", target);
+        });
     }
 
     /**
@@ -111,8 +138,19 @@ Singleton {
             close("calendar");
             return;
         }
-        calendarTab = tab;
-        open("calendar", target);
+        leave(() => {
+            calendarTab = tab;
+            open("calendar", target);
+        });
+    }
+
+    /**
+     * Shows another tab of the open calendar.
+     * @param {string} tab  "day", "tasks" or "notes"
+     */
+    function showCalendarTab(tab) {
+        if (calendarTab !== tab)
+            leave(() => calendarTab = tab);
     }
 
     /**
@@ -134,9 +172,11 @@ Singleton {
      * @param {string} category  category id, as in the settings menu
      */
     function openSettings(category) {
-        openActionCenter(null, "main");
-        settingsMenuOpen = true;
-        settingsCategory = category;
+        leave(() => {
+            openActionCenter(null, "main");
+            settingsMenuOpen = true;
+            settingsCategory = category;
+        });
     }
 
     /**
@@ -149,8 +189,10 @@ Singleton {
             close();
             return;
         }
-        launcherMode = next;
-        open("launcher", null);
+        leave(() => {
+            launcherMode = next;
+            open("launcher", null);
+        });
     }
 
     // The screen holding the open panel may have just been unplugged.
@@ -158,7 +200,7 @@ Singleton {
         target: Quickshell
         function onScreensChanged() {
             if (root.current !== "" && !Quickshell.screens.includes(root.currentScreen)) {
-                root.close();
+                root.current = "";
                 root.currentScreen = null;
             }
         }
@@ -173,7 +215,7 @@ Singleton {
             if (screen.width === root.currentScreenSize.width && screen.height === root.currentScreenSize.height)
                 return;
             root.currentScreenSize = Qt.size(screen.width, screen.height);
-            root.close();
+            root.current = "";
         }
     }
 

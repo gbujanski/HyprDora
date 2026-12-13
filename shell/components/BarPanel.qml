@@ -31,6 +31,10 @@ Scope {
     // Whether the window keeps clear of the bar, so the bar stays clickable while the panel is open.
     property bool belowBar: true
 
+    // Hides the open panel, its contents kept, while a window under it waits for the user, such as the keyring's
+    // prompt: the panel would take its clicks and keys.
+    property bool away: false
+
     property Component content: null
     property Component beside: null
 
@@ -106,6 +110,7 @@ Scope {
             }
             onShownChanged: root.shown = shown
 
+            visible: !root.away
             screen: root.screen
             anchors {
                 top: true

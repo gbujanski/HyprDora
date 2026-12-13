@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import qs.config
 import qs.components
 import qs.services
@@ -22,6 +23,17 @@ BarPanel {
         if (open) {
             Weather.refreshIfStale();
             CalendarEvents.refresh();
+        }
+    }
+
+    // The keyboard goes to the window under the pointer once the panel hides for the keyring's prompt, and the
+    // password would be typed there, so the prompt is given it.
+    Connections {
+        target: Hyprland
+        enabled: frame.away
+        function onRawEvent(event) {
+            if (event.name === "closelayer" && event.data === "hyprdora-calendar")
+                Hyprland.dispatch('hl.dsp.focus({ window = "class:^gcr-prompter$" })');
         }
     }
 
@@ -239,7 +251,7 @@ BarPanel {
                                 label: I18n.t("calendar.tab.notes")
                             }
                         ]
-                        onSelected: value => Panels.calendarTab = value
+                        onSelected: value => Panels.showCalendarTab(value)
                     }
 
                     DayEvents {
@@ -251,7 +263,7 @@ BarPanel {
                         maxListHeight: Math.max(Theme.px(80), leftColumn.height - rightColumn.tabHeight - chromeHeight - spacing)
                     }
 
-                    // Made only while shown, so a note left open saves, and a shown secret is forgotten.
+                    // Made only while shown, so a shown secret is forgotten.
                     Loader {
                         width: panel.columnWidth
                         active: Panels.calendarTab === "tasks"
@@ -269,6 +281,8 @@ BarPanel {
 
                         sourceComponent: NotesView {
                             maxHeight: Math.max(Theme.px(200), leftColumn.height - rightColumn.tabHeight)
+                            onKeyringWaitChanged: frame.away = keyringWait
+                            Component.onDestruction: frame.away = false
                         }
                     }
                 }

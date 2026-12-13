@@ -22,7 +22,8 @@ import Quickshell.Io
         function save(): void { content.save(); }
         function cancel(): void { content.cancel(); }
         function discard(): void { content.discard(); }
+        function back(): void { content.stepBack(); }
         function state(): string {
-            return JSON.stringify({ open: content.openId, revealed: content.revealed, text: content.secret ? content.secretText : editor.text, dirty: content.dirty, saving: content.saving, failed: content.failed, confirming: content.confirming });
+            return JSON.stringify({ open: content.openId, revealed: content.revealed, text: content.secret ? content.secretText : editor.text, dirty: content.dirty, saving: content.saving, failed: content.failed, confirming: content.confirming, away: content.keyringWait });
         }
     }
