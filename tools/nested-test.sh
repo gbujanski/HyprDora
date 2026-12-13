@@ -49,6 +49,10 @@
 #                   light LUX                 changes the light, 300 at first
 #                 It needs SETTINGS for a short time before dimming: {"idle": {"dim": 3, "ac": {"dim": 3}}};
 #                 `W -k Shift_L` brings the user back
+#   LAYOUT        the display layout can be changed: the shell does not count the nested session's own window,
+#                 WAYLAND-1, as a monitor, and HYPRDORA-TEST is not put back at every reload. A laptop's screen
+#                 is `hyprctl output create headless eDP-1` in the body
+#   TIMEOUT       seconds until the nested Hyprland is ended, 120 at first; a test that runs into it says so
 # The real session is not touched, but for a window rule while the test runs: the nested one has its own
 # config, state and data folders and Wayland socket, and its window opens on workspace 10, out of sight; it
 # draws on a headless output, HYPRDORA-TEST, 1440x900, which screenshots show. The keyring is the session's own, unless OWN_BUS gives a bus without it
@@ -76,6 +80,8 @@ fi
 # The nested Hyprland draws on a headless output of its own, HYPRDORA-TEST, rather than its window, which is
 # out of sight and gets no frames there; settings.lua turns the window's output off, after any reload too.
 printf 'hl.monitor({ output = "WAYLAND-1", disabled = true })\nhl.monitor({ output = "HYPRDORA-TEST", mode = "1440x900", position = "0x0", scale = 1 })\n' >"$T/config/hypr/settings.lua"
+
+[ -z "${LAYOUT:-}" ] || sed -i '/HYPRDORA-TEST/d' "$T/config/hypr/settings.lua"
 
 if [ -n "${HOOKS:-}" ]; then
     cp -r "$SH" "$T/shell"
@@ -107,6 +113,9 @@ replace() {
     sed -i "s#$2#$3#" "$SH/$1"
 }
 
+if [ -n "${LAYOUT:-}" ]; then
+    replace services/Displays.qml 'return raw\.map(' 'return raw.filter(m => m.name !== "WAYLAND-1").map('
+fi
 if [ -n "${SCREENS:-}" ]; then
     export SCREENS_DIR=$T/screens
     mkdir -p "$SCREENS_DIR/monitors" "$SCREENS_DIR/unplugged"
@@ -249,7 +258,7 @@ cd "$R" || exit 1
 # Hyprland by itself imports its environment into systemd at start and stops graphical-session.target at
 # exit, which ended the real session's shell and portals; the variables turn both off.
 HYPRLAND_NO_SD_VARS=1 HYPRLAND_NO_SD_TARGET=1 HYPRLAND_NO_SD_NOTIFY=1 \
-    XDG_CONFIG_HOME=$T/config XDG_STATE_HOME=$T/state XDG_DATA_HOME=$T/data HYPRDORA_SHELL=$SH timeout 120 Hyprland --config "$R/hypr/init.lua" >"$T/hyprland.out" 2>&1 &
+    XDG_CONFIG_HOME=$T/config XDG_STATE_HOME=$T/state XDG_DATA_HOME=$T/data HYPRDORA_SHELL=$SH timeout "${TIMEOUT:-120}" Hyprland --config "$R/hypr/init.lua" >"$T/hyprland.out" 2>&1 &
 # shellcheck disable=SC2034 # used by test bodies
 TPID=$!
 nested=""
@@ -281,6 +290,8 @@ W() { "$wtype_bin" "$@"; }
 
 # shellcheck source=/dev/null
 . "$BODY_FILE"
+
+kill -0 "$TPID" 2>/dev/null || echo "the nested Hyprland ended before the test did, after ${TIMEOUT:-120} s at most; see TIMEOUT"
 
 XDG_CONFIG_HOME=$T/config qs -p "$SH" log 2>/dev/null | grep -E 'ERROR|TypeError|ReferenceError' | head -5
 hyprctl dispatch 'hl.dsp.exit()' >/dev/null 2>&1
