@@ -28,8 +28,20 @@ Singleton {
     readonly property bool dimmed: dimMonitor.isIdle
     // Screen level from before dimming, -1 when not dimmed.
     property real dimmedFrom: -1
-    // External monitors' levels from before dimming, by connector.
-    property var externalsFrom: ({})
+    // External monitors' levels from before dimming, as { monitor, connector, alone, level }: the monitor by its
+    // Displays.monitorId, alone when no other of that name was connected. Each stays until its monitor has taken
+    // a level again, as one disconnected meanwhile comes back dimmed.
+    property var externalsFrom: []
+    // Connectors of the monitors that are connected and have been read, to notice one that is back.
+    readonly property string externalsReady: Brightness.externals.filter(d => d.available && connectedId(d.connector) !== "").map(d => d.connector).join(" ")
+    property var externalsSeen: []
+    onExternalsReadyChanged: {
+        const ready = externalsReady.split(" ");
+        const back = ready.filter(name => !externalsSeen.includes(name));
+        externalsSeen = ready;
+        if (!dimmed)
+            Brightness.externals.filter(d => back.includes(d.connector)).forEach(undimExternal);
+    }
     // Keyboard light level from before it went off, -1 when it did not.
     property real keyboardFrom: -1
     readonly property real dimLevel: 0.1
@@ -58,14 +70,42 @@ Singleton {
             dimmedFrom = screen.level;
             screen.setLevel(dimLevel);
         }
-        const from = Object.assign({}, externalsFrom);
-        for (const monitor of Brightness.externals) {
-            if (monitor.available && monitor.level > dimLevel && !(monitor.connector in from)) {
-                from[monitor.connector] = monitor.level;
-                monitor.setLevel(dimLevel);
+        for (const display of Brightness.externals) {
+            const monitor = connectedId(display.connector);
+            if (monitor === "" || !display.available || display.level <= dimLevel)
+                continue;
+            if (!dimmedEntry(display)) {
+                const entry = {
+                    monitor: monitor,
+                    connector: display.connector,
+                    alone: Displays.monitors.filter(m => Displays.monitorId(m) === monitor).length === 1,
+                    level: display.level
+                };
+                externalsFrom = [...externalsFrom, entry];
             }
+            display.setLevel(dimLevel);
         }
-        externalsFrom = from;
+    }
+
+    /**
+     * Returns what names the monitor now on a connector.
+     * @param {string} connector  connector name
+     * @returns {string}  its Displays.monitorId, empty when none is connected
+     */
+    function connectedId(connector) {
+        const monitor = Displays.monitors.find(m => m.name === connector);
+        return monitor ? Displays.monitorId(monitor) : "";
+    }
+
+    /**
+     * Finds the level a monitor had before dimming, also when it came back on another connector, unless two of
+     * one name were connected, which only the connector tells apart.
+     * @param {object} display  DdcDisplay
+     * @returns {object}  entry of externalsFrom, or null
+     */
+    function dimmedEntry(display) {
+        const same = externalsFrom.filter(e => e.monitor === connectedId(display.connector));
+        return same.find(e => e.connector === display.connector) ?? same.find(e => e.alone && connectedId(e.connector) !== e.monitor) ?? null;
     }
 
     /** Restores the brightness from before dimming, or the built-in screen's for the light by now. */
@@ -74,11 +114,41 @@ Singleton {
             Brightness.display.setLevel(AutoBrightness.levelAfterDimming(dimmedFrom));
             dimmedFrom = -1;
         }
-        for (const monitor of Brightness.externals) {
-            if (monitor.connector in externalsFrom)
-                monitor.setLevel(externalsFrom[monitor.connector]);
+        Brightness.externals.forEach(undimExternal);
+    }
+
+    /**
+     * Restores an external monitor's level from before dimming, unless it was changed meanwhile, as with the
+     * monitor's own buttons.
+     * @param {object} display  DdcDisplay
+     */
+    function undimExternal(display) {
+        const entry = dimmedEntry(display);
+        if (!entry || !display.available)
+            return;
+        // A monitor with coarse steps reports a value near the one it was given.
+        if (Math.min(display.raw, display.confirmedRaw) / display.maxRaw <= dimLevel + 0.05)
+            display.setLevel(entry.level);
+        else
+            forgetExternal(entry);
+    }
+
+    /**
+     * Drops a monitor's level from before dimming.
+     * @param {object} entry  entry of externalsFrom
+     */
+    function forgetExternal(entry) {
+        externalsFrom = externalsFrom.filter(e => e !== entry);
+    }
+
+    // A level taken after the user is back is the one restored, or a newer one the user chose.
+    Connections {
+        target: Brightness
+
+        function onExternalWritten(display) {
+            if (!root.dimmed)
+                root.forgetExternal(root.dimmedEntry(display));
         }
-        externalsFrom = {};
     }
 
     /** Turns the keyboard's light off and remembers its level. */
