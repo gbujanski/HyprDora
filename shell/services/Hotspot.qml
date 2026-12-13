@@ -115,11 +115,12 @@ Singleton {
                 starter.resultReceived = true;
                 try {
                     const result = JSON.parse(line);
-                    if (!result.ok)
+                    if (result.ok) {
+                        if (result.uuid)
+                            root.madeUuid = result.uuid;
+                        Network.refreshHotspot();
+                    } else {
                         root.error = root.messageFor(result);
-                    else if (result.uuid) {
-                        root.madeUuid = result.uuid;
-                        Network.readSaved();
                     }
                     console.debug(log, "Hotspot helper result:", result.ok ? "ok" : result.reason, result.activeReason ?? "", result.deviceReason ?? "");
                 } catch (e) {

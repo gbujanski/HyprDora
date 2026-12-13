@@ -107,7 +107,7 @@ Found by the author on 2026-12-10, before the features that remain, as this is t
 - [x] A turned-off default shortcut whose keys go to another shortcut brought a warning of a duplicate keybinding each time Hyprland loaded its config. A default turned off no longer counts
 - [x] A saved hotspot profile made outside the shell that is open or has WEP started unprotected, without a warning, when the hotspot was turned on. It now gets WPA2 with a random password first
 - [x] A saved hotspot profile that allows WPA1 or TKIP kept allowing them after a new password, while `docs/security.md` says WPA2 with AES only. Turning it on now removes them, and the password stays
-- [ ] An open hotspot turned on outside the shell, as with `nmcli`, runs without a warning, and the shell shows it as if it had WPA2 (found by a security review on 2026-12-13)
+- [x] An open hotspot turned on outside the shell, as with `nmcli`, ran without a warning, and the shell showed it as if it had WPA2. The Wi-Fi page now warns, with a button to secure it, and shows no code to join until then
 - [ ] Update and power off, and Update and restart, are offered when only a Flatpak application has an update, which the update at restart does not install and the bar rightly does not show
 - [x] An application set to start on workspace 2 (Zen) opened on the active workspace instead, as its windows carry its application id while its desktop entry names another class. Either of them now places it
 - [x] ONLYOFFICE opens smaller than its tile, with empty space around it, until maximized: Hyprland does not read the width of the shadow the program draws around itself. Left as a known issue, with ONLYOFFICE's own option that avoids it
