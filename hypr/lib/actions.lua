@@ -42,6 +42,7 @@ return {
     power_press = exec(shell_call("powerbutton press")),
     power_release = exec(shell_call("powerbutton release")),
     capture = exec(shell_call("capture toggle")),
+    display_mode = exec(shell_call("displaymode press")),
     -- Through the shell, which shows the new layout; hyprctl is a fallback for when it is not running.
     next_layout = exec(shell_call("input nextLayout") .. " || hyprctl switchxkblayout all next"),
 

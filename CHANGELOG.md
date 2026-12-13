@@ -25,6 +25,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - Automatic screen brightness on a laptop with a light sensor, on by default: the screen follows the light around it, and your own change of brightness is remembered for that light. The screen slider's icon shows an A while it does, struck through while it is off, and a click on it turns it on or off; a button in the display settings forgets your changes
 - A question when a sound device you have never chosen is connected, such as a USB headset: switch to it, with or without its microphone, or leave it, as it closes by itself after 10 seconds. A device chosen once is switched to by itself the next time
 - One password at start, under User in the settings, on an encrypted disk with a TPM 2.0: the account's password opens the disk, logs in and opens the keyring, with a recovery key, shown once, for when the TPM refuses; a new password in the settings follows. It limits the TPM to about 150 wrong passwords a day, a limit nothing on the laptop can reset
+- The display mode key, `Fn + F8` on many laptops, or SUPER + P: each press moves on through laptop only, external only, mirror and extend, and the one it stops at applies after a moment
 
 ### Changed
 
@@ -41,6 +42,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - A setting's choices unfold under it on a click, rather than in a third panel opened by hovering, so they fit at any text size, and unfolding one folds the others; an application's notification mode under Notifications does the same
 - After an update that brings a new kernel, drivers such as the FaceTime camera's or Broadcom Wi-Fi's are built while the update installs, before the restart, rather than holding up the first start of the new kernel
 - A note opens ready to type in, with its Markdown behind the eye button; Save (or Ctrl + S) keeps a change. Leaving a note with changes, by Cancel, Esc, a click outside, or another tab or panel, asks whether to save or discard them, or to keep editing. What was typed and not saved stays as the note's draft, marked in the list, when the session ends or the monitor goes away; a secret note's draft stays in the keyring
+- Pseudotile is SUPER + CTRL + P, as SUPER + P is the display mode now
 
 ### Fixed
 
@@ -64,6 +66,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - The display settings show the current refresh rate rather than "None" on a monitor whose exact rate differs a little from the one it lists
 - The screen no longer dims, locks or goes to sleep while a video plays in a browser, or while another application asks for the screen to stay on; with a `~/.config/hypr/hypridle.conf` of your own, add `ignore_dbus_inhibit = true` to its `general` section
 - A secret note's unsaved changes are no longer lost when the keyring's unlock prompt is cancelled, also once the note hides or the calendar closes: they then stay until the session ends or the keyring takes them. The calendar steps aside while that prompt waits for a save, which it covered before, and comes back with the note open if the save was refused, its text hidden if the password no longer counts
+- External only in the display settings keeps the laptop's screen off once confirmed, where it came back on at once; Mirror works straight after it, and Extend brings back your own arrangement of the screens
 
 ### Security
 
