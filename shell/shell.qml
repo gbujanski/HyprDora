@@ -126,6 +126,7 @@ ShellRoot {
     Osd {}
 
     DisplayConfirm {}
+    DisplayModeOverlay {}
     DisplaysPanel {}
 
     BatteryWarning {}

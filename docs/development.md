@@ -36,7 +36,7 @@ For more, create `~/.config/hypr/binds.lua` and list only what differs. It comes
 ```lua
 return {
     { "SUPER + T", act.exec("kitty"), "Terminal" }, -- replaces the default, in its group
-    { "SUPER + P", false },                         -- disables it
+    { "SUPER + C", false },                         -- disables it
     { "SUPER + Return", from = "SUPER + T" },       -- moves a default to other keys
     { group = "Mine" },
     { "SUPER + B", act.exec("zen"), "Browser" },    -- adds a new one, under Mine

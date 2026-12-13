@@ -16,6 +16,12 @@ The Dell Latitude 7340's keyboard light (`dell-laptop`) takes a new level throug
 
 The FaceTime HD camera's driver, from the `mulderje/facetimehd-kmod` COPR, reads calibration files at start that an initramfs does not carry, and loaded from one it leaves the next suspend without a wake. `configs/dracut/90-hyprdora.conf` keeps it out of the initramfs. Still needed if, on the MacBook with the line removed and the initramfs rebuilt, the log says `Direct firmware load for facetimehd/1871_01XX.dat failed` at start or a suspend does not wake. The version is the MacBook's to fill in at the first check.
 
+## hyprland-mirror-source
+
+<!-- watch: hyprland 0.57.2-4.fc44 -->
+
+Hyprland ignores a mirror of a screen that was off until the same change turned it on, and extends the desktop instead, so going from External only to Mirror `shell/services/Displays.qml` turns the laptop's screen on first and asks for the mirror once it is on. Still needed if, with the screen `A` off, one `hyprctl eval` with a rule that turns `A` on and one that mirrors it on `B` leaves `mirrorOf` of `B` at `none` in `hyprctl monitors all`.
+
 ## iio-sensor-proxy-first-zero
 
 <!-- watch: iio-sensor-proxy 3.8-2.fc44 -->

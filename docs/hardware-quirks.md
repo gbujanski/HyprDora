@@ -33,7 +33,8 @@ Findings from testing on real hardware. Each one explains code that may otherwis
 ## Monitors
 
 - Saved rules use `desc:` selectors, because connector names can change.
-- The laptop screen is always saved as enabled, so booting without an external monitor cannot give a black screen. "External only" therefore lasts until the session ends.
+- The laptop screen is always saved as enabled, so booting without an external monitor cannot give a black screen. "External only" therefore lasts until the session ends: Hyprland turns the laptop screen on each time it reloads its configuration, and the shell turns it off again, as long as the same monitors are connected.
+- The display key sends `SUPER + P` on laptops made for Windows, such as the Dell Latitude 7340 (`Fn + F8`), and `XF86Display` on others; both are bound.
 - A watchdog outside the shell reverts a monitor change if the shell dies before it is confirmed.
 
 ## Power and backlight
