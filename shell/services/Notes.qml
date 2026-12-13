@@ -233,6 +233,16 @@ Singleton {
     }
 
     /**
+     * Finds the keyring's items by their attributes, without unlocking it.
+     * @param {list<string>} match  attribute names and values
+     * @param {function} done  called with the paths of the unlocked and of the locked items, or with nothing
+     *                         if the keyring did not answer
+     */
+    function searchItems(match, done) {
+        secretService(["call", "org.freedesktop.secrets", "/org/freedesktop/secrets", "org.freedesktop.Secret.Service", "SearchItems", "a{ss}", String(match.length / 2)].concat(match), found => done(found?.[0], found?.[1]));
+    }
+
+    /**
      * Writes a secret note's text, or its draft's, to the keyring; within a step. The item's label
      * leaves out the title, as it shows in secret-tool's arguments and a title may hold the secret: an
      * ordinary note's is the first line of the text about to become secret.
@@ -255,10 +265,20 @@ Singleton {
      * Reads a secret note's text, or its draft's, from the keyring; within a step.
      * @param {int} id  note
      * @param {bool} draft  whether the draft's
-     * @param {function} done  called with the text and whether the keyring has it
+     * @param {function} done  called with the text, or null if it was not read, and then whether the keyring
+     *                         has no such item, rather than being locked or not answering
      */
     function read(id, draft, done) {
-        secretTool(["lookup"].concat(keyringItem(id, draft)), null, done);
+        const item = keyringItem(id, draft);
+        secretTool(["lookup"].concat(item), null, (text, ok) => {
+            if (ok) {
+                done(text, false);
+                return;
+            }
+            // secret-tool fails alike without the item and with its unlocking cancelled; the search also
+            // finds the items of a locked keyring, without unlocking it.
+            searchItems(item, (open, locked) => done(null, open?.length === 0 && locked?.length === 0));
+        });
     }
 
     /**
@@ -316,7 +336,8 @@ Singleton {
 
     /**
      * Saves a secret note's title and text, which ends its draft, then says so with secretSaved. Without a
-     * text given, a draft's text is saved as it is, unseen. On a failed write the draft stays as it was.
+     * text given, a draft's text is saved as it is, unseen. When the keyring does not give the draft's text
+     * or take the note's, the draft stays as it was.
      * @param {int} id  note
      * @param {string} title  its title
      * @param {string} text  its text as shown, or null when it was not shown
@@ -335,7 +356,17 @@ Singleton {
             if (text !== null)
                 store(text);
             else if (hasDraft(id))
-                read(id, true, (draft, found) => found ? store(draft) : finish());
+                read(id, true, (draft, absent) => {
+                    if (draft !== null) {
+                        store(draft);
+                    } else if (absent) {
+                        finish();
+                    } else {
+                        console.warn(log, "the keyring did not give the draft of note", id);
+                        keyringFailed(id);
+                        done();
+                    }
+                });
             else
                 finish();
         });
@@ -351,9 +382,9 @@ Singleton {
      *                        locked items
      */
     function forEachNoteItem(match, visit, done) {
-        secretService(["call", "org.freedesktop.secrets", "/org/freedesktop/secrets", "org.freedesktop.Secret.Service", "SearchItems", "a{ss}", String(1 + match.length / 2), "application", "hyprdora"].concat(match), found => {
-            const paths = found?.[0] ?? [];
-            const whole = found !== null && (found[1]?.length ?? 0) === 0;
+        searchItems(["application", "hyprdora"].concat(match), (open, locked) => {
+            const paths = open ?? [];
+            const whole = locked?.length === 0;
             const check = () => {
                 if (paths.length === 0) {
                     done(whole);
@@ -484,18 +515,19 @@ Singleton {
             return;
         enqueue(done => {
             // Nothing found is not an empty secret: showing it as one could have it saved over the secret.
-            const give = (text, found) => {
-                if (found) {
+            const give = text => {
+                if (text !== null) {
                     secretRead(id, text);
                 } else {
-                    console.warn(log, "the keyring has no text of note", id);
+                    console.warn(log, "the keyring did not give the text of note", id);
                     keyringFailed(id);
                 }
                 done();
             };
-            // A draft of the title alone has no text of its own.
+            // A draft of the title alone has no text of its own. One whose text could not be read does not show
+            // the saved text in its place, as a change to that would be kept over the draft.
             if (hasDraft(id))
-                read(id, true, (text, found) => found ? give(text, true) : read(id, false, give));
+                read(id, true, (text, absent) => absent ? read(id, false, give) : give(text));
             else
                 read(id, false, give);
         });
