@@ -20,9 +20,12 @@
 #                 also unlocks it again. No prompt can show, so an unlock the shell asks for fails.
 #                 `keyring refuse draft|note|lookup` fails the next write of a note's draft or text, or the
 #                 next read, after a second, as a prompt cancelled (tools/test-bin/secret-tool)
-#   HOOKS         a name in tools/test-hooks, such as notes: the shell runs from a copy in build/test/NAME/shell
+#   HOOKS         names in tools/test-hooks, such as notes or "notes restart": the shell runs from a copy in build/test/NAME/shell
 #                 with IPC of its own for the test, to drive what has no IPC and cannot be clicked. Each file
 #                 there, PATH.qml.in, goes into the copy's PATH.qml before its last brace, its imports on top.
+#                 With restart, `q restarttest ask` asks for the shell's own restart, and `restarted` in the
+#                 body says yes or no, then forgets it; the real service is never restarted
+#                 (tools/test-bin/systemctl)
 # The real session is not touched, but for a window rule while the test runs: the nested one has its own
 # config, state and data folders and Wayland socket, and its window opens on workspace 10, out of sight; it
 # draws on a headless output, HYPRDORA-TEST, 1440x900, which screenshots show. The keyring is the session's own, unless OWN_BUS gives a bus without it
@@ -52,19 +55,22 @@ fi
 printf 'hl.monitor({ output = "WAYLAND-1", disabled = true })\nhl.monitor({ output = "HYPRDORA-TEST", mode = "1440x900", position = "0x0", scale = 1 })\n' >"$T/config/hypr/settings.lua"
 
 if [ -n "${HOOKS:-}" ]; then
-    hooks=$R/tools/test-hooks/$HOOKS
-    [ -d "$hooks" ] || { echo "no hooks in $hooks"; exit 2; }
     cp -r "$SH" "$T/shell"
     SH=$T/shell
-    while IFS= read -r -d '' hook; do
-        file=${hook#"$hooks"/}
-        file=$SH/${file%.in}
-        [ -f "$file" ] || { echo "the shell has no ${file#"$SH"/} for its hook"; exit 1; }
-        { grep '^import ' "$hook"; sed '$d' "$file"; grep -v '^import ' "$hook"; echo "}"; } >"$file.new"
-        # A pragma comes before any import.
-        { grep '^pragma ' "$file.new"; grep -v '^pragma ' "$file.new"; } >"$file"
-        rm "$file.new"
-    done < <(find "$hooks" -name '*.qml.in' -print0)
+    read -ra names <<<"$HOOKS"
+    for name in "${names[@]}"; do
+        hooks=$R/tools/test-hooks/$name
+        [ -d "$hooks" ] || { echo "no hooks in $hooks"; exit 2; }
+        while IFS= read -r -d '' hook; do
+            file=${hook#"$hooks"/}
+            file=$SH/${file%.in}
+            [ -f "$file" ] || { echo "the shell has no ${file#"$SH"/} for its hook"; exit 1; }
+            { grep '^import ' "$hook"; sed '$d' "$file"; grep -v '^import ' "$hook"; echo "}"; } >"$file.new"
+            # A pragma comes before any import.
+            { grep '^pragma ' "$file.new"; grep -v '^pragma ' "$file.new"; } >"$file"
+            rm "$file.new"
+        done < <(find "$hooks" -name '*.qml.in' -print0)
+    done
 fi
 
 # The test's keyring: its files in the data folder and its sockets in the result folder, away from the
@@ -113,8 +119,10 @@ trap 'keyring stop; HYPRLAND_INSTANCE_SIGNATURE=$outer hyprctl eval "HyprDoraNes
 
 if [ -n "${KEYRING:-}" ]; then
     keyring start || exit 1
-    export KEYRING_REFUSE=$T/keyring-refuse PATH=$R/tools/test-bin:$PATH
+    export KEYRING_REFUSE=$T/keyring-refuse
 fi
+export NESTED_RESTARTED=$T/restarted PATH=$R/tools/test-bin:$PATH
+restarted() { if rm "$NESTED_RESTARTED" 2>/dev/null; then echo yes; else echo no; fi; }
 
 before=$(instances)
 cd "$R" || exit 1

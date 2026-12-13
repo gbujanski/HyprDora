@@ -1,0 +1,3 @@
+
+    // Loads ShellRestart, which is otherwise there only once asked for a restart, and its IPC with it.
+    readonly property bool restartPending: ShellRestart.pending
