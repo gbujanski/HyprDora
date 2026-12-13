@@ -1,6 +1,6 @@
 # Testing
 
-There are no automated tests. Qt's test tools do not work with a `qs` shell without workarounds.
+There are no automated tests but one, for what could lock someone out of their disk (below, under Test machines). Qt's test tools do not work with a `qs` shell without workarounds.
 
 Changes are checked with `make lint`, `Hyprland --verify-config` for the Lua config, a nested session for the shell, and by hand.
 
@@ -35,6 +35,8 @@ tools/vm.sh iso stop
 ```
 
 Before a test that could break the machine, `backup` copies it while it is off, and `restore` puts it back; on Btrfs the copy takes no time and little space.
+
+`tools/test-boot-unlock.py` tests one password at start in the encrypted machine: every step of turning it on and off and of changing it fails in turn, and the disk must still open after each. Run it after a change to `configs/boot-unlock/`; it takes about half an hour and leaves the machine as it was.
 
 ## Manual checklist
 
