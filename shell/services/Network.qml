@@ -23,6 +23,12 @@ ConnectionService {
     readonly property real signal: activeNetwork?.signalStrength ?? 0
     // The Wi-Fi card is the hotspot rather than on a network.
     readonly property bool hotspotActive: wifiDevice?.mode === QsNet.WifiDeviceMode.AccessPoint
+    // The key management the running hotspot has, "none" without any, empty until it is read. One turned on
+    // outside the shell can be open or have WEP, which is as good as open; nm-connect.py takes the same two
+    // as secured.
+    property string hotspotSecurity: ""
+    readonly property bool hotspotSecured: hotspotActive && ["wpa-psk", "sae"].includes(hotspotSecurity)
+    readonly property bool hotspotUnsecured: hotspotActive && hotspotSecurity !== "" && !hotspotSecured
 
     // The state in one line, an icon and a tooltip, for the bar and the action center's tile.
     stateBusy: busySsid !== ""
@@ -34,7 +40,7 @@ ConnectionService {
     connectedName: hotspotActive ? I18n.t("hotspot.title") : connected ? ssid : ""
     idleText: I18n.t("wifi.notConnected")
     statusIcon: hotspotActive ? Icons.hotspot : connected ? Icons.wifi(signal) : Icons.wifiOff
-    statusTooltip: hotspotActive ? I18n.t("hotspot.tooltip", {
+    statusTooltip: hotspotActive ? I18n.t(hotspotUnsecured ? "hotspot.tooltipUnsecured" : "hotspot.tooltip", {
         ssid: hotspot.ssid ?? ""
     }) : busySsid !== "" ? I18n.t("wifi.connectingTo", {
         ssid: busySsid
@@ -162,6 +168,13 @@ ConnectionService {
         else
             savedCheck.running = true;
     }
+
+    /** Reads the hotspot again after the shell turned it on, and forgets the security it had before. */
+    function refreshHotspot() {
+        hotspotSecurity = "";
+        readSaved();
+    }
+
     onScanRequestedChanged: applyScanner()
     onWifiDeviceChanged: applyScanner()
 
@@ -449,6 +462,7 @@ ConnectionService {
                 savedWifi: root.savedWifi,
                 hotspot: {
                     active: root.hotspotActive,
+                    unsecured: root.hotspotUnsecured,
                     ssid: root.hotspot.ssid ?? ""
                 },
                 scanning: root.wifiDevice?.scannerEnabled ?? false,
@@ -498,9 +512,11 @@ ConnectionService {
     }
 
     // NetworkManager's overall state (1 yes and 3 guessed yes are metered), then each saved Wi-Fi network as
-    // "uuid<TAB>active<TAB>metered<TAB>zone<TAB>mode<TAB>ssid", in nmcli's escaping, where a backslash comes
-    // before a colon or a backslash in the name. Active is 1 or 0; the mode is "ap" for a hotspot, and of
-    // several the one on is the hotspot.
+    // "uuid<TAB>active<TAB>security<TAB>metered<TAB>zone<TAB>mode<TAB>ssid", in nmcli's escaping, where a
+    // backslash comes before a colon or a backslash in the name. Active is 1 or 0; the mode is "ap" for a
+    // hotspot, and of several the one on is the hotspot. The security is the key management of a hotspot that
+    // is on, asked of its card, as the saved profile may have changed since; "none" when there is none or it
+    // cannot be read, empty for all else. The name comes last, as it may hold a tab.
     Process {
         id: savedCheck
         running: true
@@ -510,7 +526,13 @@ ConnectionService {
             nmcli -t -f UUID,TYPE connection show | while IFS=: read -r uuid type; do
                 [ "$type" = 802-11-wireless ] || continue
                 case "$active" in *"$uuid"*) on=1 ;; *) on=0 ;; esac
-                printf '%s\t%s\t%s\n' "$uuid" "$on" "$(nmcli -g connection.metered,connection.zone,802-11-wireless.mode,802-11-wireless.ssid connection show "$uuid" | paste -sd '\t')"
+                security=
+                if [ $on = 1 ] && [ "$(nmcli -g 802-11-wireless.mode connection show "$uuid")" = ap ] && [ "$(nmcli -g GENERAL.STATE connection show "$uuid")" = activated ]; then
+                    card=$(nmcli -g GENERAL.DBUS-PATH device show "$(nmcli -g GENERAL.DEVICES connection show "$uuid")")
+                    security=$(busctl call org.freedesktop.NetworkManager "$card" org.freedesktop.NetworkManager.Device GetAppliedConnection u 0 2>/dev/null | grep -o '"key-mgmt" s "[a-z0-9-]*"' | cut -d '"' -f 4)
+                    security=\${security:-none}
+                fi
+                printf '%s\t%s\t%s\t%s\n' "$uuid" "$on" "$security" "$(nmcli -g connection.metered,connection.zone,802-11-wireless.mode,802-11-wireless.ssid connection show "$uuid" | paste -sd '\t')"
             done`]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -518,16 +540,20 @@ ConnectionService {
                 root.metered = /^u [13]$/.test((lines[0] ?? "").trim());
                 const saved = {};
                 let hotspot = {};
+                let hotspotSecurity = "";
                 for (const line of lines.slice(1)) {
-                    const [uuid, on, metered, zone, mode, ssid] = line.split("\t");
+                    const [uuid, on, security, metered, zone, mode, ...name] = line.split("\t");
+                    const ssid = name.join("\t");
                     if (!uuid || !ssid)
                         continue;
                     if (mode === "ap") {
-                        if (hotspot.uuid === undefined || on === "1")
+                        if (hotspot.uuid === undefined || on === "1") {
+                            hotspotSecurity = security;
                             hotspot = {
                                 uuid: uuid,
                                 ssid: ssid.replace(/\\(.)/g, "$1")
                             };
+                        }
                     } else {
                         saved[ssid.replace(/\\(.)/g, "$1")] = {
                             uuid: uuid,
@@ -539,6 +565,7 @@ ConnectionService {
                 // A read that raced a change still being written would undo it on screen; the write's end
                 // reads again.
                 root.hotspot = hotspot;
+                root.hotspotSecurity = hotspotSecurity;
                 if (!savedWriter.running && root.pendingWrites.length === 0)
                     root.savedWifi = saved;
             }
