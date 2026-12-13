@@ -126,6 +126,8 @@ Singleton {
         if (!following || lux < 0)
             return;
         followed = lux;
+        // A move to an earlier light ends here, also when the screen has barely left the level for this one.
+        fade.stop();
         const from = Brightness.display.level;
         const to = LightCurve.levelAt(curve, lux);
         if (dev) {
@@ -138,7 +140,7 @@ Singleton {
         fade.to = to;
         fade.duration = to > from ? Settings.brightnessRaiseTime : Settings.brightnessLowerTime;
         fade.started = Date.now();
-        fade.restart();
+        fade.start();
     }
 
     /**
