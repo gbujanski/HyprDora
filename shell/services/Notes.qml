@@ -233,15 +233,16 @@ Singleton {
     }
 
     /**
-     * Writes a secret note's text, or its draft's, to the keyring; within a step.
+     * Writes a secret note's text, or its draft's, to the keyring; within a step. The item's label
+     * leaves out the title, as it shows in secret-tool's arguments and a title may hold the secret: an
+     * ordinary note's is the first line of the text about to become secret.
      * @param {int} id  note
      * @param {bool} draft  whether the draft's
      * @param {string} text  the secret
      * @param {function} done  called with whether it was stored
      */
     function write(id, draft, text, done) {
-        const title = notes.find(n => n.id === id)?.title || "note";
-        secretTool(["store", `--label=HyprDora: ${title}${draft ? " (draft)" : ""}`].concat(keyringItem(id, draft)), text, (output, ok) => {
+        secretTool(["store", `--label=HyprDora: note${draft ? " (draft)" : ""}`].concat(keyringItem(id, draft)), text, (output, ok) => {
             if (!ok) {
                 console.warn(log, "the keyring did not take note", id);
                 keyringFailed(id);
@@ -448,7 +449,8 @@ Singleton {
     }
 
     /**
-     * Turns an ordinary note into a secret one, its text moving to the keyring, or back.
+     * Turns an ordinary note into a secret one, its text moving to the keyring, or back. A note made secret
+     * starts without a title, as its first line, the title until then, may be the secret itself.
      * @param {int} id  note
      * @param {bool} on  whether it becomes secret
      * @param {string} text  the note's text: the body now, or the secret shown, its draft's if it has one
@@ -458,7 +460,7 @@ Singleton {
             converting = converting.concat([id]);
             enqueue(done => write(id, false, text, ok => {
                     if (ok) {
-                        db.transaction(tx => tx.executeSql("UPDATE notes SET secret = 1, body = '', draft = NULL, modified = ? WHERE id = ?", [Date.now(), id]));
+                        db.transaction(tx => tx.executeSql("UPDATE notes SET secret = 1, title = '', body = '', draft = NULL, modified = ? WHERE id = ?", [Date.now(), id]));
                         reload();
                     }
                     converting = converting.filter(c => c !== id);

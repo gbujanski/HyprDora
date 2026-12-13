@@ -69,6 +69,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - The file manager no longer looks for Windows computers on the network, which left a service listening until logout; a share opens at `smb://address`
 - The calendar sends the account's app password only to its own server over https: a path or a redirect that leads elsewhere is refused
 - A copied secret's checksum, from which a short password could be guessed, no longer shows for a moment to other accounts on the computer
+- A note made secret starts without a title and asks for one: before, its first line stayed readable as the title, even when it was the password itself. Check the titles of notes made secret earlier
 
 [All changes since 0.3.0](https://github.com/gbujanski/HyprDora/compare/v0.3.0...main)
 
