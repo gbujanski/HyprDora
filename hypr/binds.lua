@@ -27,6 +27,8 @@ return {
     { "SUPER + N",              act.notes,            "Notes" },
     { "Print",                  act.capture,          "Screenshot and recording" },
     { "SUPER + minus",          act.capture,          "Screenshot and recording" },
+    -- What laptops made for Windows send for their display key.
+    { "SUPER + P",              act.display_mode,     "Display mode" },
 
     { group = "Windows" },
     { "SUPER + Q",              act.close,            "Close window" },
@@ -35,7 +37,7 @@ return {
     { "SUPER + V",              act.float,            "Float" },
     { "SUPER + C",              act.center,           "Center floating window" },
     { "SUPER + SHIFT + P",      act.pin,              "Pin floating window to every workspace" },
-    { "SUPER + P",              act.pseudo,           "Pseudotile" },
+    { "SUPER + CTRL + P",       act.pseudo,           "Pseudotile" },
     { "SUPER + J",              act.toggle_split,     "Toggle split" },
     { "SUPER + mouse:272",      act.drag,             "Move window",      { mouse = true } },
     { "SUPER + mouse:273",      act.resize,           "Resize window",    { mouse = true } },
@@ -93,6 +95,7 @@ return {
     { "XF86AudioLowerVolume",   act.volume_down,      "Volume down",      hardware },
     { "XF86AudioMute",          act.mute,             "Mute",             hardware },
     { "XF86AudioMicMute",       act.mic_mute,         "Mute microphone",  hardware },
+    { "XF86Display",            act.display_mode,     "Display mode" },
     { "XF86MonBrightnessUp",    act.brightness_up,    "Brightness up",    hardware },
     { "XF86MonBrightnessDown",  act.brightness_down,  "Brightness down",  hardware },
     { "XF86KbdBrightnessUp",    act.keyboard_light_up,   "Keyboard light up",   hardware },

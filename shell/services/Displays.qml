@@ -28,7 +28,17 @@ Singleton {
     // A change waits for confirmation; without one, the previous state returns.
     property bool pending: false
     property int secondsLeft: 0
-    property var previousRules: []
+    property var previousTargets: []
+    property var pendingTargets: []
+    // Whether the lid was closed when the change began, so that the laptop's screen was off for it.
+    property bool pendingLidClosed: false
+    // What keeping the change saves in place of it, or null.
+    property var pendingSaved: null
+    property var savedInstead: null
+    // Rules to apply once the running change has been.
+    property var queuedRules: []
+    // Monitors to mirror a screen that the change is still turning on, once it is on.
+    property var waitingMirrors: []
     property string watchdogToken: ""
     property int changeCounter: 0
     property bool saveAfterFetch: false
@@ -38,9 +48,15 @@ Singleton {
     // The laptop's lid: closed, from logind at start and from Hyprland's lid switch after, through IPC. While
     // it is closed and another screen is on, the laptop's own screen is off, in the running session only;
     // it comes back when the lid opens or the other screen goes, but only if the shell turned it off, so a
-    // laptop screen turned off in the settings stays off.
+    // laptop screen turned off by hand in monitors.lua stays off.
     property bool lidClosed: false
-    property string lidTurnedOff: ""
+    // The monitors, as monitorSet names them, with which the user keeps the laptop's screen off. The saved layout has
+    // it on, and Hyprland applies that each time its configuration is reloaded, so it is turned off again; with
+    // other monitors it is on.
+    property string externalOnlySet: ""
+    property string turnedOff: ""
+
+    Component.onCompleted: externalOnlySet = externalOnlyFile.text()
 
     readonly property var selected: draft.find(m => m.name === selectedName) ?? draft[0] ?? null
     readonly property var activeDraft: draft.filter(m => m.enabled && !m.mirrorOf)
@@ -218,21 +234,25 @@ Singleton {
         return "";
     }
 
-    /** Turns the laptop's screen off or back on for the lid, as described at lidClosed. */
+    /** Turns the laptop's screen off or back on for the lid or external only, as described at lidClosed and externalOnlySet. */
     function applyLid() {
         const internal = monitors.find(isInternal);
         if (!internal || pending || lidApplier.running)
             return;
         // FALLBACK is Hyprland's stand-in output when no real one is left, not a screen to work on.
         const otherOn = monitors.some(m => !isInternal(m) && m.name !== "FALLBACK" && m.enabled && !m.mirrorOf);
-        if (lidClosed && otherOn && internal.enabled) {
-            lidTurnedOff = internal.name;
+        const externalOnly = externalOnlySet === monitorSet();
+        const wantedOff = otherOn && (lidClosed || externalOnly);
+        if (externalOnly && !internal.enabled)
+            turnedOff = internal.name;
+        if (wantedOff && internal.enabled) {
+            turnedOff = internal.name;
             lidApplier.command = applyCommand([ruleFor(internal.name, Object.assign({}, internal, {
                     enabled: false
                 }))]);
             lidApplier.running = true;
-        } else if ((!lidClosed || !otherOn) && lidTurnedOff === internal.name && !internal.enabled) {
-            lidTurnedOff = "";
+        } else if (!wantedOff && turnedOff === internal.name && !internal.enabled) {
+            turnedOff = "";
             // As saved in the settings, or Hyprland's choice for a screen with no saved place.
             const saved = savedTargets()?.find(m => m.name === internal.name);
             lidApplier.command = applyCommand([saved?.enabled ? rule(saved) : `hl.monitor({ output = ${Strings.luaString(internal.name)}, disabled = false, mode = "preferred", position = "auto", scale = "auto" })`]);
@@ -325,12 +345,13 @@ Singleton {
     }
 
     /**
-     * Reads the layout saved in monitors.lua.
+     * Reads a saved layout, by default the one in monitors.lua.
+     * @param {string} text  Lua monitor rules, one a line
      * @returns {object} entries keyed by the rule's output, such as "desc:..." or a connector name
      */
-    function savedLayout() {
+    function savedLayout(text = savedFile.text()) {
         const layout = {};
-        for (const line of savedFile.text().split("\n")) {
+        for (const line of text.split("\n")) {
             const output = /output = "([^"]+)", disabled = (true|false)/.exec(line);
             if (!output)
                 continue;
@@ -362,11 +383,11 @@ Singleton {
     }
 
     /**
-     * Applies the saved layout to the connected monitors.
+     * Applies a saved layout, by default the one in monitors.lua, to the connected monitors.
+     * @param {object} layout  entries from savedLayout
      * @returns {list or null when a monitor has no saved entry or no exact position}
      */
-    function savedTargets() {
-        const layout = savedLayout();
+    function savedTargets(layout = savedLayout()) {
         const targets = [];
         for (const m of monitors) {
             const entry = layout[`desc:${m.description}`] ?? layout[m.name];
@@ -381,6 +402,66 @@ Singleton {
             targets.push(target);
         }
         return targets.length > 0 ? targets : null;
+    }
+
+    /**
+     * Tells whether a layout shows something of its own on every monitor, without overlaps.
+     * @param {list} targets  monitor entries, or null
+     * @returns {bool}
+     */
+    function isExtended(targets) {
+        return targets !== null && targets.every(m => m.enabled && !m.mirrorOf) && !Geometry.hasOverlap(targets);
+    }
+
+    /**
+     * Names the set of connected monitors, as each set has an arrangement of its own.
+     * @returns {string}
+     */
+    function monitorSet() {
+        return monitors.map(monitorId).sort().join("\n");
+    }
+
+    /**
+     * Reads the remembered arrangements.
+     * @returns {object} Lua monitor rules by monitorSet
+     */
+    function arrangements() {
+        try {
+            const saved = JSON.parse(arrangementsFile.text() || "{}");
+            return saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    /**
+     * Returns the user's arrangement of the connected monitors: the saved one, or the one from before another mode
+     * was saved.
+     * @returns {list or null when there is none}
+     */
+    function extendedLayout() {
+        return [savedLayout(), savedLayout(String(arrangements()[monitorSet()] ?? ""))].map(layout => savedTargets(layout)).find(isExtended) ?? null;
+    }
+
+    /**
+     * Returns the monitors that mirror a screen which another layout has off.
+     * @param {list} targets  monitor entries to apply
+     * @param {list} from  monitor entries in use before
+     * @returns {list}
+     */
+    function mirrorsToWait(targets, from) {
+        return targets.filter(m => m.enabled && from.some(o => o.name === m.mirrorOf && !o.enabled));
+    }
+
+    /**
+     * Remembers the arrangement in monitors.lua before another mode replaces it there, for Extend to bring back.
+     */
+    function rememberArrangement() {
+        if (monitors.length < 2 || !isExtended(savedTargets()))
+            return;
+        const all = arrangements();
+        all[monitorSet()] = savedFile.text().split("\n").filter(line => line.startsWith("hl.monitor(")).join("\n");
+        arrangementsFile.setText(JSON.stringify(all));
     }
 
     /**
@@ -461,11 +542,12 @@ Singleton {
             }
         case "extend":
             {
-                // An extended layout stays as arranged, and coming from another mode restores the saved one.
-                if (copy.every(m => m.enabled) && monitors.every(m => !m.mirrorOf) && !Geometry.hasOverlap(copy))
+                // An extended layout stays as arranged, and coming from another mode restores the saved one, or
+                // the one from before that mode was saved.
+                if (isExtended(monitors))
                     return copy;
-                const saved = savedTargets();
-                if (saved && saved.every(m => m.enabled && !m.mirrorOf) && !Geometry.hasOverlap(saved))
+                const saved = extendedLayout();
+                if (saved)
                     return saved;
                 let x = 0;
                 for (const m of [internal, ...externals]) {
@@ -496,8 +578,9 @@ Singleton {
      */
     function applyPreset(preset) {
         const targets = presetTargets(preset);
+        // Without the laptop's screen only for the session: the next one starts with the user's arrangement.
         if (targets)
-            startChange(targets);
+            startChange(targets, preset === "external" && monitors.some(isInternal) ? extendedLayout() : null);
     }
 
     /** Applies the draft, pending confirmation. */
@@ -508,8 +591,9 @@ Singleton {
     /**
      * Applies a layout, arming a watchdog that restores the previous one.
      * @param {list} targets  monitor entries
+     * @param {list} saved  monitor entries that keeping the change saves in its place, or null
      */
-    function startChange(targets) {
+    function startChange(targets, saved = null) {
         if (pending || applier.running)
             return;
         const problem = validationError(targets);
@@ -521,18 +605,33 @@ Singleton {
         if (JSON.stringify(targets.map(rule)) === current)
             return;
         errorMessage = "";
-        previousRules = orderedRules(monitors);
+        previousTargets = monitors;
 
         // The watchdog runs outside the shell, so it reverts the change even if the shell crashes.
         changeCounter++;
         watchdogToken = `${runtimeDir}/hyprdora-display-${Quickshell.processId}-${changeCounter}`;
-        Quickshell.execDetached(["sh", "-c", 'touch "$1"; sleep "$3"; if [ -e "$1" ]; then rm -f "$1"; hyprctl eval "$2"; fi', "hyprdora-display-watchdog", watchdogToken, previousRules.join(" "), String(confirmSeconds + 3)]);
+        Quickshell.execDetached(["sh", "-c", 'touch "$1"; sleep "$3"; if [ -e "$1" ]; then rm -f "$1"; hyprctl eval "$2"; if [ -n "$4" ]; then sleep 1; hyprctl eval "$4"; fi; fi', "hyprdora-display-watchdog", watchdogToken, orderedRules(previousTargets).join(" "), String(confirmSeconds + 3), mirrorsToWait(previousTargets, targets).map(rule).join(" ")]);
 
+        waitingMirrors = mirrorsToWait(targets, monitors);
+        saveAfterFetch = false;
         applier.command = applyCommand(orderedRules(targets));
         applier.running = true;
         secondsLeft = confirmSeconds;
+        pendingTargets = targets;
+        pendingLidClosed = lidClosed;
+        pendingSaved = saved;
         pending = true;
         countdown.restart();
+    }
+
+    /** Applies the mirrors left for later, once the screens they show are on. */
+    function applyWaitingMirrors() {
+        // Workaround: hyprland-mirror-source
+        if (waitingMirrors.length === 0 || queuedRules.length > 0 || applier.running || !waitingMirrors.every(m => monitors.some(o => o.name === m.mirrorOf && o.enabled)))
+            return;
+        applier.command = applyCommand(waitingMirrors.map(rule));
+        waitingMirrors = [];
+        applier.running = true;
     }
 
     /** Cancels the running watchdog. */
@@ -550,6 +649,7 @@ Singleton {
         const previous = savedFile.text();
         if (previous !== "")
             backupFile.setText(previous);
+        rememberArrangement();
         savedFile.setText(`${root.savedHeader}${rules.join("\n")}\n`);
     }
 
@@ -562,15 +662,33 @@ Singleton {
         console.warn(log, "save:", FileViewError.toString(error));
     }
 
-    /** Confirms the pending change and saves it. */
+    /** Confirms the pending change and saves it, unless it is for this session only. */
     function keepChange() {
         if (!pending)
             return;
         countdown.stop();
         pending = false;
         disarmWatchdog();
-        saveAfterFetch = true;
+        const laptopOff = pendingTargets.some(m => isInternal(m) && !m.enabled);
+        if (!laptopOff)
+            setExternalOnly("");
+        else if (!pendingLidClosed)
+            setExternalOnly(monitorSet());
+        savedInstead = pendingSaved;
+        // Writing the file makes Hyprland turn the laptop's screen on for a moment.
+        saveAfterFetch = !pendingSaved || !isExtended(savedTargets());
         refresh();
+    }
+
+    /**
+     * Keeps the laptop's screen off with a set of monitors until the session ends, also when the shell restarts.
+     * @param {string} monitorNames  from monitorSet, or "" for none
+     */
+    function setExternalOnly(monitorNames) {
+        if (externalOnlySet === monitorNames)
+            return;
+        externalOnlySet = monitorNames;
+        externalOnlyFile.setText(monitorNames);
     }
 
     /** Restores the layout from before the pending change. */
@@ -580,7 +698,17 @@ Singleton {
         countdown.stop();
         pending = false;
         disarmWatchdog();
-        applier.command = applyCommand(previousRules);
+        waitingMirrors = mirrorsToWait(previousTargets, pendingTargets);
+        queuedRules = orderedRules(previousTargets);
+        applyQueued();
+    }
+
+    /** Applies the queued rules unless a change is being applied, after which they follow. */
+    function applyQueued() {
+        if (queuedRules.length === 0 || applier.running)
+            return;
+        applier.command = applyCommand(queuedRules);
+        queuedRules = [];
         applier.running = true;
     }
 
@@ -645,9 +773,10 @@ Singleton {
                     root.resetDraft();
                 if (!parsed.some(m => m.name === root.selectedName))
                     root.selectedName = parsed[0]?.name ?? "";
-                if (root.saveAfterFetch) {
+                root.applyWaitingMirrors();
+                if (root.saveAfterFetch && root.waitingMirrors.length === 0 && !applier.running) {
                     root.saveAfterFetch = false;
-                    root.save(parsed.map(root.savedRule));
+                    root.save((root.savedInstead ?? parsed).map(root.savedRule));
                 }
                 if (plugged && !root.pending && !applier.running)
                     root.restoreSavedLayout();
@@ -674,6 +803,7 @@ Singleton {
                 console.warn(log, "hyprctl response:", applierOutput.text.trim());
                 root.revertChange();
             }
+            Qt.callLater(root.applyQueued);
             refreshDelay.restart();
         }
     }
@@ -733,6 +863,23 @@ Singleton {
         path: `${root.configPath}.bak`
         printErrors: false
         onSaveFailed: error => root.reportSaveError(error)
+    }
+
+    // In Hyprland's own runtime folder, which goes with the session.
+    FileView {
+        id: externalOnlyFile
+        path: `${root.runtimeDir}/hypr/${Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")}/hyprdora-external-only`
+        blockLoading: true
+        printErrors: false
+        onSaveFailed: error => console.warn(log, "external only:", FileViewError.toString(error))
+    }
+
+    FileView {
+        id: arrangementsFile
+        path: `${Launcher.stateDir}/displays.json`
+        blockLoading: true
+        printErrors: false
+        onSaveFailed: error => console.warn(log, "arrangement:", FileViewError.toString(error))
     }
 
     Connections {
