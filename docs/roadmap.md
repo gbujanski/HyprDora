@@ -110,7 +110,7 @@ Found by the author on 2026-12-10, before the features that remain, as this is t
 - [ ] An open hotspot turned on outside the shell, as with `nmcli`, runs without a warning, and the shell shows it as if it had WPA2 (found by a security review on 2026-12-13)
 - [ ] Update and power off, and Update and restart, are offered when only a Flatpak application has an update, which the update at restart does not install and the bar rightly does not show
 - [x] An application set to start on workspace 2 (Zen) opened on the active workspace instead, as its windows carry its application id while its desktop entry names another class. Either of them now places it
-- [ ] ONLYOFFICE opens smaller than its tile, with empty space around it, until maximized
+- [x] ONLYOFFICE opens smaller than its tile, with empty space around it, until maximized: Hyprland does not read the width of the shadow the program draws around itself. Left as a known issue, with ONLYOFFICE's own option that avoids it
 - [x] Display settings: the refresh rate showed "None" although a rate of the list was the current one, as Hyprland gives 60.00100 Hz for the mode it lists as 60.00. Both are now rounded alike
 - [ ] The microphone mute key's light stays as it is: the kernel's `audio-micmute` trigger follows the built-in card's capture switch, which muting in PipeWire, or a USB microphone being the default, does not change
 - [ ] A dock or a monitor with a USB hub plays the USB sound once for each device behind it; one sound for devices that arrive together
