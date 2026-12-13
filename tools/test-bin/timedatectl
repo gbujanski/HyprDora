@@ -1,0 +1,19 @@
+#!/bin/bash
+# timedatectl for tools/nested-test.sh with OPENMETEO: the zone is the test's own, kept in a file, and a change
+# of it is noted for `zone changes` in the test's body. Nothing else of the clock can be changed there. Every
+# call goes to the real one without OPENMETEO.
+[ -n "${OPENMETEO_DIR:-}" ] || exec /usr/bin/timedatectl "$@"
+case " $* " in
+*" set-timezone "*)
+    echo "${!#}" | tee "$OPENMETEO_DIR/zone" >>"$OPENMETEO_DIR/changes"
+    ;;
+*" show "*)
+    sleep "$(cat "$OPENMETEO_DIR/delay")"
+    printf 'Timezone=%s\nNTP=yes\nNTPSynchronized=yes\nCanNTP=yes\n' "$(cat "$OPENMETEO_DIR/zone")"
+    ;;
+*" list-timezones "*) exec /usr/bin/timedatectl "$@" ;;
+*)
+    echo "no change of the clock in a test" >&2
+    exit 1
+    ;;
+esac
