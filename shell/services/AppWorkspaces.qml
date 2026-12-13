@@ -12,10 +12,10 @@ import qs.config
 // application started at login, everything in its place after logging in. A window is placed when it opens,
 // and one moved by hand stays where it was moved.
 //
-// Each application gets a named Hyprland window rule on its initial class, which is the Wayland application
-// id or the StartupWMClass of its desktop entry (a Flatpak's is its application id). Only an application's
-// first window is placed: while it has a window, its rule is off, so further windows and dialogs open where
-// one works. In the first minute of the session the windows open on their workspaces without taking the view
+// Each application gets a named Hyprland window rule on its initial class, which is the id of its desktop entry
+// or the entry's StartupWMClass: which of them a window carries is the application's choice, and a Flatpak
+// can have its id there while its entry names another. Only an application's first window is placed: while
+// it has a window, its rule is off, so further windows and dialogs open where one works. In the first minute of the session the windows open on their workspaces without taking the view
 // along, as the applications started at login arrive; after that, the view follows a window to its workspace,
 // as the application was just asked for. The rules are written to workspaces.lua in the user's Hyprland
 // folder, which Hyprland reads at start and on a reload, and applied at once through hyprctl eval; the
@@ -26,7 +26,7 @@ Singleton {
     // Desktop entries load in the background, so names are looked up again as they arrive.
     readonly property int entryCount: DesktopEntries.applications.values.length
 
-    // [{ id, workspace, windowClass, name, icon }], by name, for the applications still installed.
+    // [{ id, workspace, windowClasses, name, icon }], by name, for the applications still installed.
     readonly property var assignments: {
         void entryCount;
         return Object.entries(Settings.appWorkspaces).map(([id, workspace]) => {
@@ -34,7 +34,7 @@ Singleton {
             return entry ? {
                 id: id,
                 workspace: workspace,
-                windowClass: entry.startupClass || id,
+                windowClasses: [...new Set([entry.startupClass, id])].filter(Boolean),
                 name: entry.name,
                 icon: entry.icon
             } : null;
@@ -47,7 +47,7 @@ Singleton {
     readonly property var enabled: {
         const on = {};
         for (const a of assignments)
-            on[a.id] = !openClasses.has(a.windowClass);
+            on[a.id] = !a.windowClasses.some(c => openClasses.has(c));
         return on;
     }
 
@@ -64,7 +64,7 @@ Singleton {
     function rules(silent) {
         const lines = ["for _, rule in pairs(HyprDoraWorkspaceRules or {}) do rule:set_enabled(false) end", "HyprDoraWorkspaceRules = {}"];
         for (const a of assignments) {
-            const pattern = `^(${a.windowClass.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})$`;
+            const pattern = `^(${a.windowClasses.map(c => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})$`;
             lines.push(`HyprDoraWorkspaceRules[${Strings.luaString(a.id)}] = hl.window_rule({ name = ${Strings.luaString(`hyprdora-workspace-${a.id}`)}, match = { initial_class = ${Strings.luaString(pattern)} }, workspace = ${Strings.luaString(`${a.workspace}${silent ? " silent" : ""}`)} })`);
         }
         return lines.join("\n") + "\n";
@@ -159,7 +159,7 @@ Singleton {
         function describe(): string {
             return JSON.stringify({
                 loggingIn: root.loggingIn,
-                assignments: root.assignments.map(a => [a.id, a.workspace, a.windowClass, root.enabled[a.id]])
+                assignments: root.assignments.map(a => [a.id, a.workspace, a.windowClasses, root.enabled[a.id]])
             });
         }
         function assign(id: string, workspace: int): void {
