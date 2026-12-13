@@ -25,6 +25,7 @@ Check state as text first: most services answer `q <target> describe` (`q networ
 - `STATE=build/test/OTHER/state`, `DATA=build/test/OTHER/data`: start with an earlier run's, to try what a restart keeps.
 - `OWN_BUS=1`: a session bus of its own, so the nested shell is the notification server and `notify-send` reaches it. Never wrap a test in a plain `dbus-run-session` instead: it starts the session's portals on that bus, and the document portal unmounts the real `/run/user/UID/doc` when it ends, after which no Flatpak starts. Should that happen: `systemctl --user restart xdg-document-portal.service`.
 - `KEYRING=1`: a bus and an empty, unlocked keyring of its own, for anything that reads or writes the keyring, never the session's; `keyring lock`, `keyring stop` and `keyring start` in the body. No prompt can show there, so an unlock the shell asks for fails, as a cancelled one does.
+- `HOOKS=notes`: the shell from a copy with IPC for the test alone, from `tools/test-hooks/notes`: `q notes make TEXT true`, `q notes list`, `q notes held`, and with the notes open (`q panel calendar notes`) `q notesview open ID`, `unveil`, `type TEXT`, `hide`, `save`, `state`. With `KEYRING=1` for secret notes. Another part of the shell gets a folder of its own there. Never name a function `show`: `qs ipc` takes it for its own command.
 
 ## Pitfalls
 
@@ -35,7 +36,7 @@ Check state as text first: most services answer `q <target> describe` (`q networ
 - `wtype`'s first key comes as keycode 9, Escape: in a submap such as `record` it leaves the submap. Send bare keys there through IPC, not `wtype`.
 - A singleton exists only once something uses it: open the panel that uses a service before calling its IPC, or `q` says "Target not found".
 - No hover: `hyprctl dispatch 'hl.dsp.cursor.move({x=700,y=724})'` moves the pointer, but the shell gets no motion from it, so whatever hovering opens or closes is left to `make dev`.
-- No click tool: to click an item, copy `shell/` to the scratchpad, add a one-shot `Timer` that calls the item's `clicked()`, and pass the copy as SHELL_DIR.
+- No click tool: what a later test needs again gets `HOOKS`; to click an item once, copy `shell/` to the scratchpad, add a one-shot `Timer` that calls the item's `clicked()`, and pass the copy as SHELL_DIR.
 - Wi-Fi, Bluetooth, sound, drives, brightness and NetworkManager act on the real hardware: say so before such a test, and never one that could cut the connection or darken the screen without a way back by itself.
 - A screenshot through the real shell's capture lands in `~/Pictures/Screenshots`: delete what the test made.
 - A package the system lacks: `dnf download` it and unpack it with `rpm2cpio | cpio` into `build/test/<name>-pkg`, then run it with `LD_LIBRARY_PATH`; installing is the author's decision.

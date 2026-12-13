@@ -1,0 +1,16 @@
+    // The notes themselves; `make` gives the new note's id.
+    IpcHandler {
+        target: "notes"
+
+        function make(text: string, secret: bool): int {
+            const id = root.create();
+            root.save(id, text);
+            if (secret)
+                root.setSecret(id, true, text);
+            return id;
+        }
+        function ordinary(id: int, text: string): void { root.setSecret(id, false, text); }
+        function remove(id: int): void { root.remove(id); }
+        function list(): string { return JSON.stringify(root.notes.map(n => ({ id: n.id, title: n.title, body: n.body, draft: n.draft, secret: n.secret }))); }
+        function held(): string { return JSON.stringify(root.held); }
+    }

@@ -18,7 +18,7 @@ EOF
 tools/nested-test.sh sound /tmp/sound.sh
 ```
 
-In the test file, `q` calls the nested shell's IPC, `W` types or presses keys with `wtype`, and `$T` is the result folder. Wi-Fi, Bluetooth, sound, drives and brightness act on the real hardware.
+In the test file, `q` calls the nested shell's IPC, `W` types or presses keys with `wtype`, and `$T` is the result folder. Wi-Fi, Bluetooth, sound, drives and brightness act on the real hardware. `HOOKS=notes` adds IPC for the test alone, from `tools/test-hooks/notes`, to a copy of the shell, to drive what cannot be clicked there; the shell itself never has it.
 
 ## Test machines
 
