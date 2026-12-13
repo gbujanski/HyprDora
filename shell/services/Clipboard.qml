@@ -14,50 +14,30 @@ Singleton {
      * @param {string} text  the secret
      */
     function copySecret(text) {
-        runWith(["wl-copy", "--sensitive"], text);
-        clearCheck.sum = Qt.md5(text);
-        clearCheck.restart();
-    }
-
-    /**
-     * Runs a program with a text on its standard input, which other users cannot see, unlike its arguments.
-     * @param {list<string>} command  the program and its arguments
-     * @param {string} input  the text
-     */
-    function runWith(command, input) {
-        const call = caller.createObject(root, {
-            input: input
-        });
-        call.command = command;
-        call.running = true;
+        copier.createObject(root, {
+            secret: text
+        }).running = true;
     }
 
     Component {
-        id: caller
+        id: copier
 
         Process {
-            property string input: ""
+            property string secret: ""
 
+            // The clipboard holds the secret only while this wl-copy runs: it ends by itself once something
+            // else is copied, and the time limit clears the secret even if the shell has stopped meanwhile.
+            // sh reads all of it before it leaves wl-copy behind; the x keeps line breaks at its end.
+            command: ["sh", "-c", 'text=$(cat; echo x); printf %s "${text%x}" | timeout 30 wl-copy --foreground --sensitive &']
             stdinEnabled: true
 
-            // The text is not kept.
+            // The secret goes only through stdin and is not kept.
             onStarted: {
-                write(input);
-                input = "";
+                write(secret);
+                secret = "";
                 stdinEnabled = false;
             }
-            // wl-copy leaves a child holding the clipboard behind and exits.
             onExited: destroy()
         }
-    }
-
-    Timer {
-        id: clearCheck
-
-        property string sum: ""
-
-        interval: 30 * 1000
-        // The sum goes on standard input too, as a short secret can be guessed from it.
-        onTriggered: root.runWith(["sh", "-c", 'read -r sum; [ "$(wl-paste --no-newline 2>/dev/null | md5sum | cut -d " " -f 1)" = "$sum" ] && wl-copy --clear'], sum + "\n")
     }
 }
