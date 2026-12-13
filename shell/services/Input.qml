@@ -181,10 +181,9 @@ Singleton {
      * @returns {array} [{ layout, variant, name }]
      */
     function parseRules(text) {
-        const unescaped = s => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&apos;/g, "'").replace(/&amp;/g, "&");
         const item = s => ({
                     name: /<name>([^<]*)<\/name>/.exec(s)?.[1] ?? "",
-                    description: unescaped(/<description>([^<]*)<\/description>/.exec(s)?.[1] ?? "")
+                    description: Strings.unescaped(/<description>([^<]*)<\/description>/.exec(s)?.[1] ?? "")
                 });
         const list = text.slice(text.indexOf("<layoutList>"), text.indexOf("</layoutList>"));
         const result = [];
