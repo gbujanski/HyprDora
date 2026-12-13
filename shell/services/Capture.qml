@@ -70,8 +70,9 @@ Singleton {
         if (recording)
             return;
         Panels.leave(() => {
-            Panels.close("actioncenter");
-            Panels.close("calendar");
+            // Not through Panels.close, which a note being saved holds back: its secret would be in the capture.
+            if (Panels.current === "actioncenter" || Panels.current === "calendar")
+                Panels.current = "";
             overlayScreen = Panels.focusedScreen();
             hoveredScreen = overlayScreen;
             hoveredWindow = null;
