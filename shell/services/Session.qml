@@ -10,8 +10,9 @@ import qs.config
 Singleton {
     id: root
 
-    // While updates wait, two more actions install them on the way to a restart or power off.
-    readonly property var actions: [...baseActions, ...(Updates.count > 0 ? updateActions : [])]
+    // While package updates wait, two more actions install them on the way to a restart or power off. Flatpaks
+    // alone need no restart.
+    readonly property var actions: [...baseActions, ...(Updates.packages > 0 ? updateActions : [])]
 
     readonly property var updateActions: [
         {
