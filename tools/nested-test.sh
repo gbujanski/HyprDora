@@ -15,13 +15,17 @@
 #   EMPTY_CONFIG  start without the config folders, as on a new account
 #   OWN_BUS       a session bus of its own, so the nested shell is the notification server and `notify-send`
 #                 in the body reaches it; nothing starts on it by itself (tools/test-bus.conf)
+#   KEYRING       a gnome-keyring of its own, empty and unlocked, its password "test", on a bus of its own
+#                 (OWN_BUS is implied); in the body `keyring lock`, `keyring stop` and `keyring start`, which
+#                 also unlocks it again. No prompt can show, so an unlock the shell asks for fails.
 # The real session is not touched, but for a window rule while the test runs: the nested one has its own
 # config, state and data folders and Wayland socket, and its window opens on workspace 10, out of sight; it
-# draws on a headless output, HYPRDORA-TEST, 1440x900, which screenshots show. The keyring is the session's own, unless OWN_BUS gives a bus without it.
+# draws on a headless output, HYPRDORA-TEST, 1440x900, which screenshots show. The keyring is the session's own, unless OWN_BUS gives a bus without it
+# or KEYRING another one.
 set -u
 [ -n "${1:-}" ] && [ -f "${2:-}" ] || { sed -n '3,4p' "$0"; exit 2; }
 R=$(cd "$(dirname "$0")/.." && pwd)
-if [ -n "${OWN_BUS:-}" ] && [ -z "${NESTED_TEST_BUS:-}" ]; then
+if [ -n "${OWN_BUS:-}${KEYRING:-}" ] && [ -z "${NESTED_TEST_BUS:-}" ]; then
     exec env NESTED_TEST_BUS=1 dbus-run-session --config-file="$R/tools/test-bus.conf" -- "$0" "$@"
 fi
 BODY_FILE=$(realpath "$2")
@@ -42,6 +46,38 @@ fi
 # out of sight and gets no frames there; settings.lua turns the window's output off, after any reload too.
 printf 'hl.monitor({ output = "WAYLAND-1", disabled = true })\nhl.monitor({ output = "HYPRDORA-TEST", mode = "1440x900", position = "0x0", scale = 1 })\n' >"$T/config/hypr/settings.lua"
 
+# The test's keyring: its files in the data folder and its sockets in the result folder, away from the
+# session's own.
+keyring_pid=""
+keyring() {
+    case $1 in
+    start)
+        keyring stop
+        mkdir -p "$T/run" && chmod 700 "$T/run"
+        printf test | XDG_RUNTIME_DIR=$T/run XDG_DATA_HOME=$T/data gnome-keyring-daemon --unlock --foreground \
+            --components=secrets --control-directory="$T/run/keyring" >"$T/keyring.out" 2>&1 &
+        keyring_pid=$!
+        for _ in $(seq 1 40); do
+            busctl --user get-property org.freedesktop.secrets /org/freedesktop/secrets/collection/login \
+                org.freedesktop.Secret.Collection Locked 2>/dev/null | grep -q false && return
+            sleep 0.1
+        done
+        echo "the test's keyring did not start; see $T/keyring.out"
+        return 1
+        ;;
+    stop)
+        [ -n "$keyring_pid" ] || return 0
+        kill "$keyring_pid" 2>/dev/null
+        wait "$keyring_pid" 2>/dev/null
+        keyring_pid=""
+        ;;
+    lock)
+        busctl --user call org.freedesktop.secrets /org/freedesktop/secrets org.freedesktop.Secret.Service \
+            Lock ao 1 /org/freedesktop/secrets/collection/login >/dev/null
+        ;;
+    esac
+}
+
 # The nested window opens on workspace 10 of the running session without taking the view or the focus, so a
 # test does not get in the way of work there; the rule is turned off when the test ends.
 instances() { hyprctl instances -j | python3 -I -c 'import json, sys; [print(i["instance"], i["wl_socket"]) for i in json.load(sys.stdin)]'; }
@@ -51,7 +87,9 @@ outer=$(instances | awk -v socket="${WAYLAND_DISPLAY:-}" '$2 == socket { print $
 [ -n "$outer" ] || { echo "no running Hyprland on WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-}"; exit 1; }
 export HYPRLAND_INSTANCE_SIGNATURE=$outer
 hyprctl eval 'HyprDoraNestedTest = hl.window_rule({ name = "hyprdora-nested-test", match = { class = "^(aquamarine)$" }, workspace = "10 silent" })' >/dev/null
-trap 'HYPRLAND_INSTANCE_SIGNATURE=$outer hyprctl eval "HyprDoraNestedTest:set_enabled(false)" >/dev/null 2>&1' EXIT
+trap 'keyring stop; HYPRLAND_INSTANCE_SIGNATURE=$outer hyprctl eval "HyprDoraNestedTest:set_enabled(false)" >/dev/null 2>&1' EXIT
+
+if [ -n "${KEYRING:-}" ]; then keyring start || exit 1; fi
 
 before=$(instances)
 cd "$R" || exit 1
