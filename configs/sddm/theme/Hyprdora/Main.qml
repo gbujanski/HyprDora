@@ -14,7 +14,7 @@ Rectangle {
     property color terminalErrorColor: "#fb4b4b"
     property color terminalColor: root.terminalDefaultColor
     property int fontsize: 16
-    property string fontfamily: "monospace"
+    property string fontfamily: "JetBrainsMono Nerd Font"
 
     Timer {
         id: errorTimer
@@ -26,80 +26,83 @@ Rectangle {
     Connections {
         target: sddm
         function onLoginFailed() {
-            root.terminalColor = terminalErrorColor
-            root.savedUsername = ""
-            consoleInput.text = ""
-            errorTimer.start()
+            root.terminalColor = terminalErrorColor;
+            root.savedUsername = "";
+            consoleInput.text = "";
+            errorTimer.start();
         }
     }
 
-    Row {
-        anchors.centerIn: parent
-        spacing: 10
+    TextMetrics {
+        id: character
+        font: consoleInput.font
+        text: "0"
+    }
 
-        Column {
-            Text {
-                text: ">:"
-                color: root.terminalColor
-                font.family: root.fontfamily
-                font.pixelSize: root.fontsize
-                font.bold: true
-            }
+    // On the boot splash's grid of characters, so that what it leaves on the screen does not move.
+    Row {
+        x: Math.floor(parent.width / 2 - character.advanceWidth * 12)
+        anchors.verticalCenter: parent.verticalCenter
+
+        Text {
+            text: ">: "
+            color: root.terminalColor
+            font: consoleInput.font
         }
 
-        Column {
-            TextInput {
-                id: consoleInput
+        Text {
+            text: root.savedUsername === "" ? "login " : "password "
+            color: Qt.darker(root.terminalColor, 1.67)
+            font: consoleInput.font
+        }
+
+        TextInput {
+            id: consoleInput
+            color: root.terminalColor
+            font.family: root.fontfamily
+            font.pixelSize: root.fontsize
+            font.bold: true
+            focus: true
+            width: 300
+
+            cursorDelegate: Text {
+                id: cursorBlock
+                text: "█"
                 color: root.terminalColor
-                font.family: root.fontfamily
-                font.pixelSize: root.fontsize
-                focus: true
-                width: 300
-                
-                cursorDelegate: Rectangle {
-                    id: cursorBlock
-                    width: 8
-                    height: 32
-                    color: root.terminalColor
+                font: consoleInput.font
 
-                    Timer {
-                        interval: 500
-                        running: true
-                        repeat: true
-                        onTriggered: cursorBlock.visible = !cursorBlock.visible
-                    }
+                Timer {
+                    interval: 500
+                    running: true
+                    repeat: true
+                    onTriggered: cursorBlock.visible = !cursorBlock.visible
                 }
+            }
 
-                echoMode: root.savedUsername === "" ? TextInput.Normal : TextInput.NoEcho
+            echoMode: root.savedUsername === "" ? TextInput.Normal : TextInput.NoEcho
 
-                onAccepted: {
-                    if (root.savedUsername === "") {
-                        
-                        if (text.startsWith("/")) {
-                            let cmd = text.substring(1).toLowerCase() 
-                            
-                            if (cmd === "poweroff") {
-                                sddm.powerOff()
-                            } 
-                            else if (cmd === "reboot") {
-                                sddm.reboot()
-                            } 
-                            else if (cmd === "suspend") {
-                                sddm.suspend()
-                            } 
-                            else if (cmd === "help") {
-                                helpMenu.visible = !helpMenu.visible
-                            }
-                            
-                            text = "" 
-                        } 
-                        else {
-                            root.savedUsername = text
-                            text = ""
+            onAccepted: {
+                if (root.savedUsername === "") {
+                    if (text.startsWith("/")) {
+                        let cmd = text.substring(1).toLowerCase();
+
+                        if (cmd === "poweroff") {
+                            sddm.powerOff();
+                        } else if (cmd === "reboot") {
+                            sddm.reboot();
+                        } else if (cmd === "suspend") {
+                            sddm.suspend();
+                        } else if (cmd === "help") {
+                            helpMenu.visible = !helpMenu.visible;
                         }
+
+                        text = "";
                     } else {
-                        sddm.login(root.savedUsername, text, sessionModel.lastIndex)
+                        root.savedUsername = text;
+                        text = "";
                     }
+                } else {
+                    sddm.login(root.savedUsername, text, sessionModel.lastIndex);
                 }
             }
         }
@@ -117,16 +120,14 @@ Rectangle {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             color: root.terminalColor
-            font.family: root.fontfamily
-            font.pixelSize: root.fontsize
+            font: consoleInput.font
             text: "SYSTEM CMDS:   /help   |   /poweroff   |   /reboot   |   /suspend"
         }
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             color: root.terminalColor
-            font.family: root.fontfamily
-            font.pixelSize: root.fontsize
+            font: consoleInput.font
             text: "RECOVERY:   Ctrl+Alt+F3 console   |   hyprdora -h   |   hyprdora rollback"
         }
     }

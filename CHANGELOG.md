@@ -43,10 +43,12 @@ What changed for someone using HyprDora, release by release. A change goes under
 - After an update that brings a new kernel, drivers such as the FaceTime camera's or Broadcom Wi-Fi's are built while the update installs, before the restart, rather than holding up the first start of the new kernel
 - A note opens ready to type in, with its Markdown behind the eye button; Save (or Ctrl + S) keeps a change. Leaving a note with changes, by Cancel, Esc, a click outside, or another tab or panel, asks whether to save or discard them, or to keep editing. What was typed and not saved stays as the note's draft, marked in the list, when the session ends or the monitor goes away; a secret note's draft stays in the keyring
 - Pseudotile is SUPER + CTRL + P, as SUPER + P is the display mode now
+- The start reads as one screen: the disk password is a line of the boot log, which goes on from it and ends with "starting desktop" where the same password logs in. The login and lock screens have the same bold font and layout, and say whether they ask for the login or the password
 
 ### Fixed
 
 - The boot screen asks for the disk password in two words instead of a sentence that ran off the screen
+- The boot screen is centered on every monitor when an external one is connected, its cursor shows, and its last line no longer comes seconds too early after a disk password
 - Installed from COPR onto a minimal Fedora, HyprDora brings the firmware for Wi-Fi, sound, graphics and cameras, without which the Wi-Fi card stayed off
 - A keyboard light with a few levels changes a level at a time: its slider stops at each and the keys step through them, where before the first quarter of the slider and a key pressed from off did nothing; the laptop's own key for it shows in the action center too
 - A USB microphone or sound card shows its own name in the sound panel rather than "Microphone" or "Speakers"; the built-in card's devices are called built-in speakers and microphone, and what is plugged into its jack wired headphones and microphone
