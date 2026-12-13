@@ -12,7 +12,7 @@ or, for the hotspot, where every field is optional:
 Without a uuid a hotspot profile is made, named after the computer unless an
 ssid is given, with a random password unless one is given; with a uuid the
 saved profile is turned on, after its name or password is changed when either
-is given.
+is given. One that is open, or allows more than WPA2 with AES, is secured first.
 
 The result is one line of JSON on stdout:
     {"ok": true} or {"ok": false, "reason": "...", ...}
@@ -51,12 +51,19 @@ DEVICE_REASON_WRONG_PASSWORD = {7, 8}  # NO_SECRETS, SUPPLICANT_DISCONNECT
 TIMEOUT_SECONDS = 45
 WIFI_CAPABILITY_AP = 0x40
 HOTSPOT_ID = "Hotspot"
+SECURITY_GROUP = "802-11-wireless-security"
 PASSPHRASE_KEY_MGMT = {"wpa-psk", "sae"}
 SSID_MAX_BYTES = 32
 # No l, o, 0 or 1, which are easy to mistake for one another when typed from a screen. Ten of 32 characters
 # make 50 bits, beyond guessing from a captured handshake.
 HOTSPOT_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789"
 HOTSPOT_PASSWORD_LENGTH = 10
+# Left unset, they would allow WPA1 too.
+HOTSPOT_CIPHERS = {
+    "proto": GLib.Variant("as", ["rsn"]),
+    "pairwise": GLib.Variant("as", ["ccmp"]),
+    "group": GLib.Variant("as", ["ccmp"]),
+}
 
 
 class HotspotError(Exception):
@@ -82,15 +89,31 @@ def valid_passphrase(password):
     return 8 <= len(password) <= 63 and all(" " <= char <= "~" for char in password)
 
 
+def random_password():
+    """A new hotspot's password."""
+    return "".join(secrets.choice(HOTSPOT_ALPHABET) for _ in range(HOTSPOT_PASSWORD_LENGTH))
+
+
 def hotspot_security(password):
     """WPA2 with AES only: every phone joins it, and no older cipher is offered."""
     return {
         "key-mgmt": GLib.Variant("s", "wpa-psk"),
-        "proto": GLib.Variant("as", ["rsn"]),
-        "pairwise": GLib.Variant("as", ["ccmp"]),
-        "group": GLib.Variant("as", ["ccmp"]),
+        **HOTSPOT_CIPHERS,
         "psk": GLib.Variant("s", password),
     }
+
+
+def secured(security, password):
+    """A saved hotspot's security with a new password, if one is given, and nothing weaker than a new one's."""
+    key_mgmt = security.get("key-mgmt")
+    if not key_mgmt or key_mgmt.get_string() not in PASSPHRASE_KEY_MGMT:
+        # An open profile, or one with WEP, has no password to keep.
+        return hotspot_security(password or random_password())
+    changes = dict(HOTSPOT_CIPHERS)
+    if password:
+        changes["psk"] = GLib.Variant("s", password)
+        changes["psk-flags"] = GLib.Variant("u", 0)
+    return {**security, **changes}
 
 
 def hotspot_settings(ssid, password, uuid=None):
@@ -108,7 +131,7 @@ def hotspot_settings(ssid, password, uuid=None):
             "ssid": GLib.Variant("ay", ssid.encode()),
             "mode": GLib.Variant("s", "ap"),
         },
-        "802-11-wireless-security": hotspot_security(password),
+        SECURITY_GROUP: hotspot_security(password),
         "ipv4": {"method": GLib.Variant("s", "shared")},
         "ipv6": {"method": GLib.Variant("s", "ignore")},
     }
@@ -178,7 +201,7 @@ class Connector:
             # For a visible network, NetworkManager picks the mode from the access point.
             if hidden:
                 security["key-mgmt"] = GLib.Variant("s", "wpa-psk")
-            settings["802-11-wireless-security"] = security
+            settings[SECURITY_GROUP] = security
         return settings
 
     def computer_name(self):
@@ -193,31 +216,40 @@ class Connector:
             pretty = ""
         return pretty or socket.gethostname() or "HyprDora"
 
-    def stored_settings(self, path):
-        """A profile's settings with its Wi-Fi password, each value kept as a variant so it goes back as it came."""
-        settings = {}
-        replies = [self.bus.call_sync(
-            NM, path, NM + ".Settings.Connection", "GetSettings", None,
+    def read_settings(self, path, method, args, settings):
+        """Add what a profile's method returns to settings, each value a variant so it goes back as it came."""
+        groups = self.bus.call_sync(
+            NM, path, NM + ".Settings.Connection", method, args,
             GLib.VariantType("(a{sa{sv}})"), Gio.DBusCallFlags.NONE, -1, None,
-        )]
+        ).get_child_value(0)
+        for i in range(groups.n_children()):
+            group = groups.get_child_value(i)
+            values = settings.setdefault(group.get_child_value(0).get_string(), {})
+            entries = group.get_child_value(1)
+            for j in range(entries.n_children()):
+                entry = entries.get_child_value(j)
+                values[entry.get_child_value(0).get_string()] = entry.get_child_value(1).get_variant()
+
+    def update_hotspot(self, path, ssid, password):
+        """Change the saved hotspot's name or password if asked, and secure it if it is weaker than a new one."""
+        settings = {}
+        self.read_settings(path, "GetSettings", None, settings)
+        security = settings.get(SECURITY_GROUP, {})
+        if not ssid and not password and secured(security, "") == security:
+            return
+        # Whatever else the profile has, such as a band set with nmcli, stays. The whole profile goes back, so
+        # its stored password is read too.
         try:
-            replies.append(self.bus.call_sync(
-                NM, path, NM + ".Settings.Connection", "GetSecrets",
-                GLib.Variant("(s)", ("802-11-wireless-security",)),
-                GLib.VariantType("(a{sa{sv}})"), Gio.DBusCallFlags.NONE, -1, None,
-            ))
+            self.read_settings(path, "GetSecrets", GLib.Variant("(s)", (SECURITY_GROUP,)), settings)
         except GLib.Error:
             pass
-        for reply in replies:
-            groups = reply.get_child_value(0)
-            for i in range(groups.n_children()):
-                group = groups.get_child_value(i)
-                values = settings.setdefault(group.get_child_value(0).get_string(), {})
-                entries = group.get_child_value(1)
-                for j in range(entries.n_children()):
-                    entry = entries.get_child_value(j)
-                    values[entry.get_child_value(0).get_string()] = entry.get_child_value(1).get_variant()
-        return settings
+        security = secured(settings.get(SECURITY_GROUP, {}), password)
+        if "psk" not in security:
+            raise HotspotError("no_password")
+        settings[SECURITY_GROUP] = security
+        if ssid:
+            settings["802-11-wireless"]["ssid"] = GLib.Variant("ay", fitted_ssid(ssid).encode())
+        self.call(path, NM + ".Settings.Connection", "Update", GLib.Variant("(a{sa{sv}})", (settings,)), None)
 
     def start_hotspot(self, device, ssid, password):
         """Turn on the saved hotspot, changed first if asked, or make one named after the computer."""
@@ -225,7 +257,7 @@ class Connector:
         if not uuid:
             settings = hotspot_settings(
                 fitted_ssid(ssid or self.computer_name()),
-                password or "".join(secrets.choice(HOTSPOT_ALPHABET) for _ in range(HOTSPOT_PASSWORD_LENGTH)),
+                password or random_password(),
             )
             self.settings_path, self.active_path = self.call(
                 NM_PATH, NM, "AddAndActivateConnection",
@@ -240,24 +272,7 @@ class Connector:
         path = self.call(
             NM_PATH + "/Settings", NM + ".Settings", "GetConnectionByUuid", GLib.Variant("(s)", (uuid,)), "(o)",
         )[0]
-        if ssid or password:
-            # Only the name and the password change; whatever else the profile has, such as a band set with
-            # nmcli, stays. The whole profile goes back, so its stored password is read too.
-            settings = self.stored_settings(path)
-            security = settings.get("802-11-wireless-security", {})
-            if not password and "psk" not in security:
-                raise HotspotError("no_password")
-            if ssid:
-                settings["802-11-wireless"]["ssid"] = GLib.Variant("ay", fitted_ssid(ssid).encode())
-            if password:
-                key_mgmt = security.get("key-mgmt")
-                if key_mgmt and key_mgmt.get_string() in PASSPHRASE_KEY_MGMT:
-                    security["psk"] = GLib.Variant("s", password)
-                    security["psk-flags"] = GLib.Variant("u", 0)
-                else:
-                    # An open profile, or one with WEP, has no use for a passphrase until it gets WPA2.
-                    settings["802-11-wireless-security"] = hotspot_security(password)
-            self.call(path, NM + ".Settings.Connection", "Update", GLib.Variant("(a{sa{sv}})", (settings,)), None)
+        self.update_hotspot(path, ssid, password)
         self.active_path = self.call(
             NM_PATH, NM, "ActivateConnection", GLib.Variant("(ooo)", (path, device, "/")), "(o)",
         )[0]

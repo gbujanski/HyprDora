@@ -105,8 +105,8 @@ Found by the author on 2026-12-10, before the features that remain, as this is t
 - [ ] Automatic brightness can settle at the wrong level when the light changes back while the screen is still fading to the earlier one (found by the same review, to confirm)
 - [ ] Setting the current wallpaper again after its file changed leaves the old picture on the screen
 - [ ] A turned-off default shortcut whose keys go to another shortcut brings a warning of a duplicate keybinding each time Hyprland loads its config
-- [ ] A saved hotspot profile made outside the shell that is open or has WEP starts unprotected, without a warning, when the hotspot is turned on
-- [ ] A saved hotspot profile that allows WPA1 or TKIP keeps allowing them after a new password, while `docs/security.md` says WPA2 with AES only
+- [x] A saved hotspot profile made outside the shell that is open or has WEP started unprotected, without a warning, when the hotspot was turned on. It now gets WPA2 with a random password first
+- [x] A saved hotspot profile that allows WPA1 or TKIP kept allowing them after a new password, while `docs/security.md` says WPA2 with AES only. Turning it on now removes them, and the password stays
 - [ ] Update and power off, and Update and restart, are offered when only a Flatpak application has an update, which the update at restart does not install and the bar rightly does not show
 - [ ] An application set to start on workspace 2 (Zen) opens on the active workspace instead
 - [ ] ONLYOFFICE opens smaller than its tile, with empty space around it, until maximized
