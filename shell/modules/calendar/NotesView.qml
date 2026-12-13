@@ -297,11 +297,17 @@ Item {
             if (id === content.openId && content.saving)
                 content.open(-1);
         }
-        function onKeyringFailed(id) {
+        // Ends only the waiting for the work that failed. While a save waits, its own end says what became of
+        // the text.
+        function onKeyringFailed(id, work) {
             if (id !== content.openId)
                 return;
-            content.saving = false;
-            content.reading = false;
+            if (work === "save")
+                content.saving = false;
+            else if (work === "read")
+                content.reading = false;
+            if (content.saving)
+                return;
             content.failed = true;
             if (content.revealed) {
                 content.secretKept = null;
