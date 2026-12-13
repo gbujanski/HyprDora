@@ -18,6 +18,8 @@ Singleton {
     property bool windowOpen: false
     // "list", "create" or "restore" while the helper runs; "" otherwise.
     property string busy: ""
+    // A restore is done but for one password at start, which the window says before the restart.
+    property bool unmatched: false
 
     /** Asks for the password, then opens the window with the snapshots. */
     function open() {
@@ -36,7 +38,7 @@ Singleton {
     }
 
     /**
-     * Restores a snapshot; the helper restarts the computer.
+     * Restores a snapshot; the helper restarts the computer, unless there is something to say first.
      * @param {int} number  snapshot number
      */
     function restore(number) {
@@ -44,6 +46,11 @@ Singleton {
             return;
         busy = "restore";
         run(["restore", String(number)]);
+    }
+
+    /** Restarts the computer, after a restore that did not do it itself. */
+    function restart() {
+        Quickshell.execDetached(["systemctl", "reboot"]);
     }
 
     /**
@@ -120,6 +127,12 @@ Singleton {
             // 126 and 127 are a dismissed or failed password prompt, which needs no message.
             if (exitCode === 126 || exitCode === 127)
                 return;
+            if (action === "restore" && exitCode === 3) {
+                console.warn(log, helperErrors.text.trim());
+                root.unmatched = true;
+                root.windowOpen = true;
+                return;
+            }
             if (exitCode !== 0) {
                 console.warn(log, helperErrors.text.trim());
                 Quickshell.execDetached(["notify-send", `--app-name=${I18n.t("restore.title")}`, ...Notifications.glyphArgs(Icons.alert, "error"), I18n.t(`restore.failed.${action}`), helperErrors.text.trim().split("\n").pop() ?? ""]);

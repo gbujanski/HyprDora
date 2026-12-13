@@ -6,7 +6,7 @@ import qs.components
 import qs.services
 
 // System restore: the snapshots taken before changes, newest first. A click asks for confirmation, then the
-// helper replaces the system and restarts. Esc, the close button or a click outside closes the window.
+// helper replaces the system and restarts, or the window first says what to have at hand. Esc, the close button or a click outside closes the window.
 Scope {
     LazyLoader {
         active: SystemRestore.windowOpen
@@ -53,7 +53,7 @@ Scope {
                 border.color: Theme.surface
                 focus: true
 
-                Keys.onEscapePressed: window.chosen ? window.chosen = null : window.close()
+                Keys.onEscapePressed: window.chosen && !SystemRestore.unmatched ? window.chosen = null : window.close()
 
                 // Absorbs clicks so they do not reach the closing area.
                 MouseArea {
@@ -92,6 +92,7 @@ Scope {
                     }
 
                     Label {
+                        visible: !SystemRestore.unmatched
                         width: parent.width
                         bottomPadding: Theme.px(6)
                         text: SystemRestore.snapshots.length > 0 ? I18n.t("restore.instruction") : I18n.t("restore.empty")
@@ -176,7 +177,7 @@ Scope {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            enabled: SystemRestore.busy === ""
+                            enabled: SystemRestore.busy === "" && !SystemRestore.unmatched
                             onClicked: window.chosen = row.modelData
                         }
                     }
@@ -192,7 +193,7 @@ Scope {
                         right: parent.right
                         margins: Theme.panelPadding
                     }
-                    visible: window.chosen !== null
+                    visible: window.chosen !== null || SystemRestore.unmatched
                     height: visible ? confirmLayout.implicitHeight + Theme.px(24) : 0
                     radius: Theme.radius
                     color: Theme.surface
@@ -210,7 +211,7 @@ Scope {
 
                         Label {
                             width: parent.width
-                            text: I18n.t("restore.confirmTitle", {
+                            text: SystemRestore.unmatched ? I18n.t("restore.unmatchedTitle") : I18n.t("restore.confirmTitle", {
                                 date: window.chosen?.date.toLocaleString(I18n.locale, Locale.ShortFormat) ?? ""
                             })
                             font.weight: Font.DemiBold
@@ -220,7 +221,7 @@ Scope {
                         Label {
                             width: parent.width
                             bottomPadding: Theme.px(6)
-                            text: I18n.t("restore.confirmBody")
+                            text: I18n.t(SystemRestore.unmatched ? "restore.unmatchedBody" : "restore.confirmBody")
                             color: Theme.muted
                             wrapMode: Text.WordWrap
                         }
@@ -235,16 +236,19 @@ Scope {
                             }
 
                             ConfirmButton {
+                                visible: !SystemRestore.unmatched
                                 text: I18n.t("common.cancel")
                                 selected: true
                                 onClicked: window.chosen = null
                             }
 
                             ConfirmButton {
-                                text: I18n.t("restore.confirmButton")
+                                text: I18n.t(SystemRestore.unmatched ? "session.reboot" : "restore.confirmButton")
                                 danger: true
                                 onClicked: {
-                                    if (window.chosen)
+                                    if (SystemRestore.unmatched)
+                                        SystemRestore.restart();
+                                    else if (window.chosen)
                                         SystemRestore.restore(window.chosen.number);
                                 }
                             }
