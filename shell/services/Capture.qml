@@ -69,14 +69,16 @@ Singleton {
     function open() {
         if (recording)
             return;
-        Panels.close("actioncenter");
-        Panels.close("calendar");
-        overlayScreen = Panels.focusedScreen();
-        hoveredScreen = overlayScreen;
-        hoveredWindow = null;
-        if (!clientsQuery.running)
-            clientsQuery.running = true;
-        overlayOpen = true;
+        Panels.leave(() => {
+            Panels.close("actioncenter");
+            Panels.close("calendar");
+            overlayScreen = Panels.focusedScreen();
+            hoveredScreen = overlayScreen;
+            hoveredWindow = null;
+            if (!clientsQuery.running)
+                clientsQuery.running = true;
+            overlayOpen = true;
+        });
     }
 
     /** Closes the overlay without capturing. */

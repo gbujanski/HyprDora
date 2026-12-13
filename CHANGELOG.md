@@ -40,7 +40,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - A saved Wi-Fi network shows only disconnect and more options beside its name; metered, trusted, sharing, IP settings and forgetting unfold under it with their names
 - A setting's choices unfold under it on a click, rather than in a third panel opened by hovering, so they fit at any text size, and unfolding one folds the others; an application's notification mode under Notifications does the same
 - After an update that brings a new kernel, drivers such as the FaceTime camera's or Broadcom Wi-Fi's are built while the update installs, before the restart, rather than holding up the first start of the new kernel
-- A note opens ready to type in, with its Markdown behind the eye button; Save (or Ctrl + S) keeps a change and Cancel (or Esc) drops it, asking first. What was typed and not saved stays as the note's draft, marked in the list, when the calendar closes or the session ends; a secret note's draft stays in the keyring
+- A note opens ready to type in, with its Markdown behind the eye button; Save (or Ctrl + S) keeps a change. Leaving a note with changes, by Cancel, Esc, a click outside, or another tab or panel, asks whether to save or discard them, or to keep editing. What was typed and not saved stays as the note's draft, marked in the list, when the session ends or the monitor goes away; a secret note's draft stays in the keyring
 
 ### Fixed
 
@@ -62,7 +62,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - The camera indicator no longer shows while WirePlumber merely offers the camera, as on laptops with an Intel IPU6 camera; it names the application that takes the camera through PipeWire, and the screen indicator names the application that shares the screen
 - A monitor's speakers, over HDMI, DisplayPort or USB-C, are in the sound panel by the monitor's name, and plugging the monitor in asks whether to switch to them; on a laptop's built-in sound card they were missing while its own speakers played. Should a change of output fail, the output from before comes back and the panel says so
 - The screen no longer dims, locks or goes to sleep while a video plays in a browser, or while another application asks for the screen to stay on; with a `~/.config/hypr/hypridle.conf` of your own, add `ignore_dbus_inhibit = true` to its `general` section
-- A secret note's unsaved changes are no longer lost when the keyring's unlock prompt is cancelled, also once the note hides or the calendar closes: they then stay until the session ends or the keyring takes them
+- A secret note's unsaved changes are no longer lost when the keyring's unlock prompt is cancelled, also once the note hides or the calendar closes: they then stay until the session ends or the keyring takes them. The calendar steps aside while that prompt waits for a save, which it covered before, and comes back with the note open if the save was refused
 
 ### Security
 
