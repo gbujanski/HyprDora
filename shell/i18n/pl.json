@@ -709,6 +709,8 @@
   "restore.op.updatePackages": "aktualizacja {packages}",
   "restore.restoreFrom": "Przywróć z migawki…",
   "restore.title": "Przywracanie systemu",
+  "restore.unmatchedBody": "System został przywrócony, ale nie udało się dopasować jednego hasła przy starcie do tej migawki. Zanim uruchomisz komputer ponownie, przygotuj hasło dysku lub klucz odzyskiwania.",
+  "restore.unmatchedTitle": "Przygotuj hasło dysku lub klucz odzyskiwania",
   "section.applications": "APLIKACJE",
   "section.available": "DOSTĘPNE",
   "section.ipSettings": "USTAWIENIA IP",

@@ -707,6 +707,8 @@
   "restore.op.updatePackages": "update of {packages}",
   "restore.restoreFrom": "Restore from a snapshot…",
   "restore.title": "System restore",
+  "restore.unmatchedBody": "The system is restored, but one password at start could not be matched to this snapshot. Before you restart, have the disk's password or recovery key at hand.",
+  "restore.unmatchedTitle": "Have the disk's password or recovery key at hand",
   "section.applications": "APPLICATIONS",
   "section.available": "AVAILABLE",
   "section.ipSettings": "IP SETTINGS",
