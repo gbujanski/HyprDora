@@ -6,8 +6,9 @@ import Quickshell
 // Restarts the shell's service for what Quickshell reads only at start. The restart waits while the shell
 // holds the session lock: stopping then would log out from the lock screen, and leave Hyprland's fallback
 // screen in place of the update screen. It waits too while the account's password is being changed, as only the
-// shell can then give the TPM the new one, while one password at start is being changed, and while its recovery
-// key is shown and not yet saved, as only the shell still has it.
+// shell can then give the TPM the new one, while one password at start is being changed, while its recovery key
+// is shown and not yet saved, as only the shell still has it, and while a secret note's text is on its way to the
+// keyring or was refused by it, for the same reason.
 Singleton {
     id: root
 
@@ -30,7 +31,7 @@ Singleton {
     // Time for a changed settings file to be written.
     Timer {
         interval: 500
-        running: root.pending && !Lock.stopEndsSession && !Updates.updating && UserAccount.passwordState !== "changing" && BootUnlock.busy === "" && BootUnlock.recoveryKey === ""
+        running: root.pending && !Lock.stopEndsSession && !Updates.updating && UserAccount.passwordState !== "changing" && BootUnlock.busy === "" && BootUnlock.recoveryKey === "" && !Notes.unsettled
         onTriggered: {
             root.pending = false;
             Quickshell.execDetached(["systemctl", "--user", "restart", "hyprdora-shell.service"]);
