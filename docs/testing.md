@@ -18,7 +18,7 @@ EOF
 tools/nested-test.sh sound /tmp/sound.sh
 ```
 
-In the test file, `q` calls the nested shell's IPC, `W` types or presses keys with `wtype`, and `$T` is the result folder. Wi-Fi, Bluetooth, sound, drives and brightness act on the real hardware. `HOOKS=notes` adds IPC for the test alone, from `tools/test-hooks/notes`, to a copy of the shell, to drive what cannot be clicked there; the shell itself never has it. `OPENMETEO=1` answers in place of Open-Meteo and keeps a time zone of the test's own, for the weather and the automatic time zone, whose real change a test must not make.
+In the test file, `q` calls the nested shell's IPC, `W` types or presses keys with `wtype`, and `$T` is the result folder. Wi-Fi, Bluetooth, sound, drives and brightness act on the real hardware. `HOOKS=notes` adds IPC for the test alone, from `tools/test-hooks/notes`, to a copy of the shell, to drive what cannot be clicked there; the shell itself never has it. `OPENMETEO=1` answers in place of Open-Meteo and keeps a time zone of the test's own, for the weather and the automatic time zone, whose real change a test must not make. `SCREENS=1` gives the test monitors, a laptop screen and a light sensor of its own, for the brightness, dimming when idle and the automatic brightness; without it the brightness is the real screen's.
 
 ## Saved hotspots
 
