@@ -14,26 +14,36 @@ Singleton {
      * @param {string} text  the secret
      */
     function copySecret(text) {
-        copier.createObject(root, {
-            secret: text
-        }).running = true;
+        runWith(["wl-copy", "--sensitive"], text);
         clearCheck.sum = Qt.md5(text);
         clearCheck.restart();
     }
 
+    /**
+     * Runs a program with a text on its standard input, which other users cannot see, unlike its arguments.
+     * @param {list<string>} command  the program and its arguments
+     * @param {string} input  the text
+     */
+    function runWith(command, input) {
+        const call = caller.createObject(root, {
+            input: input
+        });
+        call.command = command;
+        call.running = true;
+    }
+
     Component {
-        id: copier
+        id: caller
 
         Process {
-            property string secret: ""
+            property string input: ""
 
-            command: ["wl-copy", "--sensitive"]
             stdinEnabled: true
 
-            // The secret goes only through stdin and is not kept.
+            // The text is not kept.
             onStarted: {
-                write(secret);
-                secret = "";
+                write(input);
+                input = "";
                 stdinEnabled = false;
             }
             // wl-copy leaves a child holding the clipboard behind and exits.
@@ -47,6 +57,7 @@ Singleton {
         property string sum: ""
 
         interval: 30 * 1000
-        onTriggered: Quickshell.execDetached(["sh", "-c", '[ "$(wl-paste --no-newline 2>/dev/null | md5sum | cut -d " " -f 1)" = "$1" ] && wl-copy --clear', "hyprdora-clipboard", sum])
+        // The sum goes on standard input too, as a short secret can be guessed from it.
+        onTriggered: root.runWith(["sh", "-c", 'read -r sum; [ "$(wl-paste --no-newline 2>/dev/null | md5sum | cut -d " " -f 1)" = "$sum" ] && wl-copy --clear'], sum + "\n")
     }
 }
