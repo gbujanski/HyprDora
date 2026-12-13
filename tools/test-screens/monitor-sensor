@@ -1,0 +1,5 @@
+#!/bin/bash
+# Stands in for iio-sensor-proxy's monitor-sensor in a test with SCREENS=1 (tools/nested-test.sh): the light
+# is 300 lux until a line comes into $SCREENS_DIR/light.
+echo "=== Has ambient light sensor (value: 300, unit: lux)"
+exec tail -n 0 -f "$SCREENS_DIR/light"

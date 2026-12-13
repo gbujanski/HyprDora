@@ -1,0 +1,12 @@
+#!/bin/bash
+# Stands in for brightnessctl in a test with SCREENS=1 (tools/nested-test.sh): one backlight, "test", at half
+# of 1000, and no keyboard light. What is set goes to $SCREENS_DIR/backlight.
+case "$*" in
+"-m -l -c backlight") echo "test,backlight,500,50%,1000" ;;
+"-m -l -c "*) ;;
+"-q -d test set "*) echo "$5" >"$SCREENS_DIR/backlight" ;;
+*)
+    echo "the test's brightnessctl does not know: $*" >&2
+    exit 1
+    ;;
+esac

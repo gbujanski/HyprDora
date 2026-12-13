@@ -38,6 +38,17 @@
 #                   zone changes           the zones set since the last time, one a line
 #                   zone slow SECONDS      how long reading the zone takes, 0 at first
 #                   `q location located LATITUDE LONGITUDE METRES` hands the shell a place
+#   SCREENS       screens and a light sensor of the test's own (tools/test-screens), for the brightness, dimming
+#                 when idle and the automatic brightness, which then run as in a real session; locking and
+#                 suspending are still only logged. The laptop's screen is a backlight at half. In the body
+#                   screen plug NAME [LEVEL]  connects a monitor, such as DP-7, each with a number of its own,
+#                                             with its brightness, 0 to 100; without LEVEL as it was
+#                   screen unplug NAME        disconnects it; plug eDP-1 for the automatic brightness
+#                   screen deaf NAME          it stays connected but stops answering, until plugged
+#                   screen level NAME         prints the brightness the monitor has
+#                   light LUX                 changes the light, 300 at first
+#                 It needs SETTINGS for a short time before dimming: {"idle": {"dim": 3, "ac": {"dim": 3}}};
+#                 `W -k Shift_L` brings the user back
 # The real session is not touched, but for a window rule while the test runs: the nested one has its own
 # config, state and data folders and Wayland socket, and its window opens on workspace 10, out of sight; it
 # draws on a headless output, HYPRDORA-TEST, 1440x900, which screenshots show. The keyring is the session's own, unless OWN_BUS gives a bus without it
@@ -85,6 +96,45 @@ if [ -n "${HOOKS:-}" ]; then
     done
 fi
 
+# Changes a line of the shell's copy for the test: FILE PATTERN TEXT, for sed. Each has to find its line, or the
+# test would reach the real thing.
+replace() {
+    if [ "$SH" != "$T/shell" ]; then
+        cp -r "$SH" "$T/shell"
+        SH=$T/shell
+    fi
+    grep -q "$2" "$SH/$1" || { echo "the shell's $1 has no $2 to replace for the test"; exit 1; }
+    sed -i "s#$2#$3#" "$SH/$1"
+}
+
+if [ -n "${SCREENS:-}" ]; then
+    export SCREENS_DIR=$T/screens
+    mkdir -p "$SCREENS_DIR/monitors" "$SCREENS_DIR/unplugged"
+    touch "$SCREENS_DIR/light"
+    # A nested shell otherwise only logs what it would do to the screens; Idle's other steps keep to that.
+    replace services/Idle.qml '^        if (dev) {$' '        if (false) {'
+    replace services/AutoBrightness.qml '^        if (dev) {$' '        if (false) {'
+    replace services/AutoBrightness.qml 'command: \["busctl".*"HasAmbientLight".*' \
+        'command: ["printf", "%s\\\\n", "{\\"data\\":true}", "{\\"data\\":\\"lux\\"}"]'
+fi
+screen() {
+    local here=$SCREENS_DIR/monitors/$2 away=$SCREENS_DIR/unplugged/$2
+    case $1 in
+    plug)
+        [ ! -e "$away" ] || mv "$away" "$here"
+        [ -z "${3:-}" ] || echo "$3" >"$here"
+        hyprctl -j monitors all | grep -q "\"name\": \"$2\"" || hyprctl output create headless "$2" >/dev/null
+        ;;
+    unplug)
+        screen deaf "$2"
+        hyprctl output remove "$2" >/dev/null
+        ;;
+    deaf) [ ! -e "$here" ] || mv "$here" "$away" ;;
+    level) cat "$here" ;;
+    esac
+}
+light() { echo "    Light changed: $1 (lux)" >>"$SCREENS_DIR/light"; }
+
 openmeteo_pid=""
 if [ -n "${OPENMETEO:-}" ]; then
     export OPENMETEO_DIR=$T/openmeteo
@@ -101,15 +151,6 @@ if [ -n "${OPENMETEO:-}" ]; then
         sleep 0.1
     done
     [ -s "$OPENMETEO_DIR/port" ] || { echo "the test's Open-Meteo did not start"; exit 1; }
-    if [ "$SH" != "$T/shell" ]; then
-        cp -r "$SH" "$T/shell"
-        SH=$T/shell
-    fi
-    # Each replacement has to find its line, or the test would ask the real Open-Meteo or wait for minutes.
-    replace() {
-        grep -q "$2" "$SH/$1" || { echo "the shell's $1 has no $2 for OPENMETEO"; exit 1; }
-        sed -i "s#$2#$3#" "$SH/$1"
-    }
     server=http://127.0.0.1:$(cat "$OPENMETEO_DIR/port")
     replace services/Location.qml 'https://api\.open-meteo\.com' "$server"
     replace services/Weather.qml 'https://api\.open-meteo\.com' "$server"
@@ -200,6 +241,7 @@ if [ -n "${KEYRING:-}" ]; then
     export KEYRING_REFUSE=$T/keyring-refuse
 fi
 export NESTED_RESTARTED=$T/restarted PATH=$R/tools/test-bin:$PATH
+[ -z "${SCREENS:-}" ] || PATH=$R/tools/test-screens:$PATH
 restarted() { if rm "$NESTED_RESTARTED" 2>/dev/null; then echo yes; else echo no; fi; }
 
 before=$(instances)
