@@ -295,10 +295,12 @@ install -Dpm 755 configs/power/lid-settings.sh %{buildroot}%{_libexecdir}/%{name
 install -Dpm 644 configs/power/org.hyprdora.lid-settings.policy %{buildroot}%{_datadir}/polkit-1/actions/org.hyprdora.lid-settings.policy
 install -Dpm 755 configs/plymouth/boot-theme.sh %{buildroot}%{_libexecdir}/%{name}/boot-theme
 install -Dpm 644 configs/dracut/90-hyprdora.conf %{buildroot}%{_prefix}/lib/dracut/dracut.conf.d/90-hyprdora.conf
+install -Dpm 755 configs/dracut/46hyprdora-splash/module-setup.sh %{buildroot}%{_prefix}/lib/dracut/modules.d/46hyprdora-splash/module-setup.sh
 install -Dpm 755 configs/boot-unlock/boot-unlock.py %{buildroot}%{_libexecdir}/%{name}/boot-unlock
 install -Dpm 644 configs/boot-unlock/org.hyprdora.boot-unlock.policy %{buildroot}%{_datadir}/polkit-1/actions/org.hyprdora.boot-unlock.policy
 install -Dpm 644 configs/boot-unlock/keyring-timeout.conf %{buildroot}%{_prefix}/lib/systemd/system/systemd-cryptsetup@.service.d/50-hyprdora-keyring.conf
 install -Dpm 644 configs/plymouth/hyprdora/hyprdora.plymouth %{buildroot}%{_datadir}/plymouth/themes/hyprdora/hyprdora.plymouth
+install -pm 644 configs/plymouth/hyprdora/pixel.png %{buildroot}%{_datadir}/plymouth/themes/hyprdora/pixel.png
 # The released version; a local build's snapshot suffix would not fit the splash's line, so a + stands for it.
 install -d %{buildroot}%{_datadir}/plymouth/themes/hyprdora
 sed 's/@VERSION@/%{base_version}%{?snapshot:+}/' configs/plymouth/hyprdora/hyprdora.script >%{buildroot}%{_datadir}/plymouth/themes/hyprdora/hyprdora.script
@@ -434,6 +436,7 @@ fi
 %dir %{_datadir}/plymouth/themes/hyprdora
 %{_datadir}/plymouth/themes/hyprdora/hyprdora.plymouth
 %{_datadir}/plymouth/themes/hyprdora/hyprdora.script
+%{_datadir}/plymouth/themes/hyprdora/pixel.png
 %license LICENSE THIRD-PARTY.md assets/fonts/OFL.txt LICENSE.unicode-emoji LICENSE.cldr
 %doc README.md
 %{_datadir}/%{name}
@@ -469,6 +472,7 @@ fi
 %{_prefix}/lib/systemd/system/akmods.service.d/hyprdora-splash.conf
 %{_prefix}/lib/systemd/system/dnf5-offline-transaction.service.d/hyprdora-drivers.conf
 %{_prefix}/lib/dracut/dracut.conf.d/90-hyprdora.conf
+%{_prefix}/lib/dracut/modules.d/46hyprdora-splash
 %{_prefix}/lib/systemd/system/systemd-cryptsetup@.service.d/50-hyprdora-keyring.conf
 %config(noreplace) %{_sysconfdir}/dnf/protected.d/hyprdora.conf
 %config(noreplace) %{_sysconfdir}/pam.d/hyprdora-lock
