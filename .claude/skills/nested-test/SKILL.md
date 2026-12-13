@@ -24,6 +24,7 @@ Check state as text first: most services answer `q <target> describe` (`q networ
 - `EMPTY_CONFIG=1`: no config folders, as on a new account.
 - `STATE=build/test/OTHER/state`, `DATA=build/test/OTHER/data`: start with an earlier run's, to try what a restart keeps.
 - `OWN_BUS=1`: a session bus of its own, so the nested shell is the notification server and `notify-send` reaches it. Never wrap a test in a plain `dbus-run-session` instead: it starts the session's portals on that bus, and the document portal unmounts the real `/run/user/UID/doc` when it ends, after which no Flatpak starts. Should that happen: `systemctl --user restart xdg-document-portal.service`.
+- `KEYRING=1`: a bus and an empty, unlocked keyring of its own, for anything that reads or writes the keyring, never the session's; `keyring lock`, `keyring stop` and `keyring start` in the body. No prompt can show there, so an unlock the shell asks for fails, as a cancelled one does.
 
 ## Pitfalls
 
