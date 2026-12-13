@@ -49,17 +49,22 @@ local function grouped(list, defaults)
     return result
 end
 
----Reports keys listed more than once in one file.
+---Reports keys listed more than once in one file. A default turned off there leaves its keys to another entry:
+---one after it, or one moved to them from anywhere in the file, as moves come last.
 ---@param entries table[] keybinding entries
 ---@param source string file name for the message
 local function report_duplicates(entries, source)
     local seen = {}
     for _, entry in ipairs(entries) do
         local key = identity(entry)
-        if seen[key] then
+        local earlier = seen[key]
+        local off = entry[2] == false
+        if earlier and not (off and earlier.from) then
             user.report("duplicate keybinding in " .. source .. ": " .. entry[1])
         end
-        seen[key] = true
+        if not off then
+            seen[key] = entry
+        end
     end
 end
 
