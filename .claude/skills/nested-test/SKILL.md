@@ -28,6 +28,7 @@ Check state as text first: most services answer `q <target> describe` (`q networ
 - `HOOKS=notes`: the shell from a copy with IPC for the test alone, from `tools/test-hooks/notes`: `q notes make TEXT true`, `q notes list`, `q notes held`, and with the notes open (`q panel calendar notes`) `q notesview open ID`, `unveil`, `type TEXT`, `hide`, `save`, `state`. With `KEYRING=1` for secret notes. Another part of the shell gets a folder of its own there. Never name a function `show`: `qs ipc` takes it for its own command.
 - `HOOKS=restart`, or `HOOKS="notes restart"` for both: `q restarttest ask` asks for the shell's own restart, `q restarttest pending` says whether it waits, and `restarted` in the body says whether it came, then forgets it. The real service is never restarted: `tools/test-bin/systemctl` only notes it.
 - `OPENMETEO=1`: a server of the test's own for Open-Meteo and a time zone of its own, for the automatic time zone and the weather; never try a zone change without it, as it would change the real one. `openmeteo answer 503`, `openmeteo asked`, `zone changes` and `zone slow 3` in the body, and `q location located 35.1 139.7 100` for a place. It needs `SETTINGS` with `{"location": true, "automaticTimezone": true}`, or a `weather` place.
+- `SCREENS=1`: monitors, a backlight and a light sensor of the test's own, for the brightness, dimming when idle and the automatic brightness, which otherwise act on the real screens or are only logged. `screen plug DP-7 80`, `screen unplug DP-7`, `screen deaf DP-7`, `screen level DP-7` and `light 100` in the body, with `SETTINGS` of `{"idle": {"dim": 3, "ac": {"dim": 3}}}`; compare with what `q brightness describe` and `q idle describe` say. The light needs `screen plug eDP-1`, and 2 s before the level moves.
 
 ## Pitfalls
 
@@ -39,7 +40,7 @@ Check state as text first: most services answer `q <target> describe` (`q networ
 - A singleton exists only once something uses it: open the panel that uses a service before calling its IPC, or `q` says "Target not found".
 - No hover: `hyprctl dispatch 'hl.dsp.cursor.move({x=700,y=724})'` moves the pointer, but the shell gets no motion from it, so whatever hovering opens or closes is left to `make dev`.
 - No click tool: what a later test needs again gets `HOOKS`; to click an item once, copy `shell/` to the scratchpad, add a one-shot `Timer` that calls the item's `clicked()`, and pass the copy as SHELL_DIR.
-- Wi-Fi, Bluetooth, sound, drives, brightness and NetworkManager act on the real hardware: say so before such a test, and never one that could cut the connection or darken the screen without a way back by itself.
+- Wi-Fi, Bluetooth, sound, drives, brightness (without `SCREENS=1`) and NetworkManager act on the real hardware: say so before such a test, and never one that could cut the connection or darken the screen without a way back by itself.
 - A screenshot through the real shell's capture lands in `~/Pictures/Screenshots`: delete what the test made.
 - A package the system lacks: `dnf download` it and unpack it with `rpm2cpio | cpio` into `build/test/<name>-pkg`, then run it with `LD_LIBRARY_PATH`; installing is the author's decision.
 - The emoji picker needs `make emoji` first (`UNICODE=build/emoji-src/usr/share/unicode` for an unpacked copy).
