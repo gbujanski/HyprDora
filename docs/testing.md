@@ -26,7 +26,7 @@ In the test file, `q` calls the nested shell's IPC, `W` types or presses keys wi
 
 ## Test machines
 
-`tools/vm.sh KIND COMMAND` installs and runs a whole system in QEMU, for what a nested session cannot show: an install from COPR on a minimal Fedora (`copr`), from the ISO (`iso`), or onto an encrypted disk with Secure Boot and a TPM (`enc`); a computer with no network card (`bare`). The install answers the installer's questions itself; the disk and logs stay in `build/vm/KIND`. Its header lists the commands: starting and stopping, SSH, scripts as root, the repository's packages, the shell's IPC, QEMU's monitor, screenshots and clicks. `record` restarts it and records the start as it looks on a computer, from the disk password to the desktop; `splash` draws the boot splash without a restart.
+`tools/vm.sh KIND COMMAND` installs and runs a whole system in QEMU, for what a nested session cannot show: an install from COPR on a minimal Fedora (`copr`), from the ISO (`iso`), or onto an encrypted disk with Secure Boot and a TPM (`enc`); a computer with no network card (`bare`). The install answers the installer's questions itself; the disk and logs stay in `build/vm/KIND`. Its header lists the commands: starting and stopping, SSH, scripts as root, the repository's packages, the shell's IPC, QEMU's monitor, screenshots and clicks. `record` restarts it and records the start as it looks on a computer, from the disk password to the desktop; `splash` draws the boot splash without a restart. `wifi` adds virtual Wi-Fi cards, so a hotspot is tried without touching the computer's own connection.
 
 ```bash
 tools/vm.sh iso install     # after make iso

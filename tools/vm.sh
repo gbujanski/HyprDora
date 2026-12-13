@@ -17,6 +17,8 @@
 #            root [CMD]    a command in it as root, or the script on standard input
 #            push FILE…    copies files or folders into its /var/tmp
 #            packages      installs the packages of the last make rpm in it, as make install does here
+#            wifi [RADIOS] adds virtual Wi-Fi cards, 1 at first, until it restarts, for a hotspot or, with 2, one
+#                          card joining the other; `wifi off` takes them and their driver's package out
 #            log           what its last boot wrote to the console, readable
 #            backup [NAME] copies it, turned off: the disk, the firmware's variables, the TPM and the passwords
 #            restore [NAME] puts that copy back; what was there is lost
@@ -329,6 +331,25 @@ out=$(dnf install -y -q "$@" 2>&1) || { printf '%s\n' "$out"; exit 1; }
 rpm -q hyprdora
 SH
     guest "$SESSION; systemctl --user daemon-reload; systemctl --user try-restart hyprdora-shell.service hyprdora-portal.service" ;;
+wifi)
+    radios=${1:-1}
+    [[ "$radios" =~ ^([1-9]|off)$ ]] || { echo "wifi takes 1 to 9 cards, or off" >&2; exit 2; }
+    # Fedora keeps the driver apart from the kernel's other modules; it has to match the running kernel.
+    as_root <<SH
+modprobe -r mac80211_hwsim 2>/dev/null
+package=kernel-modules-internal-\$(uname -r)
+if [ "$radios" = off ]; then
+    ! rpm -q --quiet "\$package" || dnf remove -y -q "\$package" >/dev/null
+    exit
+fi
+if ! rpm -q --quiet "\$package"; then
+    out=\$(dnf install -y -q "\$package" 2>&1) || { printf '%s\n' "\$out"; exit 1; }
+fi
+modprobe mac80211_hwsim radios=$radios || exit 1
+sleep 3
+LC_ALL=C nmcli -t -f DEVICE,TYPE,STATE device | grep ':wifi:'
+SH
+    ;;
 log) console ;;
 backup | restore)
     need_off
