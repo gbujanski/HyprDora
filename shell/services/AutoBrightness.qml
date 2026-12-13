@@ -160,12 +160,12 @@ Singleton {
         return LightCurve.levelAt(curve, lux);
     }
 
-    /** Learns the level the user just set for the current light. */
+    /** Learns the level the user just set for the current light; without a light it only keeps that level. */
     function learn() {
-        if (!following || lux < 0)
-            return;
         confirm.stop();
         fade.stop();
+        if (!following || lux < 0)
+            return;
         followed = lux;
         draft = LightCurve.learned(curve, lux, Brightness.display.level);
         save.restart();
