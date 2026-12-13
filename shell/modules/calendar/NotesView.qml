@@ -246,10 +246,13 @@ Item {
     Component.onCompleted: Qt.callLater(() => search.focusInput())
     // Closing the panel or the tab keeps what was typed as the note's draft.
     Component.onDestruction: hide()
-    // A note made secret keeps its text in the keyring alone.
+    // A note made secret keeps its text in the keyring alone, and asks for a title of its own.
     onSecretChanged: {
-        if (secret)
-            editor.text = "";
+        if (!secret)
+            return;
+        editor.text = "";
+        if (converting)
+            Qt.callLater(() => titleField.focusInput());
     }
 
     // A shown secret hides 30 seconds after it was shown or last changed.
@@ -448,7 +451,7 @@ Item {
                         const id = content.openId > 0 ? content.openId : Notes.create();
                         Notes.save(id, editor.text);
                         content.openId = id;
-                        titleField.text = content.note.title;
+                        titleField.text = "";
                         Notes.setSecret(id, true, editor.text);
                     }
                 }
