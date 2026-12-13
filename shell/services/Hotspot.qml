@@ -13,7 +13,7 @@ Singleton {
     id: root
 
     readonly property bool active: Network.hotspotActive
-    // The profile just made, until NetworkManager's next read lists it.
+    // The profile just made, until a read of NetworkManager's profiles lists it.
     property string madeUuid: ""
     readonly property string uuid: Network.hotspot.uuid ?? madeUuid
     readonly property string ssid: Network.hotspot.ssid ?? ""
@@ -84,6 +84,16 @@ Singleton {
         }
     }
 
+    // Kept longer, it would stand for a profile deleted since, and the hotspot could not turn on.
+    Connections {
+        target: Network
+        function onHotspotChanged() {
+            // A read begun before the profile was made finds none.
+            if (Network.hotspot.uuid !== undefined)
+                root.madeUuid = "";
+        }
+    }
+
     Process {
         id: starter
 
@@ -107,8 +117,10 @@ Singleton {
                     const result = JSON.parse(line);
                     if (!result.ok)
                         root.error = root.messageFor(result);
-                    else if (result.uuid)
+                    else if (result.uuid) {
                         root.madeUuid = result.uuid;
+                        Network.readSaved();
+                    }
                     console.debug(log, "Hotspot helper result:", result.ok ? "ok" : result.reason, result.activeReason ?? "", result.deviceReason ?? "");
                 } catch (e) {
                     root.error = I18n.t("hotspot.error.failed");
