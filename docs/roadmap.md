@@ -93,6 +93,8 @@ Found by the author on 2026-12-10, before the features that remain, as this is t
 - [ ] The MD5 sum of a copied secret is in a process's arguments for a moment 30 seconds later, where other accounts on the computer can read it and guess a short password from it
 - [x] One password at start: turning it on wiped a recovery key the user already had before the last steps were done, so when one of those failed, as with a full `/boot`, neither that key nor the new one opened the disk. The earlier key now stays until all else is done
 - [x] One password at start: `hyprdora rollback` across turning it on or off brought back the files but not the disk's keys. Back from before it was turned on, it showed as off while the TPM still opened the disk; back from before it was turned off, it showed as on and could be neither turned off nor set up again. The rollback now sets the returned system by the disk's keys
+- [ ] One password at start: the shell restarting by itself while the account's password is being changed, as after NetworkManager's restart, can keep the new one from the TPM (found by reading the code on 2026-12-13, to confirm)
+- [ ] An ordinary note made secret keeps its first line as its title, so a password typed there stays readable in the notes database and is for a moment in `secret-tool`'s arguments (found by reading the code on 2026-12-13, to confirm)
 - [ ] Setting the current wallpaper again after its file changed leaves the old picture on the screen
 - [ ] A turned-off default shortcut whose keys go to another shortcut brings a warning of a duplicate keybinding each time Hyprland loads its config
 - [ ] A saved hotspot profile made outside the shell that is open or has WEP starts unprotected, without a warning, when the hotspot is turned on
