@@ -17,7 +17,9 @@
 #                 in the body reaches it; nothing starts on it by itself (tools/test-bus.conf)
 #   KEYRING       a gnome-keyring of its own, empty and unlocked, its password "test", on a bus of its own
 #                 (OWN_BUS is implied); in the body `keyring lock`, `keyring stop` and `keyring start`, which
-#                 also unlocks it again. No prompt can show, so an unlock the shell asks for fails.
+#                 also unlocks it again. No prompt can show, so an unlock the shell asks for fails, until
+#                 `keyring prompter` lets the real one show in the nested session; then `keyring answer TEXT`
+#                 types a password of small letters and digits into it, wherever the keyboard is, and `keyring cancel` closes it
 #                 `keyring refuse draft|note|lookup` fails the next write of a note's draft or text, or the
 #                 next read, after a second, as a prompt cancelled (tools/test-bin/secret-tool)
 #   HOOKS         names in tools/test-hooks, such as notes or "notes restart": the shell runs from a copy in build/test/NAME/shell
@@ -76,6 +78,7 @@ fi
 # The test's keyring: its files in the data folder and its sockets in the result folder, away from the
 # session's own.
 keyring_pid=""
+prompter_pid=""
 keyring() {
     case $1 in
     start)
@@ -103,7 +106,26 @@ keyring() {
             Lock ao 1 /org/freedesktop/secrets/collection/login >/dev/null
         ;;
     refuse) echo "$2" >"$KEYRING_REFUSE" ;;
+    prompter)
+        /usr/libexec/gcr-prompter >"$T/prompter.out" 2>&1 &
+        prompter_pid=$!
+        for _ in $(seq 1 40); do
+            busctl --user status org.gnome.keyring.SystemPrompter >/dev/null 2>&1 && return
+            sleep 0.1
+        done
+        echo "the keyring's prompter did not start; see $T/prompter.out"
+        return 1
+        ;;
+    answer)
+        for ((i = 0; i < ${#2}; i++)); do prompt_key "${2:i:1}"; done
+        prompt_key Return
+        ;;
+    cancel) prompt_key Escape ;;
     esac
+}
+# A key for the prompt, through Hyprland: GTK does not get wtype's Return and Escape.
+prompt_key() {
+    hyprctl dispatch "hl.dsp.send_shortcut({ mods = \"\", key = \"$1\", window = \"class:^gcr-prompter\$\" })" >/dev/null
 }
 
 # The nested window opens on workspace 10 of the running session without taking the view or the focus, so a
@@ -115,7 +137,7 @@ outer=$(instances | awk -v socket="${WAYLAND_DISPLAY:-}" '$2 == socket { print $
 [ -n "$outer" ] || { echo "no running Hyprland on WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-}"; exit 1; }
 export HYPRLAND_INSTANCE_SIGNATURE=$outer
 hyprctl eval 'HyprDoraNestedTest = hl.window_rule({ name = "hyprdora-nested-test", match = { class = "^(aquamarine)$" }, workspace = "10 silent" })' >/dev/null
-trap 'keyring stop; HYPRLAND_INSTANCE_SIGNATURE=$outer hyprctl eval "HyprDoraNestedTest:set_enabled(false)" >/dev/null 2>&1' EXIT
+trap '[ -z "$prompter_pid" ] || kill "$prompter_pid" 2>/dev/null; keyring stop; HYPRLAND_INSTANCE_SIGNATURE=$outer hyprctl eval "HyprDoraNestedTest:set_enabled(false)" >/dev/null 2>&1' EXIT
 
 if [ -n "${KEYRING:-}" ]; then
     keyring start || exit 1
