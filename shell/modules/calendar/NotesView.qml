@@ -194,6 +194,8 @@ Item {
             secretEditor.forceActiveFocus();
         else if (!secret && !previewing)
             editor.forceActiveFocus();
+        else
+            content.forceActiveFocus();
     }
 
     /**
@@ -384,6 +386,10 @@ Item {
             } else if (work === "save" && content.saving) {
                 // Not for a save from before the note was closed and opened again.
                 content.saving = false;
+                // The prompt may have waited long, with nobody at the computer. The service holds the text, and
+                // showing it asks for the password again.
+                if (!Notes.unlocked)
+                    content.forget();
                 content.resume();
             }
             if (content.saving)
