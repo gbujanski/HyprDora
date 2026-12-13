@@ -216,13 +216,16 @@ class Monitor:
         self.draw()
 
     def draw(self):
-        """Draws the wallpaper at the monitor's size and scale, unless it is already there."""
+        """Draws the wallpaper at the monitor's size and scale, unless it is already there.
+
+        The same path counts as another image once its file has changed.
+        """
         if self.size is None or 0 in self.size:
             return
         width, height = self.size
         pixel_width = round(width * self.scale / SCALE_UNIT)
         pixel_height = round(height * self.scale / SCALE_UNIT)
-        wanted = (self.wallpaper.path, pixel_width, pixel_height)
+        wanted = (cache_name(self.wallpaper.path, pixel_width, pixel_height), pixel_width, pixel_height)
         if wanted == self.drawn:
             return
         # A chosen image deleted since is replaced by HyprDora's default.

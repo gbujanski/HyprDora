@@ -32,13 +32,24 @@ Singleton {
             console.warn(log, "not an absolute path:", path);
             return false;
         }
-        Settings.set("wallpaper", path === defaultPath ? undefined : path);
+        // The same path may hold another picture by now, which no change of the settings would tell.
+        if (path === current)
+            show();
+        else
+            Settings.set("wallpaper", path === defaultPath ? undefined : path);
         return true;
     }
 
-    // The portal ignores a path it already shows, such as the one it read at the start of the session, and a
-    // call from another Hyprland's shell, such as a nested one's on the same session bus.
-    onCurrentChanged: Quickshell.execDetached(["busctl", "--user", "call", "org.freedesktop.impl.portal.desktop.hyprdora", "/org/freedesktop/portal/desktop", "org.hyprdora.Wallpaper", "Show", "ss", current, Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ?? ""])
+    /**
+     * Has the portal draw the current picture. It ignores one it already shows, such as the one it read at the
+     * start of the session, unless its file changed, and a call from another Hyprland's shell, such as a nested
+     * one's on the same session bus.
+     */
+    function show() {
+        Quickshell.execDetached(["busctl", "--user", "call", "org.freedesktop.impl.portal.desktop.hyprdora", "/org/freedesktop/portal/desktop", "org.hyprdora.Wallpaper", "Show", "ss", current, Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ?? ""]);
+    }
+
+    onCurrentChanged: show()
 
     // zenity rather than QtQuick.Dialogs, whose dialog does not open from a shell without a window.
     Process {
