@@ -1,16 +1,27 @@
 #!/usr/bin/python3 -I
 """Breaks every step of one password at start in the encrypted test machine and checks the disk still opens.
 
-Usage: tools/test-boot-unlock.py, with the enc machine of tools/vm.sh installed and off; about half an hour.
+Usage: tools/test-boot-unlock.py [SCENARIO...], with the enc machine of tools/vm.sh installed and off.
+    enable-full-boot   turning it on with no room left in /boot
+    enable             turning it on, where the disk has a recovery key already
+    enable-bound       the same, where the TPM is bound already too
+    recovery-key       a new recovery key
+    rebind             binding the TPM again, the recovery key typed in different ways too
+    change-password    the account's new password
+    disable-full-boot  turning it off with no room left in /boot
+    disable            turning it off
+    start              turning it on with nothing broken, and a restart
+Without a SCENARIO all of them run: after a small change choose those it touches.
 
 The repository's configs/boot-unlock/boot-unlock.py runs there with stand-ins for the programs it starts,
 which fail at a chosen call: before doing their work, after it, with the next call failing too, or with
 every later one. After each run the disk must open as before, or in the new way alone when the answer was
-"done", and the files must be as they were. Then the same with a really full /boot, and a real restart.
-It prints a line for each command and whatever was wrong, and exits with 1 if anything was. The machine is
+"done", and the files must be as they were. With a full /boot and in start the programs are the real ones.
+It prints a line for each scenario and whatever was wrong, and exits with 1 if anything was. The machine is
 copied before and put back after.
 """
 
+import argparse
 import json
 import os
 import pathlib
@@ -20,6 +31,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import time
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 MACHINE = REPO / "build/vm/enc"
@@ -41,6 +53,7 @@ FILES = (
     "/etc/sddm.conf.d/zz-hyprdora-boot-unlock.conf",
     "/etc/systemd/system/sddm.service.d/hyprdora-boot-unlock.conf",
 )
+SCENARIOS = re.findall(r"^    ([a-z-]+)  ", __doc__, re.MULTILINE)
 PROGRAMS = (
     "cryptsetup",
     "systemd-cryptenroll",
@@ -94,6 +107,8 @@ class Test:
     def __init__(self, password, disk):
         self.password, self.disk = password, disk
         self.wrong = 0
+        # The recovery keys: one made beside the passphrase while it is off, and the one it made when on.
+        self.mine = self.key = None
         uuid = re.search(r"UUID=(\S+)", pathlib.Path(CRYPTTAB).read_text())
         self.device = f"/dev/disk/by-uuid/{uuid.group(1)}"
 
@@ -222,19 +237,16 @@ class Test:
         """Changes the account's password, as passwd does, without the TPM."""
         must("chpasswd", input=f"{USER}:{password}\n")
 
-    def sweep(self, title, command, request, old, new, exact=True, several=False):
+    def sweep(self, command, request, old, new, exact=True, several=False):
         """Runs a command with each of its calls failing in each mode, the disk put back after each.
 
         Args:
-            title: printed for it.
             command, request: the helper's.
             old: functions true while the earlier ways into the disk work, checked after a failure.
             new: a function of the recovery key shown, true when the change is done and nothing is left.
             exact: whether a failure also leaves the key slots as they were, as all do that bind no TPM anew.
             several: whether it removes several key slots at once, which can stop halfway.
         """
-        before = self.wrong
-        runs = 0
         files, slots = self.save(), self.slots()
         for mode in PARTIAL_MODES if several else ():
             result, key, left = self.helper(command, request, mode)
@@ -242,7 +254,7 @@ class Test:
             good = good and (left if mode == "partialall" else not left and new(key))
             self.check(good, f"{mode}: {result}, left {left}, slots {self.slots()}")
             self.restore(files)
-            runs += 1
+            self.runs += 1
         for mode in MODES:
             at = 0
             hit = True
@@ -274,13 +286,13 @@ class Test:
                     f"files as before {self.files() == files}, slots {self.slots()}",
                 )
                 self.restore(files)
-                runs += 1
-        print(f"{title}: {runs} runs, {self.wrong - before} bad", flush=True)
+                self.runs += 1
 
-    def full_boot(self, title, command, request, old):
+    def full_boot(self, command, request, old):
         """Runs a command with no room left in /boot, where the start images cannot be written: it must fail,
         with everything as it was, the images included."""
-        before = self.wrong
+        if not self.images_match():
+            must("dracut", "--force", "--regenerate-all")
         files, slots = self.files(), self.slots()
         run("dd", "if=/dev/zero", f"of={FILLER}", "bs=1M")
         run(
@@ -298,7 +310,7 @@ class Test:
         self.check(self.slots() == slots, f"slots {slots}, now {self.slots()}")
         self.check(all(works() for works in old), "an earlier way in is gone")
         self.check(self.images_match(), "a start image has another crypttab")
-        print(f"{title}, full /boot: {self.wrong - before} bad", flush=True)
+        self.runs += 1
 
     def images_match(self):
         """Tells whether every kernel's start image asks the TPM just when crypttab does."""
@@ -313,121 +325,177 @@ class Test:
             for image in images
         )
 
-    def really(self, command, request):
-        """Runs a command whole, start images included, and returns the recovery key it showed."""
-        result, key, left = self.helper(command, request)
-        if result["result"] != "done" or left or not self.images_match():
+    def change(self, command, request, mode="none"):
+        """Runs a command with nothing broken, to get to a state, and returns the recovery key it showed.
+        The start images are left as they are, unless the mode is None."""
+        result, key, left = self.helper(command, request, mode)
+        if result["result"] != "done" or left:
             sys.exit(f"{command} fails with nothing broken: {result}, left {left}")
         return key
 
-    def run(self):
-        """Runs the whole test, which ends with one password at start on."""
+    def turn_off(self):
+        """Has it off, with the passphrase and a recovery key."""
         if self.is_on():
             self.disk = "tester-disk-2"
-            self.really("disable", {"password": self.password, "disk": self.disk})
-        password, disk, device = self.password, self.disk, self.device
-        enable = {"disk": disk, "password": password}
-        is_open = lambda: self.opens(disk)
-        is_pin = lambda: self.pin(password)
+            self.change("disable", {"password": self.password, "disk": self.disk})
+            self.mine = None
+        if self.mine is None:
+            # A passphrase takes two seconds to try by design, most of the test's time; this one need not.
+            cheap = ["--pbkdf", "pbkdf2", "--pbkdf-force-iterations", "1000"]
+            command = ["cryptsetup", "-q", "luksConvertKey", "--key-file", "-"]
+            must(*command, *cheap, self.device, input=self.disk)
+            self.mine = self.enroll("--recovery-key").strip()
 
-        def enabled(key):
-            return (
-                self.opens(key)
-                and is_pin()
-                and not is_open()
-                and not self.opens(mine)
-                and self.is_on() is True
-                and self.kinds() == ON
-            )
+    def turn_on(self):
+        """Has it on, with a recovery key the test knows."""
+        if not self.is_on():
+            request = {"disk": self.disk, "password": self.password}
+            self.key = self.change("enable", request)
+        elif self.key is None:
+            self.key = self.change("recovery-key", {"password": self.password})
 
-        enroll = ["systemd-cryptenroll", "--unlock-key-file=/dev/stdin"]
-        mine = must(*enroll, "--recovery-key", device, input=disk).strip()
-        is_mine = lambda: self.opens(mine)
-        self.full_boot("enable", "enable", enable, [is_open, is_mine])
-        self.sweep(
-            "enable, a recovery key there",
-            "enable",
-            enable,
-            [is_open, is_mine],
-            enabled,
-            several=True,
+    def enroll(self, *options, **variables):
+        """Adds a key slot with the disk's passphrase and returns what systemd-cryptenroll printed."""
+        command = ["systemd-cryptenroll", "--unlock-key-file=/dev/stdin", *options]
+        env = {**os.environ, **variables}
+        return must(*command, self.device, input=self.disk, env=env)
+
+    def is_enabled(self, key):
+        """Tells whether it is on whole, with this recovery key, and nothing from before opens the disk."""
+        return (
+            self.opens(key)
+            and self.pin(self.password)
+            and not self.opens(self.disk)
+            and not self.opens(self.mine)
+            and self.is_on() is True
+            and self.kinds() == ON
         )
+
+    def off_ways(self):
+        """Returns the ways into the disk while it is off, as functions."""
+        return [lambda: self.opens(self.disk), lambda: self.opens(self.mine)]
+
+    def on_ways(self):
+        """Returns the ways into the disk while it is on, as functions."""
+        return [lambda: self.opens(self.key), lambda: self.pin(self.password)]
+
+    def enable_full_boot(self):
+        """A full /boot while turning it on."""
+        self.turn_off()
+        request = {"disk": self.disk, "password": self.password}
+        self.full_boot("enable", request, self.off_ways())
+
+    def enable(self):
+        """Each step of turning it on."""
+        self.turn_off()
+        request = {"disk": self.disk, "password": self.password}
+        self.sweep("enable", request, self.off_ways(), self.is_enabled, several=True)
+
+    def enable_bound(self):
+        """Each step of turning it on with the TPM bound before, which systemd-cryptenroll replaces."""
+        self.turn_off()
         tpm = ["--tpm2-device=auto", "--tpm2-with-pin=yes", "--tpm2-pcrs=7"]
-        must(*enroll, *tpm, device, input=disk, env={**os.environ, "NEWPIN": password})
+        self.enroll(*tpm, NEWPIN=self.password)
+        request = {"disk": self.disk, "password": self.password}
+        old = self.off_ways()
+        self.sweep("enable", request, old, self.is_enabled, exact=False, several=True)
+
+    def recovery_key(self):
+        """Each step of making a new recovery key."""
+        self.turn_on()
+        old = self.on_ways()
         self.sweep(
-            "enable, a TPM binding there",
-            "enable",
-            enable,
-            [is_open, is_mine],
-            enabled,
-            exact=False,
-            several=True,
+            "recovery-key",
+            {"password": self.password},
+            old,
+            lambda new: (
+                self.opens(new) and not self.opens(self.key) and self.pin(self.password)
+            ),
         )
 
-        key = self.really("enable", enable)
-        self.check(enabled(key), "enable left something behind")
-        is_key = lambda: self.opens(key)
-        groups = key.split("-")
+    def rebind(self):
+        """Each step of binding the TPM again, and the recovery key typed in other ways."""
+        self.turn_on()
+        groups = self.key.split("-")
+        pairs = zip(groups[::2], groups[1::2], strict=True)
         typed = (
             "".join(groups),
             " ".join(groups).upper(),
-            "-".join(a + b for a, b in zip(groups[::2], groups[1::2], strict=True)),
+            "-".join(a + b for a, b in pairs),
         )
         for text in typed:
-            result, _, _ = self.helper(
-                "rebind", {"recoveryKey": text, "password": password}
-            )
-            self.check(
-                result["result"] == "done",
-                f"a recovery key typed another way: {result}",
-            )
-
-        self.sweep(
-            "recovery-key",
-            "recovery-key",
-            {"password": password},
-            [is_key, is_pin],
-            lambda new: self.opens(new) and not is_key() and is_pin(),
-        )
+            request = {"recoveryKey": text, "password": self.password}
+            result, _, _ = self.helper("rebind", request)
+            self.check(result["result"] == "done", f"a key typed another way: {result}")
         self.sweep(
             "rebind",
-            "rebind",
-            {"recoveryKey": key, "password": password},
-            [is_key],
-            lambda _: is_key() and is_pin() and self.kinds() == ON,
+            {"recoveryKey": self.key, "password": self.password},
+            self.on_ways()[:1],
+            lambda _: all(way() for way in self.on_ways()) and self.kinds() == ON,
             exact=False,
         )
-        changed = password + "-2"
-        self.set_password(changed)
-        self.sweep(
-            "change-password",
-            "change-password",
-            {"current": password, "new": changed},
-            [is_key],
-            lambda _: is_key() and self.pin(changed) and self.kinds() == ON,
-            exact=False,
-        )
-        self.set_password(password)
 
-        disable = {"password": password, "disk": disk}
-        self.full_boot("disable", "disable", disable, [is_key, is_pin])
+    def change_password(self):
+        """Each step of giving the TPM the account's new password."""
+        self.turn_on()
+        new = self.password + "-2"
+        self.set_password(new)
+        self.sweep(
+            "change-password",
+            {"current": self.password, "new": new},
+            self.on_ways()[:1],
+            lambda _: self.opens(self.key) and self.pin(new) and self.kinds() == ON,
+            exact=False,
+        )
+        self.set_password(self.password)
+
+    def disable_full_boot(self):
+        """A full /boot while turning it off."""
+        self.turn_on()
+        request = {"password": self.password, "disk": "tester-disk-2"}
+        self.full_boot("disable", request, self.on_ways())
+
+    def disable(self):
+        """Each step of turning it off."""
+        self.turn_on()
+        disk = "tester-disk-2"
         self.sweep(
             "disable",
-            "disable",
-            disable,
-            [is_key, is_pin],
+            {"password": self.password, "disk": disk},
+            self.on_ways(),
             lambda _: (
-                is_open()
-                and not is_key()
+                self.opens(disk)
+                and not self.opens(self.key)
                 and self.is_on() is False
                 and self.kinds() == OFF
             ),
             several=True,
         )
+
+    def start(self):
+        """Turning it on whole, the start images included; the restart follows from outside."""
+        self.turn_off()
+        request = {"disk": self.disk, "password": self.password}
+        self.key = self.change("enable", request, None)
+        self.runs += 1
+        self.check(self.is_enabled(self.key), "enable left something behind")
+        self.check(self.images_match(), "a start image has another crypttab")
+
+    def run(self, scenarios):
+        """Runs the scenarios and returns how many results were wrong."""
+        for name in scenarios:
+            before, began = self.wrong, time.monotonic()
+            self.runs = 0
+            getattr(self, name.replace("-", "_"))()
+            print(
+                f"{name}: {self.wrong - before} bad of {self.runs} runs, "
+                f"{time.monotonic() - began:.0f} s",
+                flush=True,
+            )
         return self.wrong
 
 
-def in_machine(password, disk):
+def in_machine(password, disk, *scenarios):
     """Writes the stand-ins and runs the test; returns the exit code."""
     STANDINS.mkdir(parents=True, exist_ok=True)
     for name in PROGRAMS:
@@ -442,7 +510,7 @@ def in_machine(password, disk):
             )
         )
         path.chmod(0o755)
-    return 1 if Test(password, disk).run() else 0
+    return 1 if Test(password, disk).run(scenarios) else 0
 
 
 def vm(*arguments, **options):
@@ -461,10 +529,18 @@ def secret(name, default):
 def main():
     """Copies the machine, tests in it and puts it back; returns the exit code."""
     if sys.argv[1:2] == ["--in-machine"]:
-        return in_machine(*sys.argv[2:4])
-    if len(sys.argv) > 1:
-        print(__doc__.strip())
-        return 2
+        return in_machine(*sys.argv[2:])
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("scenario", nargs="*", metavar="SCENARIO")
+    chosen = parser.parse_args().scenario or SCENARIOS
+    if unknown := set(chosen) - set(SCENARIOS):
+        parser.error(
+            f"no scenario {', '.join(unknown)}; there are {', '.join(SCENARIOS)}"
+        )
+    # In their own order, with start last, as the restart follows it.
+    chosen = [name for name in SCENARIOS if name in chosen]
     if (MACHINE / "backup" / COPY).exists():
         print(
             "An earlier run ended before it put the machine back. Do that first:\n"
@@ -480,18 +556,19 @@ def main():
             return 1
         secrets = [secret("password", "tester"), secret("disk-password", "tester-disk")]
         script = f"/var/tmp/{pathlib.Path(__file__).name}"  # noqa: S108
-        command = ["python3", "-I", script, "--in-machine", *secrets]
+        command = ["python3", "-I", script, "--in-machine", *secrets, *chosen]
         bad = vm("root", shlex.join(command), stdin=subprocess.DEVNULL) != 0
-        # The TPM and the password typed at start, with the start images the test wrote last.
-        # SSH may answer before the login that writes the entry.
-        check = (
-            "for _ in {1..60}; do journalctl -b -t boot-unlock -o cat | "
-            "grep -q 'at start: tpm' && exit; sleep 1; done; exit 1"
-        )
-        started = vm("reboot") == 0 and vm("root", check) == 0
-        print(f"a start with it on: {'ok' if started else 'BAD'}", flush=True)
-        print("all good" if started and not bad else "something is BAD", flush=True)
-        return 0 if started and not bad else 1
+        if "start" in chosen:
+            # SSH may answer before the login that writes the entry.
+            check = (
+                "for _ in {1..60}; do journalctl -b -t boot-unlock -o cat | "
+                "grep -q 'at start: tpm' && exit; sleep 1; done; exit 1"
+            )
+            started = vm("reboot") == 0 and vm("root", check) == 0
+            print(f"the restart: {'ok' if started else 'BAD'}", flush=True)
+            bad = bad or not started
+        print("something is BAD" if bad else "all good", flush=True)
+        return 1 if bad else 0
     finally:
         vm("stop")
         if vm("restore", COPY) == 0:
