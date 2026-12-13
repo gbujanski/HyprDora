@@ -5,11 +5,21 @@
 #            iso   HyprDora from the newest build/iso/hyprdora-*.iso (make iso), or ISO=file
 #            enc   as iso, on an encrypted disk (passphrase tester-disk), with Secure Boot and a TPM 2.0
 #   COMMAND  install       installs without questions: user tester, password tester, SSH with the test key
+#            start [TEXT]  boots it in the background, types the PIN, the disk's passphrase or the recovery key
+#                          where asked for, and returns once SSH answers; TEXT goes in place of the last two
+#            stop          turns it off and waits until it is; one that does not answer is cut off
+#            reboot [TEXT] restarts it, as start does
 #            run           boots it, SSH forwarded from 127.0.0.1 (copr 2226, iso 2225, enc 2224)
 #            bare          boots it without a network card, SSH over vsock; `mon device_add …` adds one
 #                          with run or bare, `mon device_add usb-host,vendorid=0x…,productid=0x…,id=NAME`
 #                          passes a USB device of the host through and `mon device_del NAME` gives it back
 #            ssh [CMD]     a command in it as tester, or a shell
+#            root [CMD]    a command in it as root, or the script on standard input
+#            push FILE…    copies files or folders into its /var/tmp
+#            packages      installs the packages of the last make rpm in it, as make install does here
+#            log           what its last boot wrote to the console, readable
+#            backup [NAME] copies it, turned off: the disk, the firmware's variables, the TPM and the passwords
+#            restore [NAME] puts that copy back; what was there is lost
 #            ipc ARGS      the shell's IPC, as in `ipc panel open sound`
 #            exec CMD      a command started in its Hyprland session
 #            mon CMD       a command to QEMU's monitor, such as `info status` or `savevm before`
@@ -17,7 +27,9 @@
 #                          without TEXT it asks for it unseen, for a secret typed by the author in a terminal
 #            shot NAME     its screen as build/vm/KIND/shots/NAME.png; with GL=1, taken in the session
 #            click X Y     a left click at X Y
-# GL=1 with run or bare gives it a GPU through the host's (virgl). QEMU runs under a hard memory limit,
+# A test that changes the account's password writes the new one to build/vm/KIND/password, the disk's
+# to build/vm/KIND/disk-password, and a recovery key to build/vm/KIND/recovery-key, where root and start read them.
+# GL=1 with start, run or bare gives it a GPU through the host's (virgl). QEMU runs under a hard memory limit,
 # so the host stops it rather than freezing the desktop; the disk lives in build/, never in tmpfs.
 set -u
 [ -n "${1:-}" ] && [ -n "${2:-}" ] || { sed -n '2,3p' "$0"; exit 2; }
@@ -57,8 +69,96 @@ guest() {
     local target=(-p "$PORT" tester@127.0.0.1)
     [ "$(cat "$W/mode" 2>/dev/null)" = bare ] && target=("tester@vsock/$CID")
     ssh -i "$KEY" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
-        -o ServerAliveInterval=30 "${target[@]}" "$@"
+        -o ServerAliveInterval=30 -o ConnectTimeout=5 "${target[@]}" "$@"
 }
+
+running() {
+    pgrep -f -- "^[^ ]*qemu-system-x86_64 -name hyprdora-$KIND " >/dev/null
+}
+
+need_off() {
+    ! running || { echo "$KIND is running: tools/vm.sh $KIND stop" >&2; exit 1; }
+}
+
+# A test's password from build/vm/KIND, or the one the install set.
+secret() {
+    if [ -s "$W/$1" ]; then printf '%s\n' "$(<"$W/$1")"; else echo "$2"; fi
+}
+
+# The script on standard input, run as root from a file, so its commands cannot read the rest of it.
+# shellcheck disable=SC2016
+as_root() {
+    { secret password tester; cat; } | guest 'IFS= read -r pw; f=$(mktemp) && cat >"$f" || exit 1
+        printf "%s\n" "$pw" | sudo -k -S -p "" bash "$f"; rc=$?; rm -f "$f"; exit $rc'
+}
+
+push() {
+    local file
+    for file in "$@"; do
+        tar -C "$(dirname "$file")" -cf - -- "$(basename "$file")" | guest 'tar -C /var/tmp -xf -' || return 1
+    done
+}
+
+# Text and Enter on the serial console.
+type_keys() {
+    python3 -I - "$W/serial.sock" "$@" <<'PY'
+import getpass, socket, sys, time
+text = sys.argv[2] if len(sys.argv) > 2 else getpass.getpass("text for the serial console: ")
+s = socket.socket(socket.AF_UNIX)
+s.connect(sys.argv[1])
+# One character at a time: sent at once, some are lost before the console reads them.
+for c in text + "\r":
+    s.sendall(c.encode())
+    time.sleep(0.1)
+s.close()
+PY
+}
+
+# The boot console without escape codes, the lines redrawn at each typed character cut to the last.
+console() {
+    sed -E 's/\x1b\][^\x07\x1b]*(\x07|\x1b\\)//g; s/\x1b\[[0-9;?!]*[A-Za-z]//g; s/\r+$//; s/.*\r//' "$W/run.log" | grep -a -v -E '^\s*$|Job .* running'
+}
+
+boot_id() {
+    guest cat /proc/sys/kernel/random/boot_id 2>/dev/null
+}
+
+# Waits for a boot to end in SSH, answering the disk's questions on the way: the PIN, and the passphrase
+# or recovery key, which follows it when the TPM refuses.
+#   $1 the size of run.log before this boot, $2 the boot id before it, $3 the passphrase or recovery key, if not the usual one
+wait_up() {
+    local asked="" question id end=$((SECONDS + 240))
+    while [ $SECONDS -lt $end ]; do
+        running || { echo "$KIND stopped: see $W/run.out" >&2; return 1; }
+        for question in "LUKS2 token PIN" passphrase "recovery key"; do
+            [[ "$asked" != *"$question"* ]] || continue
+            tail -c "+$(($1 + 1))" "$W/run.log" 2>/dev/null | grep -a -c "Please enter $question" | grep -q -v '^0$' || continue
+            asked="$asked${asked:+, }$question"
+            case "$question" in
+            passphrase) type_keys "${3:-$(secret disk-password tester-disk)}" ;;
+            "recovery key") type_keys "${3:-$(secret recovery-key "")}" ;;
+            *) type_keys "$(secret password tester)" ;;
+            esac
+        done
+        id=$(boot_id)
+        [ -n "$id" ] && [ "$id" != "$2" ] && { echo "$KIND is up"; return 0; }
+        sleep 1
+    done
+    echo "$KIND does not answer${asked:+; it asked for: $asked}. The end of its console:" >&2
+    console | tail -5 | cut -c1-200 >&2
+    return 1
+}
+
+wait_off() {
+    local end=$((SECONDS + $1))
+    while running; do
+        [ $SECONDS -lt $end ] || return 1
+        sleep 1
+    done
+}
+
+# What makes up a machine, for a copy of it.
+PARTS=(disk.qcow2 vars.qcow2 tpm password disk-password recovery-key)
 
 # The guest's session: its runtime folder and Hyprland instance, for commands run over SSH; expanded there.
 # shellcheck disable=SC2016
@@ -139,7 +239,8 @@ install)
     iso=$(source_iso)
     [ -f "$iso" ] || { echo "no ISO for $KIND: see the header" >&2; exit 1; }
     [ -f "$KEY" ] || ssh-keygen -q -t ed25519 -N "" -C hyprdora-vm -f "$KEY"
-    rm -f "$W/disk.qcow2" "$W/vars.qcow2"
+    need_off
+    rm -f "$W/disk.qcow2" "$W/vars.qcow2" "$W/password" "$W/disk-password" "$W/recovery-key"
     rm -rf "$W/tpm" "$W/serve"
     mkdir -p "$W/serve"
     kickstart >"$W/serve/ks.cfg"
@@ -153,35 +254,87 @@ install)
         -append "inst.stage2=hd:LABEL=$label inst.ks=http://10.0.2.2:8089/ks.cfg inst.text console=ttyS0,115200" \
         -netdev user,id=n0 -device virtio-net-pci,netdev=n0 -serial "file:$W/install.log"
     kill "$http" ;;
+start)
+    need_off
+    rm -f "$W/run.log"
+    setsid nohup "$R/tools/vm.sh" "$KIND" run >"$W/run.out" 2>&1 </dev/null &
+    for _ in $(seq 1 20); do running && break; sleep 0.5; done
+    wait_up 0 "" "$@" ;;
+stop)
+    running || { echo "$KIND is off"; exit 0; }
+    # The command's own result says nothing: the connection may end before it does.
+    if [ -n "$(boot_id)" ]; then
+        as_root <<<"systemctl poweroff" >/dev/null 2>&1
+        wait_off 90
+    fi
+    if running; then
+        echo "$KIND does not turn off by itself: cut off" >&2
+        monitor quit >/dev/null 2>&1
+        wait_off 10 || exit 1
+    fi
+    echo "$KIND is off" ;;
+reboot)
+    id=$(boot_id)
+    [ -n "$id" ] || { echo "$KIND does not answer" >&2; exit 1; }
+    size=$(stat -c %s "$W/run.log")
+    as_root <<<"systemctl reboot" >/dev/null 2>&1
+    wait_up "$size" "$id" "$@" ;;
 run)
+    need_off
     echo run >"$W/mode"
     qemu -netdev "user,id=n0,hostfwd=tcp:127.0.0.1:$PORT-:22" -device virtio-net-pci,netdev=n0 \
         -chardev "socket,id=ser0,path=$W/serial.sock,server=on,wait=off,logfile=$W/run.log" \
         -serial chardev:ser0 ;;
 bare)
     # The guest's systemd-ssh-generator listens on vsock; the root port takes a card added later.
+    need_off
     echo bare >"$W/mode"
     qemu -nic none -device "vhost-vsock-pci,guest-cid=$CID" -device pcie-root-port,id=rp1,chassis=1 \
         -chardev "socket,id=ser0,path=$W/serial.sock,server=on,wait=off,logfile=$W/run.log" \
         -serial chardev:ser0 ;;
 ssh) guest "$@" ;;
+root) if [ $# -gt 0 ]; then as_root <<<"$*"; else as_root; fi ;;
+push) push "$@" ;;
+packages)
+    rpms=("$R"/build/rpm/RPMS/noarch/hyprdora*.rpm)
+    [ -f "${rpms[0]}" ] || { echo "no packages: make rpm" >&2; exit 1; }
+    guest 'rm -f /var/tmp/hyprdora*.rpm' && push "${rpms[@]}" || exit 1
+    # hyprdora-release and -logos replace Fedora's, so they are updated only where installed.
+    as_root <<'SH' || exit 1
+cd /var/tmp || exit 1
+set -- ./hyprdora-[0-9]*.rpm
+for p in hyprdora-repos hyprdora-logos hyprdora-release; do
+    rpm -q --quiet "$p" && set -- "$@" ./"$p"-[0-9]*.rpm
+done
+out=$(dnf install -y -q "$@" 2>&1) || { printf '%s\n' "$out"; exit 1; }
+rpm -q hyprdora
+SH
+    guest "$SESSION; systemctl --user daemon-reload; systemctl --user try-restart hyprdora-shell.service hyprdora-portal.service" ;;
+log) console ;;
+backup | restore)
+    need_off
+    copy=$W/backup/${1:-default}
+    from=$W to=$copy
+    [ "$COMMAND" = restore ] && from=$copy to=$W
+    [ -f "$from/disk.qcow2" ] || { echo "no machine in $from" >&2; exit 1; }
+    # All of it is copied before anything is replaced, so a full disk or Ctrl+C loses neither copy.
+    rm -rf "$to/new"
+    mkdir -p "$to/new"
+    for part in "${PARTS[@]}"; do
+        [ ! -e "$from/$part" ] || cp -a --reflink=auto "$from/$part" "$to/new/" || { rm -rf "$to/new"; exit 1; }
+    done
+    for part in "${PARTS[@]}"; do
+        rm -rf "${to:?}/$part"
+        [ ! -e "$to/new/$part" ] || mv "$to/new/$part" "$to/" || exit 1
+    done
+    rmdir "$to/new"
+    echo "$COMMAND: $copy" ;;
 ipc) guest "$SESSION; qs ipc --pid \$(pgrep -x hyprdora-shell) call $*" ;;
 exec) guest "$SESSION; hyprctl dispatch 'hl.dsp.exec_cmd(\"$*\")'" ;;
 mon) monitor "$*" ;;
 keys)
-    # The serial console: the installer keeps it on the kernel's command line, so the system asks there.
-    python3 -I - "$W/serial.sock" "$@" <<'PY'
-import getpass, socket, sys, time
-text = sys.argv[2] if len(sys.argv) > 2 else getpass.getpass("text for the serial console: ")
-s = socket.socket(socket.AF_UNIX)
-s.connect(sys.argv[1])
-# One character at a time: sent at once, some are lost before the console reads them.
-for c in text + "\r":
-    s.sendall(c.encode())
-    time.sleep(0.1)
-s.close()
-PY
-    ;;
+    # The installer keeps the serial console on the kernel's command line, so the system asks there.
+    type_keys "$@" ;;
 shot)
     mkdir -p "$W/shots"
     if [ -n "${GL:-}" ]; then
