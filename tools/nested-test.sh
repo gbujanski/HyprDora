@@ -28,6 +28,16 @@
 #                 With restart, `q restarttest ask` asks for the shell's own restart, and `restarted` in the
 #                 body says yes or no, then forgets it; the real service is never restarted
 #                 (tools/test-bin/systemctl)
+#   OPENMETEO     a server of the test's own for Open-Meteo's forecast (tools/test-openmeteo.py) and a time
+#                 zone of its own (tools/test-bin/timedatectl), for the automatic time zone and the weather: the
+#                 real zone is never changed. The shell runs from a copy that waits 2 s for a zone and asks
+#                 again after 3. In the body
+#                   openmeteo answer WHAT  a zone (Asia/Tokyo at first), a status such as 503, "slow ZONE",
+#                                          hang, or "text ..."
+#                   openmeteo asked        the requests since the last time, one a line
+#                   zone changes           the zones set since the last time, one a line
+#                   zone slow SECONDS      how long reading the zone takes, 0 at first
+#                   `q location located LATITUDE LONGITUDE METRES` hands the shell a place
 # The real session is not touched, but for a window rule while the test runs: the nested one has its own
 # config, state and data folders and Wayland socket, and its window opens on workspace 10, out of sight; it
 # draws on a headless output, HYPRDORA-TEST, 1440x900, which screenshots show. The keyring is the session's own, unless OWN_BUS gives a bus without it
@@ -74,6 +84,52 @@ if [ -n "${HOOKS:-}" ]; then
         done < <(find "$hooks" -name '*.qml.in' -print0)
     done
 fi
+
+openmeteo_pid=""
+if [ -n "${OPENMETEO:-}" ]; then
+    export OPENMETEO_DIR=$T/openmeteo
+    mkdir "$OPENMETEO_DIR"
+    echo Asia/Tokyo >"$OPENMETEO_DIR/answer"
+    echo Europe/Warsaw >"$OPENMETEO_DIR/zone"
+    echo 0 >"$OPENMETEO_DIR/delay"
+    touch "$OPENMETEO_DIR/asked" "$OPENMETEO_DIR/changes"
+    python3 -I "$R/tools/test-openmeteo.py" "$OPENMETEO_DIR" &
+    openmeteo_pid=$!
+    trap 'kill "$openmeteo_pid" 2>/dev/null' EXIT
+    for _ in $(seq 1 40); do
+        [ -s "$OPENMETEO_DIR/port" ] && break
+        sleep 0.1
+    done
+    [ -s "$OPENMETEO_DIR/port" ] || { echo "the test's Open-Meteo did not start"; exit 1; }
+    if [ "$SH" != "$T/shell" ]; then
+        cp -r "$SH" "$T/shell"
+        SH=$T/shell
+    fi
+    # Each replacement has to find its line, or the test would ask the real Open-Meteo or wait for minutes.
+    replace() {
+        grep -q "$2" "$SH/$1" || { echo "the shell's $1 has no $2 for OPENMETEO"; exit 1; }
+        sed -i "s#$2#$3#" "$SH/$1"
+    }
+    server=http://127.0.0.1:$(cat "$OPENMETEO_DIR/port")
+    replace services/Location.qml 'https://api\.open-meteo\.com' "$server"
+    replace services/Weather.qml 'https://api\.open-meteo\.com' "$server"
+    replace services/Location.qml 'interval: 15000' 'interval: 2000'
+    replace config/Settings.qml 'timezoneRetry: .*' 'timezoneRetry: 3000'
+fi
+# Prints a file of notes and empties it.
+take() { cat "$1" && : >"$1"; }
+openmeteo() {
+    case $1 in
+    answer) echo "$2" >"$OPENMETEO_DIR/answer" ;;
+    asked) take "$OPENMETEO_DIR/asked" ;;
+    esac
+}
+zone() {
+    case $1 in
+    changes) take "$OPENMETEO_DIR/changes" ;;
+    slow) echo "$2" >"$OPENMETEO_DIR/delay" ;;
+    esac
+}
 
 # The test's keyring: its files in the data folder and its sockets in the result folder, away from the
 # session's own.
@@ -137,7 +193,7 @@ outer=$(instances | awk -v socket="${WAYLAND_DISPLAY:-}" '$2 == socket { print $
 [ -n "$outer" ] || { echo "no running Hyprland on WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-}"; exit 1; }
 export HYPRLAND_INSTANCE_SIGNATURE=$outer
 hyprctl eval 'HyprDoraNestedTest = hl.window_rule({ name = "hyprdora-nested-test", match = { class = "^(aquamarine)$" }, workspace = "10 silent" })' >/dev/null
-trap '[ -z "$prompter_pid" ] || kill "$prompter_pid" 2>/dev/null; keyring stop; HYPRLAND_INSTANCE_SIGNATURE=$outer hyprctl eval "HyprDoraNestedTest:set_enabled(false)" >/dev/null 2>&1' EXIT
+trap '[ -z "$openmeteo_pid" ] || kill "$openmeteo_pid" 2>/dev/null; [ -z "$prompter_pid" ] || kill "$prompter_pid" 2>/dev/null; keyring stop; HYPRLAND_INSTANCE_SIGNATURE=$outer hyprctl eval "HyprDoraNestedTest:set_enabled(false)" >/dev/null 2>&1' EXIT
 
 if [ -n "${KEYRING:-}" ]; then
     keyring start || exit 1
