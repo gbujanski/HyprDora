@@ -20,6 +20,10 @@ tools/nested-test.sh sound /tmp/sound.sh
 
 In the test file, `q` calls the nested shell's IPC, `W` types or presses keys with `wtype`, and `$T` is the result folder. Wi-Fi, Bluetooth, sound, drives and brightness act on the real hardware. `HOOKS=notes` adds IPC for the test alone, from `tools/test-hooks/notes`, to a copy of the shell, to drive what cannot be clicked there; the shell itself never has it.
 
+## Saved hotspots
+
+`tools/test-hotspot.py` tries the hotspot's helper on profiles that are open, have WEP or allow old ciphers, made for a moment in the real NetworkManager. It turns nothing on, so the Wi-Fi connection stays. Run it after a change to `shell/scripts/nm-connect.py`; joining the hotspot with a phone is left to do by hand.
+
 ## Test machines
 
 `tools/vm.sh KIND COMMAND` installs and runs a whole system in QEMU, for what a nested session cannot show: an install from COPR on a minimal Fedora (`copr`), from the ISO (`iso`), or onto an encrypted disk with Secure Boot and a TPM (`enc`); a computer with no network card (`bare`). The install answers the installer's questions itself; the disk and logs stay in `build/vm/KIND`. Its header lists the commands: starting and stopping, SSH, scripts as root, the repository's packages, the shell's IPC, QEMU's monitor, screenshots and clicks.
