@@ -18,6 +18,9 @@
 #   KEYRING       a gnome-keyring of its own, empty and unlocked, its password "test", on a bus of its own
 #                 (OWN_BUS is implied); in the body `keyring lock`, `keyring stop` and `keyring start`, which
 #                 also unlocks it again. No prompt can show, so an unlock the shell asks for fails.
+#   HOOKS         a name in tools/test-hooks, such as notes: the shell runs from a copy in build/test/NAME/shell
+#                 with IPC of its own for the test, to drive what has no IPC and cannot be clicked. Each file
+#                 there, PATH.qml.in, goes into the copy's PATH.qml before its last brace, its imports on top.
 # The real session is not touched, but for a window rule while the test runs: the nested one has its own
 # config, state and data folders and Wayland socket, and its window opens on workspace 10, out of sight; it
 # draws on a headless output, HYPRDORA-TEST, 1440x900, which screenshots show. The keyring is the session's own, unless OWN_BUS gives a bus without it
@@ -45,6 +48,22 @@ fi
 # The nested Hyprland draws on a headless output of its own, HYPRDORA-TEST, rather than its window, which is
 # out of sight and gets no frames there; settings.lua turns the window's output off, after any reload too.
 printf 'hl.monitor({ output = "WAYLAND-1", disabled = true })\nhl.monitor({ output = "HYPRDORA-TEST", mode = "1440x900", position = "0x0", scale = 1 })\n' >"$T/config/hypr/settings.lua"
+
+if [ -n "${HOOKS:-}" ]; then
+    hooks=$R/tools/test-hooks/$HOOKS
+    [ -d "$hooks" ] || { echo "no hooks in $hooks"; exit 2; }
+    cp -r "$SH" "$T/shell"
+    SH=$T/shell
+    while IFS= read -r -d '' hook; do
+        file=${hook#"$hooks"/}
+        file=$SH/${file%.in}
+        [ -f "$file" ] || { echo "the shell has no ${file#"$SH"/} for its hook"; exit 1; }
+        { grep '^import ' "$hook"; sed '$d' "$file"; grep -v '^import ' "$hook"; echo "}"; } >"$file.new"
+        # A pragma comes before any import.
+        { grep '^pragma ' "$file.new"; grep -v '^pragma ' "$file.new"; } >"$file"
+        rm "$file.new"
+    done < <(find "$hooks" -name '*.qml.in' -print0)
+fi
 
 # The test's keyring: its files in the data folder and its sockets in the result folder, away from the
 # session's own.

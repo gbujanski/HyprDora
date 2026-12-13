@@ -1,0 +1,28 @@
+import Quickshell.Io
+
+    // The open note, as its buttons and fields drive it; `unveil` shows a secret without the account's
+    // password, which a test cannot give.
+    IpcHandler {
+        target: "notesview"
+
+        function open(id: int): void { content.open(id); }
+        function unveil(): void {
+            Notes.now = Date.now();
+            Notes.unlockedUntil = Notes.now + 5 * 60 * 1000;
+            content.reveal();
+        }
+        function title(text: string): void { titleField.text = text; }
+        function type(text: string): void {
+            if (content.secret)
+                content.secretText = text;
+            else
+                editor.text = text;
+        }
+        function hide(): void { content.hide(); }
+        function save(): void { content.save(); }
+        function cancel(): void { content.cancel(); }
+        function discard(): void { content.discard(); }
+        function state(): string {
+            return JSON.stringify({ open: content.openId, revealed: content.revealed, text: content.secret ? content.secretText : editor.text, dirty: content.dirty, saving: content.saving, failed: content.failed, confirming: content.confirming });
+        }
+    }
