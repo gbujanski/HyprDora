@@ -104,7 +104,7 @@ Found by the author on 2026-12-10, before the features that remain, as this is t
 - [ ] The application permissions page can show an old value after two quick changes, as a read asked for during another is dropped (found by a code review on 2026-12-13, to confirm)
 - [x] Automatic brightness settled at the wrong level when the light changed partly back while the screen was still fading to the earlier one, just as the fade passed the new level. The fade now stops there
 - [ ] Setting the current wallpaper again after its file changed leaves the old picture on the screen
-- [ ] A turned-off default shortcut whose keys go to another shortcut brings a warning of a duplicate keybinding each time Hyprland loads its config
+- [x] A turned-off default shortcut whose keys go to another shortcut brought a warning of a duplicate keybinding each time Hyprland loaded its config. A default turned off no longer counts
 - [x] A saved hotspot profile made outside the shell that is open or has WEP started unprotected, without a warning, when the hotspot was turned on. It now gets WPA2 with a random password first
 - [x] A saved hotspot profile that allows WPA1 or TKIP kept allowing them after a new password, while `docs/security.md` says WPA2 with AES only. Turning it on now removes them, and the password stays
 - [ ] An open hotspot turned on outside the shell, as with `nmcli`, runs without a warning, and the shell shows it as if it had WPA2 (found by a security review on 2026-12-13)
