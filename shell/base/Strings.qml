@@ -28,6 +28,22 @@ Singleton {
     }
 
     /**
+     * Reads text taken out of XML or markup: its five named entities become the characters they stand for.
+     * @param {string} text  escaped text
+     * @returns {string}
+     */
+    function unescaped(text) {
+        const characters = {
+            amp: "&",
+            lt: "<",
+            gt: ">",
+            quot: '"',
+            apos: "'"
+        };
+        return String(text).replace(/&(amp|lt|gt|quot|apos);/g, (_, name) => characters[name]);
+    }
+
+    /**
      * Lowercases text and drops diacritics, so "prze" finds "Przeglądarka" and "zolw" finds "Żółw".
      * @param {string} text  any text
      * @returns {string}

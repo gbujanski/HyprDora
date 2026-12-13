@@ -377,7 +377,7 @@ Singleton {
      * @returns {string}
      */
     function plainBody(text) {
-        return (text ?? "").replace(/<\/?(b|i|u|a|img)(\s[^>]*)?\/?>/gi, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+        return Strings.unescaped((text ?? "").replace(/<\/?(b|i|u|a|img)(\s[^>]*)?\/?>/gi, ""));
     }
 
     /**
