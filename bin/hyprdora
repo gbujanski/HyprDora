@@ -54,6 +54,7 @@ EOF
     finished) echo "Done. The system returns to snapshot %s after a restart." ;;
     restart) echo "Restart now? [Y/n] " ;;
     later) echo "Restart when ready to finish the rollback." ;;
+    boot_unlock) echo "One password at start could not be matched to this snapshot; have the disk's recovery key at hand." ;;
     failed) echo "Rollback failed: %s. The system was not changed." ;;
     esac
 }
@@ -89,6 +90,7 @@ EOF
     finished) echo "Gotowe. Po restarcie system wróci do migawki %s." ;;
     restart) echo "Uruchomić ponownie teraz? [T/n] " ;;
     later) echo "Uruchom komputer ponownie, aby zakończyć przywracanie." ;;
+    boot_unlock) echo "Nie udało się dopasować jednego hasła przy starcie do tej migawki; miej pod ręką klucz odzyskiwania dysku." ;;
     failed) echo "Przywracanie nie powiodło się: %s. System nie został zmieniony." ;;
     esac
 }
@@ -155,6 +157,15 @@ pick_kernel() {
     grubby --set-default "/boot/vmlinuz-$usable" >/dev/null
 }
 
+# Makes one password at start in the new system agree with the disk's keys, which a snapshot does not hold.
+# A failure does not stop the rollback: the disk still opens, with the password or the recovery key.
+match_boot_unlock() {
+    local new_root=$1 helper=/usr/libexec/hyprdora/boot-unlock
+    # Only an encrypted disk has keys.
+    [ -x "$helper" ] && [ "$(lsblk -no TYPE "$(findmnt -nvo SOURCE /)" | head -1)" = crypt ] || return 0
+    env -u PKEXEC_UID "$helper" restored "$new_root" || say boot_unlock
+}
+
 # Checks that the system is a btrfs root subvolume this tool knows how to replace.
 check_root() {
     [ "$(findmnt -no FSTYPE /)" = btrfs ] || { say not_btrfs; return 1; }
@@ -216,6 +227,7 @@ restore_snapshot() {
         say failed "snapshot"
         return 1
     fi
+    match_boot_unlock "$top/$ROOT_SUBVOLUME.new"
     # Subvolumes nested in the system, such as the snapshots themselves and Docker data, move into the new system.
     while read -r child; do
         [ -n "$child" ] || continue
