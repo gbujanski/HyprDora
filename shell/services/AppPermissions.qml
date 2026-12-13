@@ -35,6 +35,8 @@ Singleton {
     // Open settings pages showing the list; the store is watched only while there is one.
     property int viewers: 0
 
+    // The applications' permissions changed while they were being read.
+    property bool appsStale: false
     // The details changed, or another application was selected, while they were being read.
     property bool detailsStale: false
     // The application whose details are being read.
@@ -45,9 +47,15 @@ Singleton {
 
     /** Reads the applications and their permissions again. */
     function refresh() {
+        readApps();
+        readDetails();
+    }
+
+    /** Reads the applications and the portal's permissions, again afterwards if they are being read. */
+    function readApps() {
+        appsStale = reader.running;
         if (!reader.running)
             reader.running = true;
-        readDetails();
     }
 
     /** Reads what the selected application's manifest grants, unless it is being read. */
@@ -255,8 +263,16 @@ Singleton {
 
         command: ["sh", "-c", "flatpak list --app --columns=application,name; for table in background devices location; do printf '\\036\\n'; flatpak permissions $table 2>/dev/null; done"]
 
+        onExited: {
+            if (root.appsStale)
+                root.readApps();
+        }
+
         stdout: StdioCollector {
             onStreamFinished: {
+                // Read before a change: another read follows.
+                if (root.appsStale)
+                    return;
                 const [installed, ...tables] = text.split("\x1e\n");
                 // table/object -> app -> [values]
                 const store = {};
@@ -306,6 +322,9 @@ Singleton {
 
         stdout: StdioCollector {
             onStreamFinished: {
+                // Read before a change that is already shown: another read follows.
+                if (root.detailsStale || writer.running)
+                    return;
                 const id = root.reading;
                 const [manifest, overrides, effective] = text.split("\x1e\n");
                 if (id === root.selected && effective !== undefined)
@@ -319,7 +338,9 @@ Singleton {
         onExited: exitCode => {
             root.error = exitCode === 0 ? "" : I18n.t("appPermissions.error");
             root.writeNext();
-            root.refresh();
+            // After the last change only: until then the details show changes not written yet.
+            if (!writer.running)
+                root.refresh();
         }
     }
 
