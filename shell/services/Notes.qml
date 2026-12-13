@@ -15,6 +15,7 @@ import Quickshell.Services.Pam
 // text as a second item in the keyring, never beside the database's text. The database says what there is:
 // a keyring item it does not back is left over from work cut short, and is removed; a draft it marks without
 // an item in the keyring has a title of its own alone, or its text was cut short, and the saved text shows.
+// Text the keyring did not take, as when its unlocking is cancelled, is held in memory alone until it does.
 // Each database has an id of its own, an attribute of each of its items, so that another database, as a
 // test's, never reads, writes or removes this one's items.
 Singleton {
@@ -40,6 +41,9 @@ Singleton {
     // is left behind without its note.
     property var steps: []
     property bool working: false
+    // The drafts' texts the keyring did not take, by their note's id. Each is the note's latest, newer than
+    // its draft in the keyring, and is lost with the shell, as nothing else may keep a secret.
+    property var held: ({})
 
     // A secret note's text read for showing it.
     signal secretRead(int id, string text)
@@ -169,6 +173,25 @@ Singleton {
     }
 
     /**
+     * Gives whether a secret note's draft text waits in memory, not taken by the keyring.
+     * @param {int} id  note
+     * @returns {bool}
+     */
+    function isHeld(id) {
+        return held[id] !== undefined;
+    }
+
+    /**
+     * Marks a secret note's draft in the database, with the title typed.
+     * @param {int} id  note
+     * @param {string} title  the title typed
+     */
+    function markSecretDraft(id, title) {
+        db.transaction(tx => tx.executeSql("UPDATE notes SET draft = ? WHERE id = ? AND secret = 1", [title.trim(), id]));
+        reload();
+    }
+
+    /**
      * Queues a step of keyring work.
      * @param {function} step  called with a function to call once it is done
      */
@@ -292,6 +315,17 @@ Singleton {
     }
 
     /**
+     * Queues the removal of a note's text and draft from the keyring, and of a draft's held in memory.
+     * @param {int} id  note
+     */
+    function clearNote(id) {
+        enqueue(done => {
+            delete held[id];
+            clear(id, false, () => clear(id, true, done));
+        });
+    }
+
+    /**
      * Keeps an ordinary note's unsaved text; the note stays as it was saved, its time and place too.
      * @param {int} id  note
      * @param {string} text  the text typed
@@ -303,32 +337,25 @@ Singleton {
 
     /**
      * Keeps a secret note's unsaved title and text: the title, which marks the draft, in the database, then
-     * the text as the draft's item in the keyring. The secret itself stays as it was saved.
+     * the text as the draft's item in the keyring, or in memory if the keyring does not take it. The secret
+     * itself stays as it was saved.
      * @param {int} id  note
      * @param {string} title  the title typed
      * @param {string} text  the text typed, or null to keep the draft's text as it is
      */
     function saveSecretDraft(id, title, text) {
         enqueue(done => {
-            // The mark first, so the keyring never holds a draft the database does not know of; put back as it
-            // was if the keyring does not take the text, so no draft is listed that has nothing to show.
-            const before = notes.find(n => n.id === id)?.draft ?? null;
-            db.transaction(tx => tx.executeSql("UPDATE notes SET draft = ? WHERE id = ? AND secret = 1", [title.trim(), id]));
-            reload();
+            // The mark first, so the keyring never holds a draft the database does not know of.
+            markSecretDraft(id, title);
             if (text === null) {
                 done();
                 return;
             }
             write(id, true, text, ok => {
-                if (!ok) {
-                    db.transaction(tx => {
-                        if (before === null)
-                            tx.executeSql("UPDATE notes SET draft = NULL WHERE id = ?", [id]);
-                        else
-                            tx.executeSql("UPDATE notes SET draft = ? WHERE id = ?", [before, id]);
-                    });
-                    reload();
-                }
+                if (ok)
+                    delete held[id];
+                else
+                    held[id] = text;
                 done();
             });
         });
@@ -337,7 +364,7 @@ Singleton {
     /**
      * Saves a secret note's title and text, which ends its draft, then says so with secretSaved. Without a
      * text given, a draft's text is saved as it is, unseen. When the keyring does not give the draft's text
-     * or take the note's, the draft stays as it was.
+     * or take the note's, what was to be saved stays as the draft.
      * @param {int} id  note
      * @param {string} title  its title
      * @param {string} text  its text as shown, or null when it was not shown
@@ -347,14 +374,30 @@ Singleton {
             // The draft's item goes before its mark, so the keyring never holds a draft the database does not
             // know of.
             const finish = () => clear(id, true, () => {
+                    delete held[id];
                     db.transaction(tx => tx.executeSql("UPDATE notes SET title = ?, draft = NULL, modified = ? WHERE id = ? AND secret = 1", [title.trim(), Date.now(), id]));
                     reload();
                     secretSaved(id);
                     done();
                 });
-            const store = secret => write(id, false, secret, ok => ok ? finish() : done());
+            const store = secret => {
+                // A draft until the keyring has it: the note may close and open again while its unlocking is
+                // asked for, and leaving it then asks before dropping the text.
+                markSecretDraft(id, title);
+                write(id, false, secret, ok => {
+                    if (ok) {
+                        finish();
+                        return;
+                    }
+                    // The note may have closed meanwhile, so nothing else has the text.
+                    held[id] = secret;
+                    done();
+                });
+            };
             if (text !== null)
                 store(text);
+            else if (isHeld(id))
+                store(held[id]);
             else if (hasDraft(id))
                 read(id, true, (draft, absent) => {
                     if (draft !== null) {
@@ -363,6 +406,7 @@ Singleton {
                         finish();
                     } else {
                         console.warn(log, "the keyring did not give the draft of note", id);
+                        markSecretDraft(id, title);
                         keyringFailed(id);
                         done();
                     }
@@ -462,6 +506,7 @@ Singleton {
             return;
         }
         enqueue(done => clear(id, true, () => {
+                delete held[id];
                 drop();
                 done();
             }));
@@ -476,7 +521,7 @@ Singleton {
         reload();
         // Always, as an ordinary note may be on its way to the keyring still; there is nothing to clear
         // otherwise.
-        enqueue(done => clear(id, false, () => clear(id, true, done)));
+        clearNote(id);
     }
 
     /**
@@ -501,7 +546,7 @@ Singleton {
             // Its title becomes its first line again, as an ordinary note's is.
             db.transaction(tx => tx.executeSql("UPDATE notes SET secret = 0 WHERE id = ?", [id]));
             save(id, text);
-            enqueue(done => clear(id, false, () => clear(id, true, done)));
+            clearNote(id);
         }
     }
 
@@ -526,7 +571,9 @@ Singleton {
             };
             // A draft of the title alone has no text of its own. One whose text could not be read does not show
             // the saved text in its place, as a change to that would be kept over the draft.
-            if (hasDraft(id))
+            if (isHeld(id))
+                give(held[id]);
+            else if (hasDraft(id))
                 read(id, true, (text, absent) => absent ? read(id, false, give) : give(text));
             else
                 read(id, false, give);
