@@ -47,25 +47,25 @@ WRAPPER_VALUES = {
 KEYWORDS = {"coproc", "if", "then", "else", "elif", "do", "while", "until", "!", "{", "}", "fi", "done", "esac"}
 
 DENIED_NAMES = (
-    "poweroff reboot shutdown halt init telinit sudo su doas pkexec run0 systemd-run systemd-inhibit "
+    "poweroff reboot shutdown halt init telinit sudo su doas pkexec run0 systemd-run "
     "wtype ydotool dotool xdotool hyprlock hypridle hyprpaper dbus-send dbus-run-session dbus-launch dbus-daemon "
     "pkill killall secret-tool gnome-keyring-daemon notify-send wl-copy xdg-open "
-    "umount rmmod insmod wipefs parted fdisk sfdisk sgdisk cryptsetup systemd-cryptenroll dracut swapon swapoff "
-    "akmods plymouth plymouthd passwd chpasswd chage chsh chfn usermod useradd userdel groupmod groupadd groupdel "
-    "authselect visudo at batch rfkill btmgmt sysctl setenforce semodule setsebool loadkeys chvt "
-    "lpadmin cancel qemu-system-x86_64 qemu-kvm swtpm bwrap kdeconnect-cli playerctl hyprdora hyprdora-shell "
+    "umount rmmod insmod wipefs parted sfdisk sgdisk cryptsetup systemd-cryptenroll swapoff "
+    "akmods plymouth plymouthd passwd chpasswd chsh chfn usermod useradd userdel groupmod groupadd groupdel "
+    "authselect visudo at batch btmgmt setenforce semodule setsebool loadkeys chvt "
+    "lpadmin cancel qemu-system-x86_64 qemu-kvm swtpm bwrap hyprdora hyprdora-shell "
     "gtk-launch dex zenity fusermount fusermount3"
 )
 DENIED = set(DENIED_NAMES.split())
 # Programs allowed only with one of these as their first plain argument; "" stands for none.
 READS = {
-    "systemctl": "status show cat is-active is-enabled is-failed is-system-running list-units list-unit-files "
-    "list-timers list-sockets list-dependencies list-jobs get-default show-environment",
+    "systemctl": "help status show cat is-active is-enabled is-failed is-system-running list-units list-unit-files "
+    "list-timers list-sockets list-paths list-automounts list-machines list-dependencies list-jobs get-default show-environment",
     "loginctl": " list-sessions list-users list-seats show-session show-user show-seat session-status user-status "
     "seat-status",
     "hyprctl": "version monitors clients binds devices workspaces activewindow activeworkspace layers getoption "
     "configerrors instances systeminfo animations cursorpos splash layouts globalshortcuts rollinglog "
-    "workspacerules descriptions locked submap",
+    "workspacerules descriptions locked submap decorations getprop plugin",
     "busctl": " list status tree introspect get-property monitor capture",
     "gdbus": "introspect monitor wait help",
     "bluetoothctl": "show list devices info",
@@ -82,7 +82,7 @@ READS = {
     "flatpak": "list info remotes remote-ls remote-info search permissions permission-show history ps documents",
     "udisksctl": "info dump status monitor",
     "snapper": "list list-configs status diff get-config",
-    "bootctl": " status list",
+    "bootctl": " status list is-installed kernel-identify kernel-inspect",
     "fwupdmgr": "get-devices get-updates get-history get-releases get-remotes security",
     "powerprofilesctl": " get list",
     "cliphist": "list decode",
@@ -93,17 +93,24 @@ READS = {
     "amixer": "scontrols scontents controls contents info sget get cget",
     "pw-cli": "ls list-objects info dump",
     "uwsm": "check",
+    "rfkill": "list",
+    "playerctl": "status metadata",
     "tmux": "ls list-sessions list-windows list-panes has-session show-options capture-pane",
 }
 for manager in ("dnf", "dnf5", "yum"):
     READS[manager] = (
-        "list info search repoquery check-upgrade check provides download advisory changelog repolist repoinfo "
-        "history leaves"
+        "list info search repoquery check-upgrade check-update check provides download advisory changelog repolist "
+        "repoinfo history leaves needs-restarting repo group environment module copr offline versionlock"
     )
 READS = {name: set(verbs.split(" ")) for name, verbs in READS.items()}
+# Of those, the ones that read only with one of these after them.
+DNF_SUBVERBS = {
+    "history": {"list", "info"}, "repo": {"list", "info"}, "group": {"list", "info"}, "environment": {"list", "info"},
+    "module": {"list", "info"}, "copr": {"list"}, "offline": {"status", "log"}, "versionlock": {"list"},
+}
 # Options of those programs whose value is the next word.
 VALUES = {
-    "systemctl": {"-p", "-t", "-n", "-o", "-H", "-M", "--property", "--type", "--state"},
+    "systemctl": {"-p", "-P", "-t", "-n", "-o", "-H", "-M", "--property", "--type", "--state"},
     "loginctl": {"-p", "-n", "-o"},
     "hyprctl": {"-i", "--instance"},
     "busctl": {"--address", "--match", "--timeout"},
@@ -114,7 +121,11 @@ VALUES = {
     "timedatectl": {"-p"},
     "udisksctl": {"-b", "-p"},
     "snapper": {"-c"},
+    "rfkill": {"-o", "--output"},
+    "playerctl": {"-p", "--player", "-i", "--ignore-player", "-f", "--format"},
 }
+for manager in ("dnf", "dnf5", "yum"):
+    VALUES[manager] = {"--repo", "--repoid", "--enablerepo", "--disablerepo", "--setopt", "-x", "--exclude", "--releasever"}
 # Programs whose harmless calls are told by their options instead.
 OPTIONS = {
     "Hyprland": {"--verify-config", "--version", "--help", "--systeminfo"},
@@ -126,11 +137,22 @@ OPTIONS = {
     "crontab": {"-l"},
     "mokutil": {"--sb-state", "--list-enrolled", "--list-new"},
     "fwupdmgr": {"--version"},
-    "firewall-cmd": {"--state", "--list-all", "--list-all-zones", "--get-active-zones", "--get-zones", "--get-default-zone"},
+    "firewall-cmd": {"--state", "--list-all", "--list-all-zones", "--get-active-zones", "--get-zones", "--get-default-zone",
+                     "--list-ports", "--list-services", "--list-interfaces", "--list-sources", "--list-rich-rules",
+                     "--get-services", "--info-zone", "--info-service", "--permanent"},
+    "systemd-inhibit": {"--list"},
+    "swapon": {"--show"},
+    "dracut": {"--list-modules"},
+    "fdisk": {"-l", "--list"},
+    "chage": {"-l", "--list"},
+    "playerctl": {"-l", "--list-all"},
+    "kdeconnect-cli": {"-l", "--list-devices", "-a", "--list-available", "--id-only", "--name-only"},
 }
 
 # Of these, one harmless option does not make the others so.
-STRICT = {"grubby", "efibootmgr", "crontab", "firewall-cmd", "mokutil"}
+STRICT = {
+    "grubby", "efibootmgr", "crontab", "firewall-cmd", "mokutil", "systemd-inhibit", "swapon", "dracut", "fdisk", "chage", "kdeconnect-cli",
+}
 # Programs that change the files they are given; sed and perl only with -i.
 WRITERS = {"rm", "rmdir", "mv", "touch", "truncate", "shred", "tee", "chmod", "chown", "cp", "ln", "sed", "perl"}
 DECLARATIONS = {"export", "declare", "typeset", "readonly", "local"}
@@ -625,8 +647,12 @@ class Guard:
                 options = {a.partition("=")[0] for a in args if a.startswith("-")}
                 asks = bool(options) and options <= OPTIONS.get(name, set()) | {"--version", "--help", "--zone"}
             shows = name == "flatpak" and verb == "override" and "--show" in args
+            # Without a verb systemctl lists units, but xargs or Python may add one that is not seen here.
+            shows = shows or (name == "systemctl" and not plain and "--failed" in args)
             if not asks and not shows and (name not in READS or verb not in READS[name]) and (args or name not in {"efibootmgr"}):
                 raise Denied(f"{name} {verb} changes the running system".replace("  ", " "))
+            if name == "hyprctl" and verb == "plugin" and plain[1:2] != ["list"]:
+                raise Denied("hyprctl plugin changes the running Hyprland")
             if name == "hyprctl" and any(a.startswith("--batch") for a in args):
                 raise Denied("hyprctl --batch drives the running Hyprland")
         getattr(self, f"check_{name.replace('-', '_')}", lambda *_: None)(args, plain)
@@ -640,7 +666,8 @@ class Guard:
                 skip = False
             elif arg in values:
                 skip = True
-            elif not arg.startswith("-"):
+            elif arg and not arg.startswith("-"):
+                # An empty word is an empty variable, which the shell leaves out.
                 result.append(arg)
         return result
 
@@ -767,10 +794,18 @@ class Guard:
             self.write(folder)
 
     def check_dnf(self, _args, plain):
-        if plain[:1] == ["history"] and plain[1:2] and plain[1] not in {"list", "info"}:
-            raise Denied("dnf history would change the installed packages")
+        if plain and plain[0] in DNF_SUBVERBS and not set(plain[1:2]) & DNF_SUBVERBS[plain[0]]:
+            raise Denied(f"dnf {' '.join(plain[:2])} may change the running system")
 
-    check_dnf5 = check_dnf
+    check_dnf5 = check_yum = check_dnf
+
+    def check_sysctl(self, args, plain):
+        # Only what surely reads: settings by their plain names, or all of them.
+        options = [a for a in args if a.startswith("-")]
+        reads = all(re.fullmatch(r"-[aAXbnNeqr]+|--(all|binary|values|names|ignore|quiet|help|version)", a) for a in options)
+        everything = any(re.fullmatch(r"-\w*[aAX]\w*|--(all|help|version)", a) for a in options)
+        if not reads or not (plain or everything) or not all(re.fullmatch(r"[\w./-]+", a) for a in plain):
+            raise Denied("sysctl may change the kernel's settings")
 
     def check_journalctl(self, args, _plain):
         if any(re.match(r"--(vacuum|rotate|flush|sync|relinquish)", a) for a in args):
