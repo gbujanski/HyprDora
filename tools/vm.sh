@@ -19,6 +19,15 @@
 #            packages      installs the packages of the last make rpm in it, as make install does here
 #            wifi [RADIOS] adds virtual Wi-Fi cards, 1 at first, until it restarts, for a hotspot or, with 2, one
 #                          card joining the other; `wifi off` takes them and their driver's package out
+#            cards         adds two sound cards with a microphone each, Dummy and Loopback, until it restarts, as it
+#                          has none of its own
+#            light [log]   adds a microphone mute key's light, platform::micmute, until it restarts, held by the kernel's
+#                          audio-micmute trigger as on a laptop; `light log` prints each change of it, with its
+#                          time in seconds since the start
+#            dock in|out   plugs in a USB hub with a keyboard, a mouse and a tablet, which leaves once and comes again, or
+#                          takes them all out
+#            heard [SECONDS]  prints each sound the shell starts in SECONDS, 30 at first, with the time since the
+#                          start; it needs `cards`, as a sound without an output never ends
 #            log           what its last boot wrote to the console, readable
 #            backup [NAME] copies it, turned off: the disk, the firmware's variables, the TPM and the passwords
 #            restore [NAME] puts that copy back; what was there is lost
@@ -383,6 +392,62 @@ sleep 3
 LC_ALL=C nmcli -t -f DEVICE,TYPE,STATE device | grep ':wifi:'
 SH
     ;;
+cards)
+    as_root <<'SH' ;;
+modprobe -a snd-dummy snd-aloop || exit 1
+cat /proc/asound/cards
+SH
+light)
+    case "${1:-}" in
+    log) guest 'cat /run/test-light.log' ;;
+    "") as_root <<'SH' ;;
+systemctl stop test-light 2>/dev/null
+modprobe -a uleds snd_ctl_led || exit 1
+cat >/run/test-light.py <<'PY'
+import os, struct, time
+light = os.open("/dev/uleds", os.O_RDWR)
+os.write(light, struct.pack("64si", b"platform::micmute", 1))
+with open("/run/test-light.log", "w", buffering=1) as log:
+    while True:
+        level = struct.unpack("i", os.read(light, 4))[0]
+        log.write(f"{time.monotonic():.2f} {level}\n")
+PY
+systemd-run -q --collect --unit=test-light python3 -I /run/test-light.py || exit 1
+light=/sys/class/leds/platform::micmute
+for _ in 1 2 3 4 5 6 7 8 9 10; do [ -e "$light" ] && break; sleep 0.2; done
+echo audio-micmute >"$light/trigger" || exit 1
+grep -o '\[[^]]*\]' "$light/trigger"
+SH
+    *) echo "light takes nothing, or log" >&2; exit 2 ;;
+    esac ;;
+dock)
+    running || { echo "$KIND is off" >&2; exit 1; }
+    case "${1:-}" in
+    in)
+        for step in "device_add usb-hub,id=dock,bus=usb.0,port=1" "device_add usb-kbd,id=dock1,bus=usb.0,port=1.1" \
+            "device_add usb-mouse,id=dock2,bus=usb.0,port=1.2" "device_add usb-tablet,id=dock3,bus=usb.0,port=1.3" \
+            "device_del dock3" "device_add usb-tablet,id=dock4,bus=usb.0,port=1.4"; do
+            monitor "$step" | grep "^Error" && exit 1
+        done ;;
+    out) monitor "device_del dock" | grep "^Error" && exit 1 ;;
+    *) echo "dock takes in or out" >&2; exit 2 ;;
+    esac
+    exit 0 ;;
+heard)
+    [[ "${1:-30}" =~ ^[0-9]{1,4}$ ]] || { echo "heard takes seconds" >&2; exit 2; }
+    guest "bash -s ${1:-30}" <<'SH' ;;
+declare -A seen
+end=$((SECONDS + $1))
+while [ $SECONDS -lt $end ]; do
+    for p in $(pgrep -x pw-play); do
+        [ -z "${seen[$p]:-}" ] || continue
+        sound=$(tr '\0' '\n' 2>/dev/null <"/proc/$p/cmdline" | grep -o '[^/]*\.oga$') || continue
+        seen[$p]=1
+        echo "$(cut -d' ' -f1 /proc/uptime) ${sound%.oga}"
+    done
+    sleep 0.03
+done
+SH
 log) console ;;
 backup | restore)
     need_off
