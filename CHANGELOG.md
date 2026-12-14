@@ -72,6 +72,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - External only in the display settings keeps the laptop's screen off once confirmed, where it came back on at once; Mirror works straight after it, and Extend brings back your own arrangement of the screens
 - Setting the current wallpaper again after its picture was changed shows the new picture
 - The power page offers Update and restart and Update and power off only when a package has an update; a Flatpak application alone needs no restart
+- The light of the microphone mute key is on while the microphone in use is muted, a USB or Bluetooth one too; before, it did not change
 
 ### Security
 
