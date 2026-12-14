@@ -16,9 +16,13 @@ Singleton {
     readonly property string themeDir: "/usr/share/sounds/freedesktop/stereo"
     // The sounds' stream, by a name the list of applications' volumes leaves out.
     readonly property string streamName: "hyprdora-sound"
-    // Sounds playing now, by name: a sound asked for again while it plays, as with a volume key held or a dock
-    // bringing several devices at once, is heard once.
+    // Sounds playing now, by name: a sound asked for again while it plays, as with a volume key held, is heard once.
     property var playing: ({})
+    // When a USB device last came and last went, in seconds on the kernel's clock, by udev's action.
+    property var deviceTimes: ({})
+    // Seconds within which a device after another is taken as arriving or leaving with it: a dock's come one after
+    // another, up to 0.8 s apart, the hub first, and nothing tells which is the last.
+    readonly property real togetherSeconds: 2
 
     /**
      * Plays a sound of the theme when its event is on.
@@ -76,8 +80,15 @@ Singleton {
         stream: "usbDevices"
         enabled: Settings.sounds.devices
         onEvent: line => {
-            const action = line.match(/^UDEV\s+\[[^\]]*\]\s+(add|remove)\s/)?.[1];
-            if (action)
+            const [, time, action] = line.match(/^UDEV\s+\[([\d.]+)\]\s+(add|remove)\s/) ?? [];
+            if (!action)
+                return;
+            const since = name => Number(time) - (root.deviceTimes[name] ?? -Infinity);
+            // Some devices leave and come again while they start, which is part of their arrival.
+            const arriving = since("add") <= root.togetherSeconds;
+            const together = arriving || action === "remove" && since("remove") <= root.togetherSeconds;
+            root.deviceTimes[arriving ? "add" : action] = Number(time);
+            if (!together)
                 root.play("devices", action === "add" ? "device-added" : "device-removed");
         }
     }
