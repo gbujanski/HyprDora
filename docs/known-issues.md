@@ -18,6 +18,12 @@
 
 **Priority: low, left as is for now.** On laptops with an Intel IPU6 camera, such as the Dell Latitude 7340, the camera works only through PipeWire, whose libcamera turns the sensor's raw picture into an image. Browsers from Flathub look for cameras in `/dev/video*` by default and take the IPU6's raw input there, so a page reports the camera in use or finds none, and the browser holds the device until it quits. Zen and other Firefox-based browsers work once `media.webrtc.camera.allow-pipewire` is `true` in `about:config`, followed by a restart; the setting stays in the browser's profile. Chrome needs `chrome://flags/#enable-webrtc-pipewire-camera`, which is reported to give a black picture in some cases. Fedora's own Firefox package uses PipeWire for the camera by default. HyprDora could set these for browsers on computers with an IPU6 camera, but that changes other programs' settings and can hide other cameras, such as a virtual one, from them.
 
+### The screen is black for a moment between the boot splash and the desktop
+
+<!-- watch: hyprland 0.57.2-4.fc44 -->
+
+**Priority: low, left as is.** Hyprland sets the screen's highest colour depth (`max bpc`) to 8 bits at start, or 10 with a 10-bit rule, while the kernel starts with 12. The kernel takes any change of that limit as a full mode change, even where the picture stays at 8 bits, as on the Dell Latitude 7340, whose panel is then turned off and on again: 1.1 seconds, half of them the pause the panel needs in between. No setting of Hyprland avoids it. Fixed once Hyprland leaves the limit alone where it changes nothing (`setMaxBpc` in its `Monitor.cpp`).
+
 ## Limitations
 
 - **Fedora 45:** not supported yet; HyprDora is built for Fedora 44 only. A system upgraded to Fedora 45 gets no HyprDora updates, and one installed from the ISO cannot upgrade, as `hyprdora-release` 44 requires Fedora 44's repositories. Stay on Fedora 44, supported until 2027-05-19, until HyprDora supports 45.
