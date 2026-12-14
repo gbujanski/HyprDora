@@ -118,7 +118,7 @@ Found by the author on 2026-12-10, before the features that remain, as this is t
 - [x] The start with an external monitor: its text sat left of centre on both screens, as the boot splash placed it for the first screen found and did not move it when a larger one came after. It now moves to the centre of both
 - [x] The disk password screen at start and the login screen alike: the same bold font and layout in the splash, the login and the lock screen, and the password a line of the boot log, which goes on from it to the desktop
 - [x] About 12 seconds of every start on the Dell passed while the camera's `intel_vsc` driver started, and other drivers waited for it. It now loads after the desktop is there ([workaround](workarounds.md#intel-vsc-slow-start))
-- [ ] Between the splash and the wallpaper the Dell shows about 2 seconds of black, 1.4 of them inside Hyprland's start, with or without a monitor, where the test machine takes 0.1: the cause is not known
+- [x] Between the splash and the wallpaper the Dell shows about 2 seconds of black, 1.1 of them the panel turned off and on as Hyprland sets its colour depth: a [known issue](known-issues.md#the-screen-is-black-for-a-moment-between-the-boot-splash-and-the-desktop) of Hyprland's
 - [x] `make iso` downloads Fedora's netinst ISO into `build/iso/source` when it is missing, checked against Fedora's signed checksum, rather than leaving that to be done by hand after a fresh clone
 - [x] `tools/vm.sh` does what loose scripts beside the test machines did: start the encrypted one and type its password, run a script in it as root, and copy a machine before a test and put it back after; it also stops and restarts one, copies files in and installs the repository's packages
 
