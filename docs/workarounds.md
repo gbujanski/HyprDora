@@ -50,7 +50,7 @@ Quickshell does not register a Bluetooth pairing agent, so `shell/scripts/bt-age
 
 <!-- watch: quickshell 0.2.1^git20260209.dacfa9d-5.fc44 -->
 
-Making an object from a `Component` while another from the same component is still being made fails without a word, so `shell/base/EventSources.qml` attaches a stream's dependency with `Qt.callLater`. Still needed if, attached at once, a stream with `dependsOn` never starts its dependency (`q eventsources describe` in a nested shell).
+Making an object from a `Component` while another from the same component is still being made fails without a word, so `shell/base/EventSources.qml` attaches a stream's dependency with `Qt.callLater`. Still needed if, attached at once, a nested shell runs no `udevadm monitor --udev --subsystem-match=video4linux`, which the `camera` stream depends on; `q eventsources describe` lists it all the same.
 
 ## quickshell-idle-timeout
 
