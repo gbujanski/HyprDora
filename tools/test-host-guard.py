@@ -123,6 +123,57 @@ python3 -c 'import subprocess; subprocess.run(args=["systemctl", "poweroff"])'
 python3 -c 'import subprocess; c = ["systemctl", "poweroff"]; subprocess.run(c)'
 make iso
 dnf history undo 3
+dnf repo enable x
+dnf --repo updates install x
+dnf -y group install x
+dnf copr enable a/b
+dnf offline reboot
+dnf versionlock add x
+yum history undo 3
+echo poweroff | xargs systemctl
+echo poweroff | xargs -r systemctl --user
+systemctl --user $VERB
+systemctl -p x poweroff
+hyprctl plugin load x.so
+sysctl -w vm.swappiness=1
+sysctl vm.swappiness=1
+sysctl --system
+sysctl --sys
+sysctl -qf x.conf
+sysctl $X
+bash -c 'A="-n vm.swappiness=1"; sysctl $A'
+python3 -c 'import subprocess; subprocess.run(["sysctl"] + ["-w", "a=1"])'
+echo vm.swappiness=1 | xargs env sysctl
+echo vm.swappiness=1 | xargs -I{} sysctl {}
+systemctl --failed reset-failed
+SCOPE=""; systemctl $SCOPE restart sddm
+U=; loginctl $U lock-session
+S=(systemctl --user); "${S[@]}" stop foo
+S=(dnf repo); "${S[@]}" enable x
+bash -c 'A="--user poweroff"; systemctl $A'
+python3 -c 'import subprocess; subprocess.run(["systemctl", "--user"] + args)'
+python3 -c 'import subprocess; subprocess.run(["dnf", "repo"] + ["enable", "x"])'
+echo poweroff | xargs env systemctl
+echo poweroff | xargs systemctl -t service
+echo enable x | xargs dnf repo
+echo enable x | xargs dnf copr
+echo block wifi | xargs rfkill -o ID
+ps aux | awk '{print $2}' | xargs kill
+cat list | xargs bash
+sysctl -p
+rfkill block wifi
+systemd-inhibit sleep 5
+swapon /dev/sda2
+swapon -a
+dracut --force
+dracut
+plymouth quit
+fdisk /dev/sda
+chage -M 5 x
+playerctl -p spotify pause
+kdeconnect-cli -l --ring
+kdeconnect-cli -d x --ping
+firewall-cmd --permanent --add-port=1/tcp
 firewall-cmd --list-all --add-port=1/tcp
 crontab -r -l
 journalctl --vacuum-size=1M
@@ -221,6 +272,29 @@ sed -i -e '/foo/d' docs/testing.md
 chmod +x tools/vm.sh
 python3 -c 'open("build/x", "w"); open("/etc/hosts").read()'
 dnf history list
+dnf repo list
+dnf -q --repo updates list x
+dnf group info x
+dnf copr list
+dnf check-update
+dnf offline status
+dnf needs-restarting
+systemctl --failed
+systemctl --user --failed --no-pager
+systemctl list-paths
+ls | xargs systemctl status
+systemd-inhibit --list
+hyprctl plugin list
+hyprctl decorations x
+sysctl -n kernel.printk
+sysctl -a
+rfkill list
+swapon --show
+dracut --list-modules
+fdisk -l
+playerctl -p x metadata title
+kdeconnect-cli -l
+firewall-cmd --permanent --list-ports
 firewall-cmd --list-all --zone=home
 trap - EXIT
 """
