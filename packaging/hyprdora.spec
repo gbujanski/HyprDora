@@ -1,7 +1,7 @@
 # The released version, raised for each release together with the tag vX.Y.Z. A local build (make rpm) adds
 # a snapshot, such as 0.1.0^20261124.153000.git045dbd0: above this release and below the next, so the next
 # release from COPR replaces it.
-%global base_version 0.3.0
+%global base_version 0.4.0
 
 Name:           hyprdora
 Version:        %{base_version}%{?snapshot:^%{snapshot}}
@@ -527,6 +527,20 @@ fi
 %{_datadir}/pixmaps/system-logo-white.png
 
 %changelog
+* Mon Dec 14 2026 Grzegorz Bujański <grzegorz.bujanski@gmail.com> - 0.4.0-1
+- One password at start on an encrypted disk with a TPM 2.0, with a recovery key; the start, the login
+  and the lock screen read as one
+- External monitors: brightness, a main screen, the display mode key and their speakers
+- Automatic brightness on a laptop with a light sensor; what closing the lid does
+- A Wi-Fi hotspot, and a saved network or the hotspot shared as a QR code
+- App permissions for Flatpak applications; the location off until turned on; an automatic time zone
+- Own keyboard shortcuts, an emoji picker, a search in the settings, the user's name and password
+- Accessibility: a magnifier, the text size and the pointer size
+- System sounds, and a question when a new sound device is connected
+- Notes with Save and Cancel, and drafts kept
+- The wallpaper drawn by the portal backend instead of hyprpaper
+- KDE Connect's ports only on trusted networks; the SSH server off on a new installation
+
 * Mon Nov 30 2026 Grzegorz Bujański <grzegorz.bujanski@gmail.com> - 0.3.0-1
 - Notes beside the calendar, on SUPER + N, with secret notes kept in the keyring; text selectable and
   copied without editing

@@ -4,6 +4,12 @@ What changed for someone using HyprDora, release by release. A change goes under
 
 ## Unreleased
 
+[All changes since 0.4.0](https://github.com/gbujanski/HyprDora/compare/v0.4.0...main)
+
+## 0.4.0 (2026-12-14)
+
+One password at start, external monitors and their brightness, a Wi-Fi hotspot, application permissions, own keyboard shortcuts and accessibility.
+
 ### Added
 
 - Own keyboard shortcuts in the settings: a default's keys changed or turned off, and shortcuts that start an application or a command
@@ -37,7 +43,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - The wallpaper takes about 55 MB less memory, is sharp on every monitor, and stays while the shell restarts
 - The phone connects through KDE Connect only on a network marked trusted, switched on under a saved Wi-Fi network's more options or on the wired connection's page; mark your home network after updating
 - The playing title in the bar takes only the room left free and never runs under the icons on either side; with too little room only the note shows, and the title is in its tooltip
-- The VPN automation names its networks as those that disconnect the VPN, without assuming they are at home
+- The VPN automation names its networks as those that disconnect the VPN, without assuming they are at home; choose them again after updating, as those chosen before are not taken over
 - A saved Wi-Fi network shows only disconnect and more options beside its name; metered, trusted, sharing, IP settings and forgetting unfold under it with their names
 - A setting's choices unfold under it on a click, rather than in a third panel opened by hovering, so they fit at any text size, and unfolding one folds the others; an application's notification mode under Notifications does the same
 - After an update that brings a new kernel, drivers such as the FaceTime camera's or Broadcom Wi-Fi's are built while the update installs, before the restart, rather than holding up the first start of the new kernel
@@ -83,7 +89,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - A copied secret's checksum, from which a short password could be guessed, no longer shows for a moment to other accounts on the computer
 - A copied secret, such as a secret note or the disk's recovery key, leaves the clipboard after 30 seconds even when the shell restarts meanwhile; before, it then stayed there
 
-[All changes since 0.3.0](https://github.com/gbujanski/HyprDora/compare/v0.3.0...main)
+[All changes](https://github.com/gbujanski/HyprDora/compare/v0.3.0...v0.4.0)
 
 ## 0.3.0 (2026-11-30)
 
