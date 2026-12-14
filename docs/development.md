@@ -2,7 +2,7 @@
 
 ## Requirements
 
-On a new computer, `make deps` installs what `make lint`, `make rpm` and `make install` need: the tools from Fedora, the package's build requirements read from its spec, and StyLua, which Fedora does not package, from its GitHub release into `~/.local/bin`. `make deps-iso` adds what `make iso` needs; the ISO is also built from Fedora's netinstall image in `build/iso/source/`. CI installs its tools with the same targets, so the lists in the `Makefile` stay true. A target whose tool is missing stops at once and names the `make deps` target to run.
+On a new computer, `make deps` installs what `make lint`, `make rpm` and `make install` need: the tools from Fedora, the package's build requirements read from its spec, and StyLua, which Fedora does not package, from its GitHub release into `~/.local/bin`. `make deps-iso` adds what `make iso` needs; the ISO is also built from Fedora's netinstall image, which the first build downloads into `build/iso/source/`. CI installs its tools with the same targets, so the lists in the `Makefile` stay true. A target whose tool is missing stops at once and names the `make deps` target to run.
 
 `make dev` and `tools/nested-test.sh` run the shell from the repository on a HyprDora system: Hyprland, Quickshell and the other programs come from the installed package.
 

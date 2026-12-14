@@ -4,7 +4,7 @@ HyprDora installs from an ISO, or as packages on an existing Fedora 44.
 
 ## ISO
 
-Building needs `lorax`, `pykickstart`, `createrepo_c` and `isomd5sum`, and the [Fedora Everything netinstall ISO](https://fedoraproject.org/misc/#everything) in `build/iso/source`. `mkksiso` rewrites the EFI boot image, so `make iso` asks for `sudo`.
+`make deps-iso` installs what building needs. The first build downloads the [Fedora Everything netinstall ISO](https://fedoraproject.org/misc/#everything), about 1.2 GB, into `build/iso/source` and checks it against Fedora's signed checksum. `mkksiso` rewrites the EFI boot image, so `make iso` asks for `sudo`.
 
 ```bash
 make iso

@@ -16,7 +16,7 @@ KICKSTART ?= kickstart/hyprdora.ks
 # behind; the package's build requirements are read from its spec. StyLua is not packaged in Fedora.
 DEPS_LINT := git-core make findutils diffutils curl unzip python3 qt6-qtdeclarative-devel ShellCheck ruff
 DEPS_RPM := git-core make rpm-build tar gzip findutils sed
-DEPS_ISO := lorax createrepo_c cpio
+DEPS_ISO := lorax createrepo_c cpio curl gnupg2 gnupg2-verify
 SUDO := $(if $(filter 0,$(shell id -u)),,sudo)
 DNF := $(SUDO) dnf -y --setopt=install_weak_deps=False
 STYLUA_DIR ?= $(HOME)/.local/bin
@@ -182,9 +182,14 @@ ifneq ($(filter iso,$(MAKECMDGOALS)),)
 ifeq ($(filter deps-iso,$(MAKECMDGOALS)),)
 $(call need,mkksiso,deps-iso)
 $(call need,createrepo_c,deps-iso)
+$(call need,gpgv,deps-iso)
 endif
 endif
-iso: rpm
+# Only when it is missing; before the packages, so that a failed download stops the build at once.
+$(ISO_SOURCE):
+	packaging/iso/fetch-source.sh $@
+
+iso: $(ISO_SOURCE) rpm
 	rm -rf $(ISO_DIR)/content
 	packaging/iso/build-repo.sh $(KICKSTART) $(RPM_DIR)/RPMS/noarch $(ISO_DIR)/content/hyprdora
 	packaging/iso/make-product.sh $(ISO_DIR)/content/images/product.img

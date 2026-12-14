@@ -119,7 +119,7 @@ Found by the author on 2026-12-10, before the features that remain, as this is t
 - [x] The disk password screen at start and the login screen alike: the same bold font and layout in the splash, the login and the lock screen, and the password a line of the boot log, which goes on from it to the desktop
 - [ ] About 12 seconds of every start on the Dell pass while the camera's `intel_vsc` driver starts, and other drivers with it: whether the start is shorter without it is to be tried with `modprobe.blacklist=mei_vsc_hw`, then known issue or workaround, *the author's decision*
 - [ ] Between the splash and the wallpaper the Dell shows about 2 seconds of black, 1.4 of them inside Hyprland's start, with or without a monitor, where the test machine takes 0.1: the cause is not known
-- [ ] `make iso` downloads Fedora's netinst ISO into `build/iso/source` when it is missing, checked against Fedora's signed checksum, rather than leaving that to be done by hand after a fresh clone
+- [x] `make iso` downloads Fedora's netinst ISO into `build/iso/source` when it is missing, checked against Fedora's signed checksum, rather than leaving that to be done by hand after a fresh clone
 - [x] `tools/vm.sh` does what loose scripts beside the test machines did: start the encrypted one and type its password, run a script in it as root, and copy a machine before a test and put it back after; it also stops and restarts one, copies files in and installs the repository's packages
 
 ### 10. Features
