@@ -408,9 +408,14 @@ Singleton {
         onLoadFailed: root.markUpToDate()
     }
 
+    // The system's cache, which the timer and a check now refresh, and where the background download puts
+    // packages. A user's dnf looks in the user's own once there is one, however old that is. Without
+    // build_cache=0 it fails there after a refresh, as it may not write the index it makes from the new files.
+    readonly property list<string> systemCache: ["--cacheonly", "--setopt=cachedir=/var/cache/libdnf5", "--setopt=build_cache=0"]
+
     Process {
         id: packageCheck
-        command: ["env", "LC_ALL=C", "dnf", "check-upgrade", "-q", "--cacheonly"]
+        command: ["env", "LC_ALL=C", "dnf", "check-upgrade", "-q", ...root.systemCache]
         stdout: StdioCollector {
             // One package per line: name.arch, version, repository.
             onStreamFinished: {
@@ -425,8 +430,8 @@ Singleton {
                         });
                 }
                 root.packageList = list;
-                if (root.hyprdoraLead && !changelogCheck.running) {
-                    changelogCheck.command = ["env", "LC_ALL=C", "dnf5", "changelog", "--upgrades", `--repo=${root.hyprdoraRepo}`, root.hyprdoraLead.name];
+                if (root.hyprdoraLead && root.hyprdoraChanges[0]?.version !== root.hyprdoraVersion && !changelogCheck.running) {
+                    changelogCheck.command = ["env", "LC_ALL=C", "dnf5", "changelog", "--refresh", "--upgrades", `--repo=${root.hyprdoraRepo}`, root.hyprdoraLead.name];
                     changelogCheck.running = true;
                 } else if (!root.hyprdoraLead) {
                     root.hyprdoraChanges = [];
@@ -444,8 +449,9 @@ Singleton {
         }
     }
 
-    // The changelog entries newer than the installed version, from HyprDora's repository alone, whose small
-    // changelog file dnf downloads the first time:
+    // The changelog entries newer than the installed version, from HyprDora's repository alone. The system's
+    // cache has no changelogs, so dnf downloads that repository's small files into the user's own, once for
+    // each new version:
     //   * Tue Nov 24 2026 Name <address> - 0.2.0-1
     //   - Updates download in the background after each refresh of the package cache, on AC power and off
     //     metered networks, so updating at power off or restart only installs them
@@ -484,7 +490,7 @@ Singleton {
 
     Process {
         id: advisoryCheck
-        command: ["env", "LC_ALL=C", "dnf5", "advisory", "list", "--security", "--json", "--cacheonly"]
+        command: ["env", "LC_ALL=C", "dnf5", "advisory", "list", "--security", "--json", ...root.systemCache]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -498,11 +504,10 @@ Singleton {
     }
 
     // dnf answers no after showing the transaction, which ends with a line on stderr such as
-    // "Total size of inbound packages is 15 MiB. Need to download 15 MiB." It looks in the system's cache,
-    // where the background download puts packages; a user's dnf would look in its own.
+    // "Total size of inbound packages is 15 MiB. Need to download 15 MiB."
     Process {
         id: sizeCheck
-        command: ["env", "LC_ALL=C", "dnf5", "upgrade", "--assumeno", "--cacheonly", "--setopt=cachedir=/var/cache/libdnf5"]
+        command: ["env", "LC_ALL=C", "dnf5", "upgrade", "--assumeno", ...root.systemCache]
         stderr: StdioCollector {
             onStreamFinished: {
                 const size = /Need to download ([\d.]+\s*\S*B)/.exec(text)?.[1];
