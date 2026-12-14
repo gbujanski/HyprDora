@@ -1,0 +1,14 @@
+# Loads the camera's driver that configs/modprobe/hyprdora-camera.conf holds back, once the desktop is
+# there. Counted from the timer's own start, not the computer's, as the disk's password may take any time.
+# Only with the controller, by the ids in the driver's aliases (modinfo mei_vsc_hw).
+# Workaround: intel-vsc-slow-start
+[Unit]
+Description=HyprDora camera driver after the start
+ConditionPathExistsGlob=|/sys/bus/acpi/devices/INTC1009:*
+ConditionPathExistsGlob=|/sys/bus/acpi/devices/INTC1058:*
+ConditionPathExistsGlob=|/sys/bus/acpi/devices/INTC1094:*
+ConditionPathExistsGlob=|/sys/bus/acpi/devices/INTC10D0:*
+
+[Timer]
+OnActiveSec=15
+AccuracySec=1

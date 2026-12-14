@@ -1,0 +1,7 @@
+# Workaround: intel-vsc-slow-start
+[Unit]
+Description=HyprDora camera driver
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/modprobe mei_vsc_hw

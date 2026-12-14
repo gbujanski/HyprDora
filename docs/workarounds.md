@@ -28,6 +28,12 @@ Hyprland ignores a mirror of a screen that was off until the same change turned 
 
 Right after a claim, `iio-sensor-proxy` reports its last value, 0 when it has measured nothing yet. Automatic brightness (`shell/services/AutoBrightness.qml`) takes it only once the next measurement confirms it. Still needed if `monitor-sensor` on the Dell, just after the service starts, prints `Has ambient light sensor (value: 0 …)` in a lit room.
 
+## intel-vsc-slow-start
+
+<!-- watch: kernel 7.3.8-200.fc44 -->
+
+On laptops with an Intel IPU6 camera behind Intel's Visual Sensing Controller, such as the Dell Latitude 7340, the controller's driver (`mei_vsc_hw`, then `intel_vsc`) takes about 11 seconds to start. It does so in the background, but the kernel finishes loading most other drivers only once all such work is done, so `/boot/efi` and the login waited 12 seconds at every start. `configs/modprobe/hyprdora-camera.conf` keeps the driver from loading when its device is found, and `configs/systemd/hyprdora-camera.timer` loads it 15 seconds after the system's timers start, when the desktop is there. The camera works about 12 seconds after that, also in a browser started before it; a browser that looked for a camera while there was none may need a restart, and a device plugged in meanwhile may wait for its driver. Still needed if, on the Dell with the `blacklist` line removed, `journalctl -b -k -o short-monotonic` shows about 11 seconds between `silicon stepping version` and `Connected 2 cameras`, before the login screen.
+
 ## qt-touchpad-gesture-crash
 
 <!-- watch: qt6-qtwayland 6.11.3-1.fc44 -->

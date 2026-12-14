@@ -324,6 +324,11 @@ install -Dpm 644 configs/geoclue/90-hyprdora.conf %{buildroot}%{_sysconfdir}/geo
 install -Dpm 755 bin/hyprdora %{buildroot}%{_bindir}/hyprdora
 install -Dpm 644 configs/dnf/protected.d/hyprdora.conf %{buildroot}%{_sysconfdir}/dnf/protected.d/hyprdora.conf
 install -Dpm 644 configs/systemd/hyprdora-hint.service %{buildroot}%{_prefix}/lib/systemd/system/hyprdora-hint.service
+# The camera driver's late start needs no enabling: the timer comes with its place in timers.target.
+install -Dpm 644 configs/modprobe/hyprdora-camera.conf %{buildroot}%{_prefix}/lib/modprobe.d/hyprdora-camera.conf
+install -Dpm 644 -t %{buildroot}%{_prefix}/lib/systemd/system configs/systemd/hyprdora-camera.service configs/systemd/hyprdora-camera.timer
+install -d %{buildroot}%{_prefix}/lib/systemd/system/timers.target.wants
+ln -s ../hyprdora-camera.timer %{buildroot}%{_prefix}/lib/systemd/system/timers.target.wants/hyprdora-camera.timer
 install -Dpm 644 configs/systemd/dnf5-makecache.service.d/hyprdora-metered.conf %{buildroot}%{_prefix}/lib/systemd/system/dnf5-makecache.service.d/hyprdora-metered.conf
 install -Dpm 644 configs/systemd/dnf5-makecache.service.d/hyprdora-download.conf %{buildroot}%{_prefix}/lib/systemd/system/dnf5-makecache.service.d/hyprdora-download.conf
 install -Dpm 644 configs/systemd/dnf5-makecache.service.d/hyprdora-pause.conf %{buildroot}%{_prefix}/lib/systemd/system/dnf5-makecache.service.d/hyprdora-pause.conf
@@ -461,6 +466,10 @@ fi
 %{_prefix}/lib/systemd/logind.conf.d/50-hyprdora.conf
 %{_prefix}/lib/sysctl.d/60-hyprdora-ptrace.conf
 %{_bindir}/hyprdora
+%{_prefix}/lib/modprobe.d/hyprdora-camera.conf
+%{_prefix}/lib/systemd/system/hyprdora-camera.service
+%{_prefix}/lib/systemd/system/hyprdora-camera.timer
+%{_prefix}/lib/systemd/system/timers.target.wants/hyprdora-camera.timer
 %{_prefix}/lib/systemd/system/hyprdora-hint.service
 %{_prefix}/lib/systemd/system/dnf5-makecache.service.d/hyprdora-metered.conf
 %{_prefix}/lib/systemd/system/dnf5-makecache.service.d/hyprdora-download.conf
