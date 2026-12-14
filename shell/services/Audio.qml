@@ -512,6 +512,22 @@ Singleton {
         objects: [root.sink, root.source].filter(n => n)
     }
 
+    // The light of the microphone mute key, where the keyboard has one: on while the default input is muted, whichever
+    // device that is. The kernel lights it by the built-in card's capture switch alone, until it is turned off by
+    // hand: writing 0 takes it from the kernel, so that comes first.
+    BacklightDevice {
+        id: muteLight
+        deviceClass: "leds"
+        nameContains: "micmute"
+        onAvailableChanged: {
+            setLevel(0);
+            if (root.sourceMuted)
+                setLevel(1);
+        }
+    }
+
+    onSourceMutedChanged: muteLight.setLevel(sourceMuted ? 1 : 0)
+
     // Over-amplification turned off brings what is above 100% down to it.
     Connections {
         target: Settings
