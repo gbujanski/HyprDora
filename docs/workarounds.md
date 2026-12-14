@@ -30,7 +30,7 @@ Right after a claim, `iio-sensor-proxy` reports its last value, 0 when it has me
 
 ## qt-touchpad-gesture-crash
 
-<!-- watch: qt6-qtwayland 6.11.2-1.fc44 -->
+<!-- watch: qt6-qtwayland 6.11.3-1.fc44 -->
 
 Qt crashes when a touchpad swipe starts over a surface the program has just closed. The shell runs with `QT_WAYLAND_DISABLED_INTERFACES=zwp_pointer_gestures_v1` (`configs/systemd/hyprdora-shell.service`, and `hypr/autostart.lua` for `make dev`), as Hyprland handles the gestures. Still needed if, without the variable, a three-finger swipe started right after a panel closes, over where it was, crashes the shell. Other Qt programs can still hit it (`docs/known-issues.md`).
 
