@@ -6,6 +6,10 @@ What changed for someone using HyprDora, release by release. A change goes under
 
 [All changes since 0.4.0](https://github.com/gbujanski/HyprDora/compare/v0.4.0...main)
 
+### Changed
+
+- Laptops whose Intel IPU6 camera sits behind Intel's Visual Sensing Controller start faster, the Dell Latitude 7340 by about 12 seconds; the camera is ready shortly after the desktop rather than before it
+
 ## 0.4.0 (2026-12-14)
 
 One password at start, external monitors and their brightness, a Wi-Fi hotspot, application permissions, own keyboard shortcuts and accessibility.
