@@ -42,6 +42,10 @@ Before a test that could break the machine, `backup` copies it while it is off, 
 
 `tools/test-boot-unlock.py` tests one password at start in the encrypted machine: every step of turning it on and off and of changing it fails in turn, and the disk must still open after each. Run it after a change to `configs/boot-unlock/`; after a small change give it the scenarios the change touches, as in `tools/test-boot-unlock.py rebind`; its header lists them. It leaves the machine as it was.
 
+## Start time
+
+`tools/boot-log.py` shows where the time of a start goes: when the last starts reached the login, the session and the shell, in a table. `gaps` lists the moments when nothing was logged, with the lines around them, and `lines 14 18 --grep sddm` what was logged between two times. It only reads the journal.
+
 ## Manual checklist
 
 Run through the sections related to a change.
