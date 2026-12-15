@@ -571,7 +571,7 @@
   "launcher.clipboardPlaceholder": "Search the clipboard history",
   "launcher.copyResult": "Enter copies the result",
   "launcher.empty": "Nothing found",
-  "launcher.placeholder": "Search applications, calculate, > run a command",
+  "launcher.placeholder": "Search applications, / files, calculate, > run a command",
   "launcher.runCommand": "Run the command",
   "launcher.searchWeb": "Search the web",
   "lid.action.ignore": "Nothing",

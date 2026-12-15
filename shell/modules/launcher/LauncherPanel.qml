@@ -6,7 +6,8 @@ import qs.components
 import qs.services
 
 // Application launcher and clipboard history: a search field over a list, near the top of the screen.
-// Typing filters, arrows move, Enter runs the selected row; Esc or a click outside closes it.
+// Typing filters, arrows move, Enter runs the selected row, Ctrl+Enter shows a file in its folder; Esc or a click
+// outside closes it.
 BarPanel {
     id: frame
 
@@ -28,6 +29,47 @@ BarPanel {
             readonly property bool clipboardMode: Panels.launcherMode === "clipboard"
             readonly property var rows: clipboardMode ? Launcher.searchClipboard(search.text) : Launcher.search(search.text)
 
+            // The rows in the list, and the mode and text they answer.
+            property var shown: []
+            property string shownFor: ""
+
+            /** Reads again what the mode searches. */
+            function refresh() {
+                if (clipboardMode) {
+                    Launcher.refreshClipboard();
+                } else {
+                    Launcher.refreshRecent();
+                    FileSearch.load();
+                }
+            }
+
+            /**
+             * What a row stands for, to find it again among new rows.
+             * @param {object} row  result row
+             * @returns {string}
+             */
+            function identity(row) {
+                return `${row.kind} ${row.entry?.id ?? row.file?.path ?? row.clip?.line ?? ""}`;
+            }
+
+            /**
+             * Puts the rows in the list: for a new text from the first one, otherwise with the same row selected, as
+             * files found a moment later must not change what Enter runs.
+             */
+            function show() {
+                const request = `${Panels.launcherMode} ${search.text}`;
+                let index = 0;
+                if (request === shownFor && shown[list.currentIndex]) {
+                    const selected = identity(shown[list.currentIndex]);
+                    index = rows.findIndex(r => identity(r) === selected);
+                    if (index < 0)
+                        index = Math.max(0, Math.min(list.currentIndex, rows.length - 1));
+                }
+                shownFor = request;
+                shown = rows;
+                list.currentIndex = index;
+            }
+
             /**
              * Runs a row and closes the launcher.
              * @param {object} row  result row
@@ -40,19 +82,18 @@ BarPanel {
             }
 
             Component.onCompleted: {
-                if (clipboardMode)
-                    Launcher.refreshClipboard();
-                else
-                    Launcher.refreshRecent();
+                refresh();
+                show();
                 search.forceActiveFocus();
             }
+            Component.onDestruction: FileSearch.unload()
 
             implicitHeight: field.height + (list.count > 0 ? Math.min(list.count, visibleRows) * rowHeight + Theme.px(16) : empty.implicitHeight + Theme.px(24)) + Theme.px(12)
 
+            onRowsChanged: show()
             onClipboardModeChanged: {
                 search.text = "";
-                if (clipboardMode)
-                    Launcher.refreshClipboard();
+                refresh();
             }
 
             Item {
@@ -95,8 +136,6 @@ BarPanel {
                     font.pixelSize: Theme.fontSizeLarge
                     clip: true
 
-                    onTextChanged: list.currentIndex = 0
-
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: search.text === ""
@@ -126,14 +165,19 @@ BarPanel {
                             break;
                         case Qt.Key_Return:
                         case Qt.Key_Enter:
-                            launcher.activate(launcher.rows[list.currentIndex]);
+                            if (event.modifiers & Qt.ControlModifier && launcher.shown[list.currentIndex]?.kind === "file") {
+                                Launcher.showInFolder(launcher.shown[list.currentIndex].file);
+                                Panels.close("launcher");
+                            } else {
+                                launcher.activate(launcher.shown[list.currentIndex]);
+                            }
                             break;
                         case Qt.Key_Delete:
                             // Shift+Delete removes the selected clipboard entry from the history.
                             if (!(launcher.clipboardMode && event.modifiers & Qt.ShiftModifier))
                                 return;
-                            if (launcher.rows[list.currentIndex])
-                                Launcher.forget(launcher.rows[list.currentIndex].clip);
+                            if (launcher.shown[list.currentIndex])
+                                Launcher.forget(launcher.shown[list.currentIndex].clip);
                             break;
                         default:
                             return;
@@ -176,7 +220,7 @@ BarPanel {
                     margins: Theme.px(8)
                 }
                 clip: true
-                model: launcher.rows
+                model: launcher.shown
                 boundsBehavior: Flickable.StopAtBounds
                 highlightMoveDuration: 0
                 currentIndex: 0

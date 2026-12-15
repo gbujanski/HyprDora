@@ -571,7 +571,7 @@
   "launcher.clipboardPlaceholder": "Szukaj w historii schowka",
   "launcher.copyResult": "Enter kopiuje wynik",
   "launcher.empty": "Nic nie znaleziono",
-  "launcher.placeholder": "Szukaj aplikacji, licz, > uruchom polecenie",
+  "launcher.placeholder": "Szukaj aplikacji, / pliki, licz, > uruchom polecenie",
   "launcher.runCommand": "Uruchom polecenie",
   "launcher.searchWeb": "Szukaj w internecie",
   "lid.action.ignore": "Nic",
