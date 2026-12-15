@@ -42,6 +42,9 @@
 #                          build/vm/KIND/shots/record, their middles side by side in shots/record.png. With enc
 #                          the disk's password is typed on its keyboard, or each TEXT in turn, 6 s apart, such
 #                          as a wrong one first; the last has to open the disk
+#            update-record [SECONDS]  readies its pending updates for the update at restart and records that
+#                          restart as record does, 60 s at first; shots/update.png shows at most 16 frames of
+#                          the start that installs them, up to the restart after it
 #            splash MODE [COMMAND…]  draws the boot splash in the running system, in plymouthd's MODE, such as boot
 #                          or updates, sends it each plymouth COMMAND, such as 'system-update --progress=45',
 #                          and takes shots/splash.png; it ends the session and returns to the login screen
@@ -519,6 +522,40 @@ record)
     fi
     as_root <<<"$plain" || exit 1
     echo "$frames.png"
+    exit "$recorded" ;;
+update-record)
+    seconds=${1:-60}
+    [[ "$seconds" =~ ^[1-9][0-9]*$ ]] || { echo "update-record takes the seconds" >&2; exit 2; }
+    # dnf5 check-upgrade answers 100 when there are updates. Told not to restart, dnf5 only readies the restart.
+    as_root <<<'dnf5 -q check-upgrade >/dev/null; [ $? -eq 100 ] || { echo "no updates to install" >&2; exit 1; }
+        export DNF_SYSTEM_UPGRADE_NO_REBOOT=1
+        dnf5 -q upgrade --offline -y >/dev/null && dnf5 -q offline reboot -y >/dev/null 2>&1 && [ -L /system-update ]' || exit 1
+    "$R/tools/vm.sh" "$KIND" record "$seconds"
+    recorded=$?
+    # The start that installs the updates is the first run of frames in the system's resolution, which the
+    # login screen at the end has too; the firmware's frames of the restart after it have another.
+    frames=$W/shots/record
+    mapfile -t all < <(find "$frames" -name '*.png' -printf '%f\n' | sort)
+    [ "${#all[@]}" -gt 0 ] || exit 1
+    size=$(magick identify -format '%wx%h' "$frames/${all[-1]}")
+    run=()
+    for f in "${all[@]}"; do
+        if [ "$(magick identify -format '%wx%h' "$frames/$f")" = "$size" ]; then
+            run+=("$frames/$f")
+        elif [ "${#run[@]}" -gt 0 ]; then
+            break
+        fi
+    done
+    picked=()
+    last=''
+    for i in $(seq 0 15); do
+        f=${run[$((i * ${#run[@]} / 16))]}
+        [ "$f" = "$last" ] || picked+=("$f")
+        last=$f
+    done
+    magick montage -label '%t s' "${picked[@]}" -gravity center -crop 800x560+0+0 +repage \
+        -resize 60% -tile 4x -geometry +2+2 "$W/shots/update.png"
+    echo "$W/shots/update.png"
     exit "$recorded" ;;
 splash)
     mode=${1:?a mode of plymouthd, such as boot or updates}
