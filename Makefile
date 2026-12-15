@@ -29,7 +29,7 @@ PYTHON_FILES := $(shell find shell/scripts configs/nautilus configs/boot-unlock 
 LUA_FILES := $(shell find hypr configs/nvim -name '*.lua' 2>/dev/null)
 
 .DEFAULT_GOAL := help
-.PHONY: help deps deps-lint deps-rpm deps-iso dev emoji lint lint-changed lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make lint-guard archive rpm install iso
+.PHONY: help deps deps-lint deps-rpm deps-iso dev emoji lint lint-changed lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make lint-roadmap lint-guard archive rpm install iso
 
 help:
 	@echo "make deps   install what lint, rpm and install need"
@@ -57,7 +57,7 @@ deps-iso:
 	$(DNF) install $(DEPS_ISO)
 
 # The linters print only what is wrong, not the files they were given.
-lint: lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make lint-workarounds lint-guard
+lint: lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make lint-workarounds lint-roadmap lint-guard
 	@echo "lint: ok"
 
 # The files changed since the last commit, new ones included, for a quick check while working; make lint
@@ -113,6 +113,11 @@ lint-make:
 
 # Every workaround of another program's fault named in the code has an entry in docs/workarounds.md, and
 # every entry a workaround.
+# The roadmap holds only what is still to do: a finished item is removed, not ticked.
+lint-roadmap:
+	@if grep -n -- '- \[[xX]\]' docs/roadmap.md; then \
+		echo "docs/roadmap.md: remove a finished item in the commit that finishes it, rather than ticking it"; exit 1; fi
+
 lint-workarounds:
 	@git ls-files -co --exclude-standard -z shell hypr configs packaging kickstart tools | \
 		python3 -I tools/check-workarounds.py docs/workarounds.md
