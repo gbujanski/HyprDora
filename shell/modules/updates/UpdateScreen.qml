@@ -113,7 +113,6 @@ Scope {
                     horizontalAlignment: Text.AlignHCenter
                     visible: root.phase === "failed" && text !== ""
                     wrapMode: Text.Wrap
-                    textFormat: Text.PlainText
                     color: Theme.muted
                     text: root.progress.message ?? ""
                 }
