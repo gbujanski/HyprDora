@@ -120,6 +120,8 @@ Requires:       flatpak
 
 # Desktop tools
 Requires:       cliphist
+# Files by name in the launcher.
+Requires:       fd-find
 Requires:       wl-clipboard
 Requires:       grim
 Requires:       swappy

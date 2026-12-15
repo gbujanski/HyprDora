@@ -6,10 +6,11 @@ import Quickshell.Io
 import qs.base
 import qs.config
 
-// Finds what the launcher shows: applications, recently used files, a calculator result, a command, a web
-// search, or clipboard history. Recent files come from recently-used.xbel, which GTK applications and file
-// choosers keep, read again each time the launcher opens; files no longer there are left out, and a typed
-// name finds up to five of them under the applications. Everything it starts runs through Hyprland, so it does not belong to the shell's process group.
+// Finds what the launcher shows: applications, files, a calculator result, a command, a web search, or
+// clipboard history. Recent files come from recently-used.xbel, which GTK applications and file choosers keep,
+// read again each time the launcher opens; files no longer there are left out. A typed name finds up to five
+// files under the applications, the recently used first; after a slash it finds files alone, the best match
+// first. Everything it starts runs through Hyprland, so it does not belong to the shell's process group.
 Singleton {
     id: root
 
@@ -18,14 +19,37 @@ Singleton {
 
     // Clipboard history from cliphist, newest first: [{ line, id, text }].
     property var clipboard: []
-    // Recently used files that still exist, the newest first: [{ path, name, folder, mime }].
+    // Recently used files that still exist, the newest first: [{ path, key, mime, time }], as FileSearch has them.
     property var recentFiles: []
-    readonly property int recentLimit: 5
+    // How many files show under the applications, and how many when only files are searched.
+    readonly property int fileLimit: 5
+    readonly property int fileModeLimit: 200
 
     readonly property string stateDir: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/hyprdora`
 
     // Applications shown in menus. Desktop entries load in the background, so this fills in shortly after start.
     readonly property var applications: DesktopEntries.applications.values.filter(e => !e.noDisplay && !Settings.hiddenApplications.includes(e.id))
+
+    /**
+     * Scores how well a name contains a query; 0 means it does not.
+     * @param {string} name  normalized name
+     * @param {string} query  normalized query
+     * @returns {int}
+     */
+    function nameScore(name, query) {
+        if (!name.includes(query))
+            return 0;
+        if (name === query)
+            return 100;
+        if (name.startsWith(query))
+            return 80;
+        // A query at the start of a word.
+        for (let at = name.indexOf(query); at > 0; at = name.indexOf(query, at + 1)) {
+            if (" -_.\t\n".includes(name[at - 1]))
+                return 70;
+        }
+        return 60;
+    }
 
     /**
      * Scores how well an application matches a query; 0 means no match.
@@ -35,16 +59,8 @@ Singleton {
      */
     function score(entry, query) {
         const name = Strings.normalized(entry.name);
-        let best = 0;
-        if (name === query)
-            best = 100;
-        else if (name.startsWith(query))
-            best = 80;
-        else if (name.split(/[\s\-_.]+/).some(word => word.startsWith(query)))
-            best = 70;
-        else if (name.includes(query))
-            best = 60;
-        else {
+        let best = nameScore(name, query);
+        if (best === 0) {
             const other = [entry.genericName, ...(entry.keywords ?? [])].map(Strings.normalized);
             if (other.some(text => text.startsWith(query) || text.split(/\s+/).some(word => word.startsWith(query))))
                 best = 45;
@@ -77,9 +93,55 @@ Singleton {
     }
 
     /**
+     * Files whose name contains a query, the best match first and the newest among equals. Only the best are kept
+     * while looking, as sorting a hundred thousand matches would hold up the shell at each key.
+     * @param {string} query  normalized query
+     * @param {int} limit  how many at most
+     * @param {list} skipped  recent files to leave out
+     * @returns {list}
+     */
+    function matching(query, limit, skipped) {
+        const best = [];
+        const seen = new Set(skipped.map(f => f.path));
+        const consider = file => {
+            const score = nameScore(file.key, query);
+            if (score === 0 || seen.has(file.path))
+                return;
+            let at = best.length;
+            while (at > 0 && (best[at - 1].score < score || best[at - 1].score === score && best[at - 1].file.time < file.time))
+                at--;
+            if (at >= limit)
+                return;
+            best.splice(at, 0, {
+                file: file,
+                score: score
+            });
+            if (best.length > limit)
+                best.pop();
+        };
+        recentFiles.forEach(consider);
+        for (const file of recentFiles)
+            seen.add(file.path);
+        FileSearch.files.forEach(consider);
+        return best.map(r => r.file);
+    }
+
+    /**
+     * Rows for files.
+     * @param {list} files  files to show
+     * @returns {list} rows of { kind: "file", file: { path, name, folder, mime } }
+     */
+    function fileRows(files) {
+        return files.map(f => ({
+                    kind: "file",
+                    file: FileSearch.describe(f)
+                }));
+    }
+
+    /**
      * Results for a query in the applications mode.
      * @param {string} text  query as typed
-     * @returns {list} rows of { kind: "app" | "calc" | "command" | "web", … }
+     * @returns {list} rows of { kind: "app" | "file" | "calc" | "command" | "web", … }
      */
     function search(text) {
         const query = text.trim();
@@ -91,6 +153,11 @@ Singleton {
                     command: command
                 }
             ];
+        }
+
+        if (query.startsWith("/")) {
+            const name = Strings.normalized(query.slice(1).trim());
+            return fileRows(name === "" ? recentFiles : matching(name, fileModeLimit, []));
         }
 
         const rows = [];
@@ -116,11 +183,8 @@ Singleton {
             });
 
         if (q !== "") {
-            for (const file of recentFiles.filter(f => Strings.normalized(f.name).includes(q)).slice(0, recentLimit))
-                rows.push({
-                    kind: "file",
-                    file: file
-                });
+            const recent = recentFiles.filter(f => f.key.includes(q)).slice(0, fileLimit);
+            rows.push(...fileRows([...recent, ...matching(q, fileLimit - recent.length, recent)]));
         }
 
         if (query !== "" && value === null)
@@ -266,6 +330,15 @@ Singleton {
     }
 
     /**
+     * Shows a file in its folder, selected, in the file manager.
+     * @param {object} file  file from a row
+     */
+    function showInFolder(file) {
+        const uri = `file://${file.path.split("/").map(encodeURIComponent).join("/")}`;
+        Quickshell.execDetached(["busctl", "--user", "call", "org.freedesktop.FileManager1", "/org/freedesktop/FileManager1", "org.freedesktop.FileManager1", "ShowItems", "ass", "1", uri, ""]);
+    }
+
+    /**
      * Removes a clipboard entry from the history.
      * @param {object} clip  entry from clipboard
      */
@@ -301,10 +374,10 @@ Singleton {
         }
         found.sort((a, b) => b.modified.localeCompare(a.modified));
         const paths = found.slice(0, 100).map(f => f.path);
-        const mimes = {};
+        const details = {};
         for (const f of found)
-            mimes[f.path] = f.mime;
-        recentMimes = mimes;
+            details[f.path] = f;
+        recentDetails = details;
         if (paths.length > 0 && !recentChecker.running) {
             recentChecker.command = ["sh", "-c", 'for p; do [ -e "$p" ] && printf "%s\n" "$p"; done', "hyprdora-recent", ...paths];
             recentChecker.running = true;
@@ -313,8 +386,8 @@ Singleton {
         }
     }
 
-    // Each recent file's type, by path, while the files are checked.
-    property var recentMimes: ({})
+    // Each recent file's type and time, by path, while the files are checked.
+    property var recentDetails: ({})
 
     FileView {
         id: usageFile
@@ -340,19 +413,10 @@ Singleton {
     Process {
         id: recentChecker
         stdout: StdioCollector {
-            onStreamFinished: {
-                const home = Quickshell.env("HOME");
-                root.recentFiles = text.split("\n").filter(Boolean).map(path => {
-                    const slash = path.lastIndexOf("/");
-                    const folder = path.slice(0, slash) || "/";
-                    return {
-                        path: path,
-                        name: path.slice(slash + 1),
-                        folder: folder.startsWith(home) ? `~${folder.slice(home.length)}` : folder,
-                        mime: root.recentMimes[path] ?? ""
-                    };
-                });
-            }
+            onStreamFinished: root.recentFiles = text.split("\n").filter(Boolean).map(path => {
+                const details = root.recentDetails[path];
+                return FileSearch.entry(path, details?.mime ?? "", Date.parse(details?.modified) / 1000 || 0);
+            })
         }
     }
 

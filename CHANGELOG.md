@@ -6,6 +6,10 @@ What changed for someone using HyprDora, release by release. A change goes under
 
 [All changes since 0.4.0](https://github.com/gbujanski/HyprDora/compare/v0.4.0...main)
 
+### Added
+
+- The launcher finds files in the home folder by name, under the applications; after a `/` it searches files alone. Enter opens a file, `Ctrl+Enter` shows it in its folder. Hidden files and those a project's `.gitignore` names are left out
+
 ### Changed
 
 - Laptops whose Intel IPU6 camera sits behind Intel's Visual Sensing Controller start faster, the Dell Latitude 7340 by about 12 seconds; the camera is ready shortly after the desktop rather than before it

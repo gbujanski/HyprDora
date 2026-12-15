@@ -90,7 +90,7 @@ Run through the sections related to a change.
 
 **Capture:** `Print`, the `SUPER` shortcut and the action center button open it; area, full screen and window; the overlay is not in the result; the screenshot reaches the clipboard; Edit opens `swappy`; recording shows the bar indicator, stops cleanly and the file plays; hardware encoding is used where available.
 
-**Launcher:** applications by name, without diacritics and with typos; arithmetic such as `2*(3+4)` shows its result; `>` runs a command; web search; the clipboard history searches, pastes and deletes an entry.
+**Launcher:** applications by name, without diacritics and with typos; arithmetic such as `2*(3+4)` shows its result; `>` runs a command; web search; a file just made is found by its name, `/` searches files alone, Enter opens one and `Ctrl+Enter` shows it in its folder; the clipboard history searches, pastes and deletes an entry.
 
 **Window overview:** the current workspace's windows with live thumbnails, the workspaces in a strip above; click or Enter to focus, arrows to choose; drag a window onto another workspace.
 
