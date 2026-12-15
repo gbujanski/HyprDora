@@ -155,7 +155,6 @@ Column {
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WrapAnywhere
         // Shown as typed, never as markup.
-        textFormat: Text.PlainText
         text: I18n.t("wifi.share.password", {
             password: root.password
         })

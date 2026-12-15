@@ -14,6 +14,10 @@ What changed for someone using HyprDora, release by release. A change goes under
 
 - Available updates could be missing from the list, HyprDora's own and security ones too, when `dnf` had once been used without `sudo`: the list came from that user's older package data
 
+### Security
+
+- Text from outside, such as a clipboard entry, is always shown plain: one with an HTML image in it could make the shell load that image, from the network too, as soon as it was listed
+
 ## 0.4.0 (2026-12-14)
 
 One password at start, external monitors and their brightness, a Wi-Fi hotspot, application permissions, own keyboard shortcuts and accessibility.

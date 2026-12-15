@@ -85,7 +85,6 @@ Rectangle {
         Label {
             width: parent.width
             text: `${root.notification.appName}${root.floating ? "" : "  ·  " + Notifications.relativeTime(root.notification)}`
-            textFormat: Text.PlainText
             color: Theme.muted
             font.pixelSize: Theme.fontSizeSmall
             elide: Text.ElideRight
@@ -95,7 +94,6 @@ Rectangle {
         Label {
             width: parent.width
             text: root.notification.summary
-            textFormat: Text.PlainText
             font.weight: Font.Medium
             wrapMode: Text.Wrap
             maximumLineCount: 2
@@ -105,7 +103,6 @@ Rectangle {
         Label {
             width: parent.width
             text: Notifications.plainBody(root.notification.body)
-            textFormat: Text.PlainText
             color: Theme.muted
             wrapMode: Text.Wrap
             maximumLineCount: 4

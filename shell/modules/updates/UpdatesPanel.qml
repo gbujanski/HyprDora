@@ -137,7 +137,6 @@ BarPanel {
                                 color: Theme.muted
                                 font.pixelSize: Theme.fontSizeSmall
                                 wrapMode: Text.WordWrap
-                                textFormat: Text.PlainText
                             }
 
                             Label {

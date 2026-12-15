@@ -59,7 +59,6 @@ Rectangle {
         Label {
             width: parent.width
             text: root.player?.trackTitle || root.player?.identity || ""
-            textFormat: Text.PlainText
             font.weight: Font.Medium
             elide: Text.ElideRight
         }
@@ -67,7 +66,6 @@ Rectangle {
         Label {
             width: parent.width
             text: root.player?.trackArtist || root.player?.identity || ""
-            textFormat: Text.PlainText
             color: Theme.muted
             font.pixelSize: Theme.fontSizeSmall
             elide: Text.ElideRight
