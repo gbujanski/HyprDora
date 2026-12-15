@@ -1,10 +1,12 @@
 # HyprDora boot theme: black, with the login screen's ">:" prompt in the same place, so the login screen
 # follows without a visible change. Starting types a short log, each line moving up when the next begins,
 # with "[ ok ]" in place of the prompt, starting where ">:" does; the pace follows Plymouth's estimate of the boot, so it never makes the boot longer.
-# Powering off or restarting types a shorter one. Installing updates shows a text progress bar. A disk
+# Powering off or restarting types a shorter one. Installing updates at restart goes on below the start's
+# lines, with a text progress bar and the package being installed, and ends in "updates installed". A disk
 # password is a line of the log: asked for after the prompt, with stars for what is typed, it becomes
 # "unlocking disk", which the rest of the log follows. A driver being built for a new kernel shows under the
-# prompt, or under the progress bar while updates install. Plymouth scripts read only decimal numbers.
+# prompt, or in place of the log's last line after updates install. Other messages show under the prompt
+# too, so they stay on the smallest screen. Plymouth scripts read only decimal numbers.
 
 # The released version, written when the package is built.
 version = "@VERSION@";
@@ -87,6 +89,8 @@ unlocking = 0;
 finished = 0;
 update.progress = 0;
 update.shown = -1;
+update.started = 0;
+update.done = 0;
 akmod.text = "";
 message.text = "";
 
@@ -159,13 +163,6 @@ fun log_line(s) {
     global.logged++;
 }
 
-fun set_log_opacity(opacity) {
-    for (local.i = 0; local.i < global.logged; local.i++) {
-        global.log[local.i].text.SetOpacity(opacity);
-        global.log[local.i].ok.SetOpacity(opacity);
-    }
-}
-
 # Puts the current line in the log, complete, and begins the next.
 fun next_line() {
     log_line(line_text(global.step));
@@ -192,26 +189,77 @@ fun advance() {
     show_current(String(line_text(global.step)).SubString(0, global.typed));
 }
 
+# A line of the grid below the prompt: 2 holds the progress bar or a driver's build, 3 the package being
+# installed or the build's explanation, 4 "do not power off", 2 once updates are installed, and 5 other
+# messages.
+fun row_y(row) {
+    return global.prompt.y + global.line_height * row;
+}
+
+# How many characters of a dimmed line under the prompt fit: on the largest screen, which Window measures,
+# and at most 60, so a laptop's screen beside it shows the whole line too.
+fun fits() {
+    local.n = Math.Int((Window.GetWidth() - global.field.x) / global.char) - 2;
+    if (local.n > 60)
+        local.n = 60;
+    return local.n;
+}
+
+fun cut(s) {
+    if (String(s).Length() <= fits())
+        return s;
+    return String(s).SubString(0, fits() - 3) + "...";
+}
+
+fun hide(sprite) {
+    if (sprite)
+        sprite.SetOpacity(0);
+}
+
+# An update at restart begins once the start reached the services. Its line follows theirs in the log, with
+# a bar of twenty characters, one per 5%, dim where it is still to fill, and the number after it. Once
+# installed, "installing updates" goes into the log and the last line says what comes before the restart.
 fun show_update() {
-    set_log_opacity(0);
+    if (!global.update.started) {
+        global.update.started = 1;
+        while (global.step < global.boot.count - 1)
+            next_line();
+        hide(global.message.sprite);
+        global.message.text = "";
+        global.bar.rest = Sprite(block(20));
+        global.bar.rest.SetPosition(global.field.x, row_y(2), 9);
+        global.bar.rest.SetOpacity(0.25);
+        global.bar.done = Sprite();
+        global.bar.done.SetPosition(global.field.x, row_y(2), 10);
+        global.bar.number = Sprite();
+        global.bar.number.SetPosition(Math.Int(global.field.x + global.char * 21), row_y(2), 10);
+        global.note.sprite = Sprite(dim_text("do not power off"));
+        global.note.sprite.SetPosition(global.field.x, row_y(4), 10);
+    }
+    # akmods builds only after the packages installed, so its message says so as well.
+    if (global.update.progress >= 100 || global.akmod.text != "" || global.update.done) {
+        if (!global.update.done) {
+            global.update.done = 1;
+            log_line("installing updates");
+            hide(global.bar.rest);
+            hide(global.bar.done);
+            hide(global.bar.number);
+            hide(global.detail.sprite);
+            global.note.sprite.SetY(row_y(2));
+        }
+        if (global.akmod.text != "")
+            show_current(global.akmod.line.text);
+        else
+            show_current("updates installed");
+        return;
+    }
     show_current("installing updates");
     if (global.update.shown != global.update.progress) {
         global.update.shown = global.update.progress;
-        # A bar of twenty characters, one per 5%, dim where it is still to fill, and the number after it.
-        local.y = global.prompt.y + global.line_height * 2;
         local.cells = Math.Int(global.update.progress / 5);
-        global.bar.rest = Sprite(block(20));
-        global.bar.rest.SetPosition(global.field.x, local.y, 9);
-        global.bar.rest.SetOpacity(0.25);
-        global.bar.done = Sprite();
         if (local.cells > 0)
             global.bar.done.SetImage(block(local.cells));
-        global.bar.done.SetPosition(global.field.x, local.y, 10);
-        global.bar.number = Sprite(green_text(Math.Int(global.update.progress) + "%"));
-        global.bar.number.SetPosition(Math.Int(global.field.x + global.char * 21), local.y, 10);
-        global.note.image = dim_text("do not power off");
-        global.note.sprite = Sprite(global.note.image);
-        global.note.sprite.SetPosition(global.field.x, global.prompt.y + global.line_height * 4, 10);
+        global.bar.number.SetImage(green_text(Math.Int(global.update.progress) + "%"));
     }
 }
 
@@ -347,8 +395,7 @@ fun akmod_name(s) {
 
 # akmods builds a driver, such as the FaceTime camera's, for a new kernel, which takes a minute or two; its
 # message says so under the prompt, in the log's words, and an explanation below. An update at restart builds
-# it after installing; there the line goes under the progress bar, above "do not power off", without the
-# explanation.
+# it after installing; there it is the log's last line, after "installing updates".
 fun show_akmod(s) {
     local.name = akmod_name(s);
     if (ends_with(s, "failed!")) {
@@ -361,28 +408,59 @@ fun show_akmod(s) {
             local.line = "building " + local.name + " driver";
         local.note = "after a kernel update, this takes a minute or two";
     }
-    local.row = 2;
-    if (is_update_mode())
-        local.row = 3;
     global.akmod.text = s;
-    global.akmod.line.sprite = Sprite(green_text(local.line));
-    global.akmod.line.sprite.SetPosition(global.field.x, global.prompt.y + global.line_height * local.row, 10);
-    global.akmod.note.sprite = Sprite(dim_text(local.note));
-    global.akmod.note.sprite.SetPosition(global.field.x, global.prompt.y + global.line_height * (local.row + 1), 10);
+    global.akmod.line.text = local.line;
     if (is_update_mode())
-        global.akmod.note.sprite.SetOpacity(0);
+        return;
+    global.akmod.line.sprite = Sprite(green_text(local.line));
+    global.akmod.line.sprite.SetPosition(global.field.x, row_y(2), 10);
+    global.akmod.note.sprite = Sprite(dim_text(local.note));
+    global.akmod.note.sprite.SetPosition(global.field.x, row_y(3), 10);
 }
 
-# Other messages, such as from a disk check, show dimmed near the bottom.
+# The last word of s, without the "..." after it.
+fun last_word(s) {
+    local.length = String(s).Length();
+    local.start = 0;
+    for (local.i = 0; local.i < local.length; local.i++)
+        if (String(s).CharAt(local.i) == " ")
+            local.start = local.i + 1;
+    local.word = String(s).SubString(local.start, local.length);
+    if (ends_with(local.word, "..."))
+        return String(local.word).SubString(0, String(local.word).Length() - 3);
+    return local.word;
+}
+
+# dnf names each package as it installs it, "[3/120] Upgrading kernel-core..." in the system's language:
+# the count and the package, the last word, go under the bar as "3/120 kernel-core". Other messages, such as
+# a scriptlet's, show whole.
+fun show_detail(s) {
+    local.text = s;
+    if (starts_with(s, "[")) {
+        local.end = 1;
+        while (local.end < String(s).Length() && String(s).CharAt(local.end) != "]")
+            local.end++;
+        local.text = String(s).SubString(1, local.end) + " " + last_word(s);
+    }
+    global.detail.sprite = Sprite(dim_text(cut(local.text)));
+    global.detail.sprite.SetPosition(global.field.x, row_y(3), 10);
+}
+
+# Other messages, such as from a disk check, show dimmed under the prompt, below a driver's build. While
+# updates install, they are dnf's, of the package being installed; after, the log's last line says enough.
 fun show_message(s) {
     if (starts_with(s, "akmod: ")) {
         show_akmod(s);
         return;
     }
+    if (is_update_mode()) {
+        if (!global.update.done)
+            show_detail(s);
+        return;
+    }
     global.message.text = s;
-    global.message.image = dim_text(s);
-    global.message.sprite = Sprite(global.message.image);
-    global.message.sprite.SetPosition(Math.Int(Window.GetWidth() / 2 - global.message.image.GetWidth() / 2), Window.GetHeight() - global.message.image.GetHeight() * 3, 10);
+    global.message.sprite = Sprite(dim_text(cut(s)));
+    global.message.sprite.SetPosition(global.field.x, row_y(5), 10);
 }
 
 # akmods never hides its messages itself; offline-drivers does once the build is done.
@@ -390,12 +468,12 @@ fun show_message(s) {
 fun hide_message(s) {
     if (s == global.akmod.text) {
         global.akmod.text = "";
-        global.akmod.line.sprite.SetOpacity(0);
-        global.akmod.note.sprite.SetOpacity(0);
+        hide(global.akmod.line.sprite);
+        hide(global.akmod.note.sprite);
     }
     if (s == global.message.text) {
         global.message.text = "";
-        global.message.sprite.SetOpacity(0);
+        hide(global.message.sprite);
     }
 }
 
@@ -424,6 +502,7 @@ fun screen_added() {
     shift(global.bar.done, local.x, local.y);
     shift(global.bar.number, local.x, local.y);
     shift(global.note.sprite, local.x, local.y);
+    shift(global.detail.sprite, local.x, local.y);
     shift(global.akmod.line.sprite, local.x, local.y);
     shift(global.akmod.note.sprite, local.x, local.y);
     shift(global.message.sprite, local.x, local.y);

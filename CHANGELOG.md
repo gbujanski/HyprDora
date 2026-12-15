@@ -13,6 +13,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 
 ### Changed
 
+- Installing updates at restart goes on below the start's lines, showing the package being installed, and ends in a line that the updates are installed; with a laptop and a larger monitor, the update's messages no longer sit off the laptop's screen
 - Laptops whose Intel IPU6 camera sits behind Intel's Visual Sensing Controller start faster, the Dell Latitude 7340 by about 12 seconds; the camera is ready shortly after the desktop rather than before it
 
 ### Fixed
