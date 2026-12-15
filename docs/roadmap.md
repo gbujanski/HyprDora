@@ -14,7 +14,6 @@ Items marked *the author's decision* need a new package or another choice, laid 
 
 In this order, each started once the one before it is committed.
 
-- [ ] The update at restart without a second disk password: `systemctl soft-reboot` into the update keeps the disk unlocked, and a full restart only when the kernel changed; tried first in the test machine with an encrypted disk and a TPM
 - [ ] Firmware updates through `fwupd` (LVFS, one way for every maker that publishes there): shown with the other updates and installed at restart. A Secure Boot `dbx` update changes PCR 7, which the TPM unlock is bound to, so the disk asks for its password once: warn before, or enrol the TPM again after
 - [ ] A battery charge limit, where the battery offers `charge_control_end_threshold` or `charge_types` (the Dell does, the MacBook not)
 - [ ] Text from the screen: part of the screen to text in the clipboard, next to screenshots (`tesseract`: *the author's decision*)
@@ -34,6 +33,7 @@ In this order, each started once the one before it is committed.
 
 Each item names, in a `<!-- watch: PACKAGE VERSION -->` comment, what it waits for and the version last checked; `tools/check-upstream.py`, run before each release, says when Fedora has a newer one, so that an item is tried again rather than left waiting. Once checked, the comment takes the new version.
 
+- [ ] The update at restart without a second disk password, postponed on 2026-12-15: `systemctl soft-reboot` into the update keeps the disk unlocked, and a full restart only when the update brought a kernel, firmware, microcode or a kernel driver. Tried in the test machine with an encrypted disk: it works, but Plymouth's start unit does not run again after a soft-reboot, so the update showed no splash (known issues); the author chose to wait rather than work around it. Check each new Plymouth for `plymouth-start.service` stopped by `soft-reboot.target` <!-- watch: plymouth 24.004.60-24.fc44 -->
 - [ ] The Dell's infrared camera (Himax HM1092), for face recognition at the lock screen: it has no driver in the kernel, nor in Intel's IPU6 drivers; its flood light is already visible as `HIMX1092_00::ir_flood_led`. Check each new kernel <!-- watch: kernel 7.3.8-200.fc44 -->
 - [ ] KDE Connect's remote input waits for the RemoteDesktop portal in `xdg-desktop-portal-hyprland` (1.5.0 lacks it); check each new version <!-- watch: xdg-desktop-portal-hyprland 1.5.0-3.fc44 -->
 - [ ] The screen reader (Orca), postponed on 2026-12-03: it waits for Hyprland to offer `org.freedesktop.a11y.KeyboardMonitor`, without which Orca's own keys do not work, and for Quickshell 0.3.2 in Fedora, as earlier versions show a screen reader none of the shell. Then names and roles in the shell's components, keyboard navigation in its panels, and a switch with `SUPER + ALT + S`, as in GNOME <!-- watch: hyprland 0.57.2-4.fc44 --> <!-- watch: quickshell 0.2.1^git20260209.dacfa9d-5.fc44 -->
