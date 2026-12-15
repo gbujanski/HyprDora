@@ -1,0 +1,3 @@
+#!/bin/bash
+# xdg-open for tools/nested-test.sh: what the shell would open is only noted, for `opened` in the test's body.
+printf 'open %s\n' "$*" >>"$NESTED_OPENED"

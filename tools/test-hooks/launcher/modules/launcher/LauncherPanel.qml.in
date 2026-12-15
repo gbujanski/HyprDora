@@ -1,0 +1,15 @@
+import Quickshell.Io
+
+    // The row Enter would run, for HOOKS=launcher: "INDEX/COUNT KIND PATH-OR-ID", or "closed".
+    IpcHandler {
+        target: "launcherlist"
+
+        function selected(): string {
+            const launcher = frame.contentItem;
+            const list = launcher?.children.find(c => c instanceof ListView);
+            if (!list)
+                return "closed";
+            const row = launcher.shown[list.currentIndex];
+            return `${list.currentIndex}/${list.count} ${row ? launcher.identity(row) : "-"}`;
+        }
+    }

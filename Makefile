@@ -24,7 +24,7 @@ STYLUA_DIR ?= $(HOME)/.local/bin
 need = $(if $(shell command -v $(1) 2>/dev/null),,$(error $(1) is missing: run make $(or $(2),deps)))
 
 QML_FILES := $(shell find shell -name '*.qml' 2>/dev/null)
-SHELL_FILES := $(shell find kickstart configs packaging tools -name '*.sh' 2>/dev/null) bin/hyprdora tools/test-bin/secret-tool tools/test-bin/systemctl tools/test-bin/timedatectl $(wildcard tools/test-screens/*)
+SHELL_FILES := $(shell find kickstart configs packaging tools -name '*.sh' 2>/dev/null) bin/hyprdora tools/test-bin/secret-tool tools/test-bin/systemctl tools/test-bin/timedatectl tools/test-bin/xdg-open tools/test-bin/busctl $(wildcard tools/test-screens/*)
 PYTHON_FILES := $(shell find shell/scripts configs/nautilus configs/boot-unlock configs/portal configs/calendar configs/extras packaging/logo tools -name '*.py' 2>/dev/null)
 LUA_FILES := $(shell find hypr configs/nvim -name '*.lua' 2>/dev/null)
 

@@ -1,0 +1,15 @@
+import Quickshell.Io
+
+    // What the launcher would show for a text, and the files it found, for HOOKS=launcher.
+    IpcHandler {
+        target: "launchertest"
+
+        // One row a line: its kind, then for a file its name, folder and type.
+        function rows(text: string): string {
+            return root.search(text).map(r => r.file ? `file ${r.file.name} | ${r.file.folder} | ${r.file.mime}` : r.kind).join("\n");
+        }
+        function files(): int { return FileSearch.files.length; }
+        // Forgets the files and lists them again, as when fd answers a moment after the launcher opens.
+        function drop(): void { FileSearch.files = []; }
+        function load(): void { FileSearch.load(); }
+    }
