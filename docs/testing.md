@@ -46,6 +46,10 @@ Before a test that could break the machine, `backup` copies it while it is off, 
 
 `tools/boot-log.py` shows where the time of a start goes: when the last starts reached the login, the session and the shell, in a table. `gaps` lists the moments when nothing was logged, with the lines around them, and `lines 14 18 --grep sddm` what was logged between two times. It only reads the journal.
 
+## Cooling
+
+`tools/thermal-log.py 120` samples for two minutes how a laptop cools itself: the fan's speed, its level and the speed it is driven towards, the CPU's temperature, load and frequency, under the power profile, thermald and the Intel DPTF policy shown in its first line. A fan at its top level with the CPU cool is held there by the firmware, not by heat. It only reads.
+
 ## Manual checklist
 
 Run through the sections related to a change.
