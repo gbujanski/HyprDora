@@ -14,6 +14,10 @@ Items marked *the author's decision* need a new package or another choice, laid 
 
 In this order, each started once the one before it is committed.
 
+- [ ] The update at restart as one log: the installing goes on below the start's lines, with the package and the progress, ending in a line that it is done; today the messages sit at the bottom of the largest screen, off a smaller laptop screen
+- [ ] The update at restart without a second disk password: `systemctl soft-reboot` into the update keeps the disk unlocked, and a full restart only when the kernel changed; tried first in the test machine with an encrypted disk and a TPM
+- [ ] Firmware updates through `fwupd` (LVFS, one way for every maker that publishes there): shown with the other updates and installed at restart. A Secure Boot `dbx` update changes PCR 7, which the TPM unlock is bound to, so the disk asks for its password once: warn before, or enrol the TPM again after
+- [ ] A battery charge limit, where the battery offers `charge_control_end_threshold` or `charge_types` (the Dell does, the MacBook not)
 - [ ] Text from the screen: part of the screen to text in the clipboard, next to screenshots (`tesseract`: *the author's decision*)
 - [ ] Accessibility beyond the magnifier: high contrast, sticky keys, an on-screen keyboard (*the author's decision*)
 - [ ] Recording shortcuts in a nested session: there `SUPER` binds are `ALT`, or `CTRL` where `ALT` is taken, and recording does not map them back, so `CTRL + ALT + 8` is saved as `SUPER + CTRL + 8`; a combination with both `CTRL` and `ALT` gets `CTRL` twice in `hypr/lib/binds.lua`
