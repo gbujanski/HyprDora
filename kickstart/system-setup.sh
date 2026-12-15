@@ -103,7 +103,7 @@ limit_password_attempts() {
 }
 
 enable_services() {
-    systemctl enable sddm bluetooth power-profiles-daemon cups
+    systemctl enable sddm bluetooth power-profiles-daemon thermald cups
     systemctl set-default graphical.target
 }
 

@@ -9,6 +9,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 ### Added
 
 - The launcher finds files in the home folder by name, under the applications; after a `/` it searches files alone. Enter opens a file, `Ctrl+Enter` shows it in its folder. Hidden files and those a project's `.gitignore` names are left out
+- Intel's thermal daemon runs on Intel computers, keeping the processor to the cooling policy and power limits the laptop's maker set
 
 ### Changed
 

@@ -95,6 +95,9 @@ Requires:       dnsmasq
 Requires:       zenity
 Requires:       xdg-terminal-exec
 Requires:       power-profiles-daemon
+# Intel's thermal daemon: it applies the cooling policy and power limits a laptop's maker set in its
+# firmware (Intel DPTF), as Fedora does on its desktops.
+Requires:       thermald
 Requires:       gnome-keyring
 Requires:       gnome-keyring-pam
 # The user's full name, which the settings change without the administrator password.
