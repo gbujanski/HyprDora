@@ -1,0 +1,8 @@
+#!/bin/bash
+# busctl for tools/nested-test.sh: a file shown in its folder is only noted, for `opened` in the test's body. Every
+# other call goes to the real one, on the test's own buses.
+if [[ " $* " == *" org.freedesktop.FileManager1 ShowItems "* ]]; then
+    printf 'show %s\n' "${@: -2:1}" >>"$NESTED_OPENED"
+    exit
+fi
+exec /usr/bin/busctl "$@"

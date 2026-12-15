@@ -25,6 +25,11 @@
 #                 With restart, `q restarttest ask` asks for the shell's own restart, and `restarted` in the
 #                 body says yes or no, then forgets it; the real service is never restarted
 #                 (tools/test-bin/systemctl)
+#                 With launcher, a home folder of its own, $T/home, empty, for the files the launcher finds, made in
+#                 the body with `touch "$HOME/name"`; `recent PATH` adds a file to the recently used ones.
+#                 `q launchertest rows TEXT` prints the rows for a text, `q launchertest files` how many files were
+#                 found, `q launchertest drop` and `load` forget them and list them again; with the launcher open
+#                 `q launcherlist selected` says which row Enter would run
 #   OPENMETEO     a server of the test's own for Open-Meteo's forecast (tools/test-openmeteo.py) and a time
 #                 zone of its own (tools/test-bin/timedatectl), for the automatic time zone and the weather: the
 #                 real zone is never changed. The shell runs from a copy that waits 2 s for a zone and asks
@@ -51,7 +56,9 @@
 #                 is `hyprctl output create headless eDP-1` in the body
 #   TIMEOUT       seconds until the nested Hyprland is ended, 120 at first; a test that runs into it says so
 #   In the body, `power` prints the restarts, power offs and suspends the shell asked for since the last time, one
-#   a line: tools/test-bin/systemctl notes them and does nothing.
+#   a line: tools/test-bin/systemctl notes them and does nothing. `opened` prints, the same way, the files and
+#   addresses the shell would open ("open PATH") or show in their folder ("show URI"), which tools/test-bin/xdg-open
+#   and busctl only note. The body's cliphist uses the shell's history.
 # Everything, the body too, runs in a sandbox (bwrap) the computer cannot be reached from: no system bus, so no
 # logind, NetworkManager, BlueZ or UDisks; none of the session's sockets, so not its Hyprland, shell, sound,
 # keyring or D-Bus; no processes but the test's own, no network, no devices but the graphics card, and every file
@@ -182,6 +189,20 @@ if [ -n "${HOOKS:-}" ]; then
         done < <(find "$hooks" -name '*.qml.in' -print0)
     done
 fi
+
+# The launcher's files come from a home folder of the test's own.
+if [[ " ${HOOKS:-} " == *" launcher "* ]]; then
+    export HOME=$T/home
+    mkdir -p "$HOME"
+fi
+recent() {
+    local list=$T/data/recently-used.xbel uri mime
+    # The path quoted as a URI, and the type by its name, as the files a test makes are empty.
+    read -r uri mime < <(python3 -I -c 'import mimetypes, sys, urllib.parse
+print(urllib.parse.quote(sys.argv[1]), mimetypes.guess_type(sys.argv[1])[0] or "application/octet-stream")' "$1")
+    [ -s "$list" ] || printf '<?xml version="1.0" encoding="UTF-8"?>\n<xbel version="1.0" xmlns:mime="http://www.freedesktop.org/standards/shared-mime-info">\n</xbel>\n' >"$list"
+    sed -i "\#</xbel>#i <bookmark href=\"file://$uri\" added=\"$(date -u +%FT%TZ)\" modified=\"$(date -u +%FT%TZ)\" visited=\"$(date -u +%FT%TZ)\"><info><metadata owner=\"http://freedesktop.org\"><mime:mime-type type=\"$mime\"/></metadata></info></bookmark>" "$list"
+}
 
 # Changes a line of the shell's copy for the test: FILE PATTERN TEXT, for sed. Each has to find its line, or the
 # test would reach the real thing.
@@ -320,12 +341,15 @@ if [ -n "${KEYRING:-}" ]; then
     keyring start || exit 1
     export KEYRING_REFUSE=$T/keyring-refuse
 fi
-export NESTED_RESTARTED=$T/restarted NESTED_POWER=$T/power PATH=$R/tools/test-bin:$PATH
+export NESTED_RESTARTED=$T/restarted NESTED_POWER=$T/power NESTED_OPENED=$T/opened PATH=$R/tools/test-bin:$PATH
+# The clipboard history the session's cliphist keeps, as hypr/env.lua sets it.
+export CLIPHIST_DB_PATH=$XDG_RUNTIME_DIR/cliphist/db
 [ -z "${SCREENS:-}" ] || PATH=$R/tools/test-screens:$PATH
 restarted() { if rm "$NESTED_RESTARTED" 2>/dev/null; then echo yes; else echo no; fi; }
 
-touch "$NESTED_POWER"
+touch "$NESTED_POWER" "$NESTED_OPENED"
 power() { take "$NESTED_POWER"; }
+opened() { take "$NESTED_OPENED"; }
 
 cd "$R" || exit 1
 WAYLAND_SOCKET=$NESTED_WINDOW HYPRLAND_NO_SD_VARS=1 HYPRLAND_NO_SD_TARGET=1 HYPRLAND_NO_SD_NOTIFY=1 \
