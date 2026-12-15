@@ -4,9 +4,10 @@ import qs.components
 import qs.services
 
 // The list of updates under the update icon: HyprDora's own packages with what is new in them, then
-// Fedora's own packages, security updates, other repositories and Flatpaks. The first ten show; "show all"
+// firmware, Fedora's own packages, security updates, other repositories and Flatpaks. The first ten show; "show all"
 // unfolds the rest, which scrolls when long.
-// The install buttons stay in view below the list.
+// The install buttons stay in view below the list, with a warning when the next start will ask for the disk's
+// recovery key.
 BarPanel {
     id: root
 
@@ -208,11 +209,27 @@ BarPanel {
                 }
                 spacing: Theme.px(6)
 
+                Label {
+                    width: parent.width
+                    bottomPadding: Theme.px(4)
+                    visible: Updates.recoveryKeyNeeded !== ""
+                    wrapMode: Text.Wrap
+                    color: Theme.warning
+                    text: Updates.recoveryKeyNeeded === "" ? "" : I18n.t(`updates.recoveryKey.${Updates.recoveryKeyNeeded}`)
+                }
+
+                TextButton {
+                    visible: Updates.recoveryKeyNeeded !== ""
+                    text: I18n.t("updates.recoveryKey.open")
+                    onClicked: Panels.openSettings("user")
+                }
+
+                // Firmware installs only at restart, so with nothing else it has nothing to do.
                 TextButton {
                     width: parent.width
                     primary: true
                     text: I18n.t("updates.installNow")
-                    active: !Updates.installing
+                    active: !Updates.installing && Updates.packages + Updates.flatpaks > 0
                     onClicked: {
                         Panels.close("updates");
                         Updates.install();
@@ -222,7 +239,7 @@ BarPanel {
                 TextButton {
                     width: parent.width
                     text: I18n.t("updates.atRestart")
-                    active: Updates.packages > 0 && Updates.preparing === ""
+                    active: Updates.restartNeeded && Updates.preparing === ""
                     onClicked: {
                         Panels.close("updates");
                         Updates.installOffline("reboot");
@@ -232,7 +249,7 @@ BarPanel {
                 TextButton {
                     width: parent.width
                     text: I18n.t("updates.atPoweroff")
-                    active: Updates.packages > 0 && Updates.preparing === ""
+                    active: Updates.restartNeeded && Updates.preparing === ""
                     onClicked: {
                         Panels.close("updates");
                         Updates.installOffline("poweroff");

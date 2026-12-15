@@ -9,6 +9,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 ### Added
 
 - The launcher finds files in the home folder by name, under the applications; after a `/` it searches files alone. Enter opens a file, `Ctrl+Enter` shows it in its folder. Hidden files and those a project's `.gitignore` names are left out
+- Firmware updates from LVFS, for the computer's firmware, Secure Boot's revocation list, disks, docks and other devices whose makers publish there, are listed with the other updates and install on the way to Update and restart or Update and power off; urgent ones show at once. On battery, firmware that needs the charger waits for a later update. With one password at start, the update list says beforehand when the next start will ask for the disk's recovery key
 - Intel's thermal daemon runs on Intel computers, keeping the processor to the cooling policy and power limits the laptop's maker set
 
 ### Changed

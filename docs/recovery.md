@@ -13,7 +13,7 @@ The system part of HyprDora can be returned to an earlier state in one command. 
 
 ## When the disk asks for the recovery key
 
-With one password at start, the TPM opens the disk only while the firmware and Secure Boot are as they were when it was turned on. After a firmware update, a change in the firmware's settings, or several wrong passwords in a row, which lock the TPM for a while, the start asks for the recovery key instead. Type it with or without the dashes; then log in as usual. A notification offers to set one password at start up again, which asks for the recovery key and the password once more, as does Set up again under User in the settings.
+With one password at start, the TPM opens the disk only while the firmware and Secure Boot are as they were when it was turned on. After a firmware update, a change in the firmware's settings, or several wrong passwords in a row, which lock the TPM for a while, the start asks for the recovery key instead; a firmware update from the update list says so before the restart. Type it with or without the dashes; then log in as usual. A notification offers to set one password at start up again, which asks for the recovery key and the password once more, as does Set up again under User in the settings.
 
 Without the recovery key and the TPM the disk cannot be opened by anyone. A new key, which replaces the old one, is made under User in the settings while the TPM still opens the disk.
 
