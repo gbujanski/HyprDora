@@ -153,6 +153,15 @@ Column {
                 text: I18n.t("power.confirmWarning")
             }
 
+            Label {
+                width: parent.width
+                bottomPadding: Theme.px(6)
+                visible: !!Session.confirmAction?.update && Updates.recoveryKeyNeeded !== ""
+                wrapMode: Text.Wrap
+                color: Theme.warning
+                text: Updates.recoveryKeyNeeded === "" ? "" : I18n.t(`updates.recoveryKey.${Updates.recoveryKeyNeeded}`)
+            }
+
             ActionRow {
 
                 ConfirmButton {

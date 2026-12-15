@@ -3,33 +3,52 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.UPower
 import qs.base
 import qs.config
 
-// Available package and Flatpak updates, and installing them. Fedora publishes updates nearly every day, so,
-// like GNOME Software, the bar shows ordinary updates once they have waited a week since the system was
-// last up to date, and security updates and HyprDora's own at once; a new HyprDora version is also announced
-// once in a notification.
+// Available package, Flatpak and firmware updates, and installing them. Fedora publishes updates nearly every
+// day, so the bar shows ordinary updates once they have waited a week since the system was last up to date,
+// and security updates, urgent firmware and HyprDora's own at once; a new HyprDora version is also announced
+// once in a notification. Firmware comes from LVFS through fwupd and installs only on the way to a restart.
 Singleton {
     id: root
 
     // [{ name, version, repo }] from dnf, and [{ name, version, size, commit }] for Flatpaks, size in bytes.
     property var packageList: []
     property var flatpakList: []
+    // [{ name, version, size, urgent, pcr7, ac }] from fwupd. urgent: LVFS rates the release high or critical.
+    // pcr7: "yes" when the update changes Secure Boot's keys or revocations, which PCR 7 measures, "maybe" for
+    // firmware the computer installs at start, "" otherwise. ac: it installs only on AC power.
+    property var firmwareList: []
     // Bytes the package updates still need to download; packages already downloaded do not count.
     property real packageDownload: 0
     // Whether dnf has said how much that is.
     property bool packageDownloadKnown: false
     // Commits of Flatpak updates the background download has pulled; they need no download either.
     property var pulledCommits: []
-    readonly property real downloadSize: packageDownload + flatpakList.filter(f => !pulledCommits.includes(f.commit)).reduce((sum, f) => sum + (f.size ?? 0), 0)
+    readonly property real downloadSize: packageDownload + firmwareList.reduce((sum, f) => sum + f.size, 0) + flatpakList.filter(f => !pulledCommits.includes(f.commit)).reduce((sum, f) => sum + (f.size ?? 0), 0)
     // Everything is downloaded, by the background download, and only waits to be installed.
     readonly property bool downloaded: count > 0 && (packages === 0 || packageDownloadKnown) && downloadSize === 0
     // Names of packages whose update is a security advisory.
     property var securityNames: []
     readonly property int packages: packageList.length
     readonly property int flatpaks: flatpakList.length
-    readonly property int count: packages + flatpaks
+    readonly property int firmware: firmwareList.length
+    readonly property int count: packages + flatpaks + firmware
+    // Firmware the update at restart would install now: on battery, firmware that needs AC power waits for a
+    // later update, as offline-update and its firmware-updates decide too.
+    readonly property var firmwareNow: firmwareList.filter(f => !f.ac || !UPower.onBattery)
+    // Updates that install on the way to a restart: packages and firmware.
+    readonly property bool restartNeeded: packages > 0 || firmwareNow.length > 0
+    // Whether the next start will ask for the disk's recovery key rather than the password: one password at
+    // start is on and a firmware update that installs at the restart changes PCR 7 ("yes") or may ("maybe");
+    // "" otherwise.
+    readonly property string recoveryKeyNeeded: {
+        if (!BootUnlock.enabled)
+            return "";
+        return firmwareNow.some(f => f.pcr7 === "yes") ? "yes" : firmwareNow.some(f => f.pcr7 === "maybe") ? "maybe" : "";
+    }
     readonly property int securityCount: packageList.filter(p => securityNames.includes(p.name)).length
 
     // HyprDora's own packages, listed first and shown at once. Its version is the hyprdora package's, or
@@ -48,7 +67,7 @@ Singleton {
     property real now: Date.now()
     // Paused, nothing reminds of updates, not even security ones: the user looks after them.
     // Ordinary updates wait Settings.updateReminderDays since the system was last up to date.
-    readonly property bool notify: !paused && (securityCount > 0 || hyprdoraList.length > 0 || (count > 0 && now - upToDateSince >= Settings.updateReminderDays * 24 * 3600 * 1000))
+    readonly property bool notify: !paused && (securityCount > 0 || hyprdoraList.length > 0 || firmwareList.some(f => f.urgent) || (count > 0 && now - upToDateSince >= Settings.updateReminderDays * 24 * 3600 * 1000))
 
     // Set in the Updates settings and kept by the system (update-settings), as they also rule its services.
     // A pause lasts until restart, for good ("always"), or until pauseEnd; while paused nothing is checked or
@@ -71,17 +90,22 @@ Singleton {
     readonly property bool changingSettings: settingsChange.running
     readonly property bool checkingNow: manualCheck.running || manualPending
     property bool manualPending: false
-    readonly property bool checksRunning: packageCheck.running || sizeCheck.running || flatpakCheck.running || advisoryCheck.running
+    readonly property bool checksRunning: packageCheck.running || sizeCheck.running || flatpakCheck.running || advisoryCheck.running || firmwareCheck.running
 
     /** A check asked for by hand has finished; failed when the package cache could not be refreshed. */
     signal checkedNow(bool failed)
 
     readonly property var fedoraRepos: ["fedora", "updates", "updates-testing"]
-    // HyprDora, then Fedora's own packages, security updates, other repositories and Flatpaks.
+    // HyprDora, then firmware, which may need the recovery key, Fedora's own packages, security updates, other
+    // repositories and Flatpaks.
     readonly property var groups: [
         {
             key: "hyprdora",
             items: hyprdoraList
+        },
+        {
+            key: "firmware",
+            items: firmwareList
         },
         {
             key: "system",
@@ -244,6 +268,8 @@ Singleton {
             packageCheck.running = true;
         if (!advisoryCheck.running)
             advisoryCheck.running = true;
+        if (!firmwareCheck.running)
+            firmwareCheck.running = true;
         if (!flatpakCheck.running && (byHand || (!Network.metered && now - flatpaksCheckedAt >= intervalMs))) {
             flatpaksCheckedAt = now;
             saveState();
@@ -251,7 +277,10 @@ Singleton {
         }
     }
 
-    /** Opens a terminal that installs the updates; dnf shows the list and asks before changing anything. */
+    /**
+     * Opens a terminal that installs the package and Flatpak updates; dnf shows the list and asks before changing
+     * anything. Firmware is left for the update at restart, which warns when the disk will ask for its recovery key.
+     */
     function install() {
         if (installing)
             return;
@@ -261,8 +290,8 @@ Singleton {
     }
 
     /**
-     * Updates Flatpaks, downloads the system updates and restarts to install them before the system starts,
-     * then restarts or powers off. Asks for the password through polkit first; the download then runs as a
+     * Updates Flatpaks, downloads the system updates, installs firmware and restarts to install the packages
+     * before the system starts, then restarts or powers off. Asks for the password through polkit first; the download then runs as a
      * system service, shown by the update screen, and takes "retry" or "quit" on stdin after a failure.
      * @param {string} mode  "reboot" or "poweroff"
      */
@@ -375,7 +404,10 @@ Singleton {
         }
     }
 
+    // Up to date once every check has found nothing; they finish in any order.
     onChecksRunningChanged: {
+        if (!checksRunning && count === 0)
+            markUpToDate();
         if (!checksRunning && manualPending) {
             manualPending = false;
             checkedNow(false);
@@ -440,8 +472,6 @@ Singleton {
                 if (list.length === 0) {
                     root.packageDownload = 0;
                     root.packageDownloadKnown = false;
-                    if (root.flatpaks === 0)
-                        root.markUpToDate();
                 } else if (!sizeCheck.running) {
                     sizeCheck.running = true;
                 }
@@ -499,6 +529,38 @@ Singleton {
                 } catch (e) {
                     root.securityNames = [];
                 }
+            }
+        }
+    }
+
+    // The newest release for each device fwupd can update, from the metadata the system refreshes with the
+    // package cache; reading it needs no password and no network. Secure Boot's variables are measured into
+    // PCR 7; firmware the computer installs at start may change how Secure Boot is set up. Exits with 2 when
+    // nothing waits. On battery fwupd may leave out firmware that needs AC power, marking the device with the
+    // problem require-ac-power; it comes back on AC.
+    Process {
+        id: firmwareCheck
+        readonly property var pcr7Plugins: ["uefi_dbx", "uefi_db", "uefi_kek", "uefi_pk", "uefi_sbat"]
+        command: ["env", "LC_ALL=C", "fwupdmgr", "get-updates", "--json", "--no-unreported-check", "--no-metadata-check"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let devices = [];
+                try {
+                    devices = JSON.parse(text).Devices ?? [];
+                } catch (e) {
+                    // Nothing waits, or fwupd is not there.
+                }
+                root.firmwareList = devices.filter(d => (d.Releases ?? []).length > 0).map(d => {
+                    const release = d.Releases[0];
+                    return {
+                        name: d.Name ?? "",
+                        version: release.Version ?? "",
+                        size: Number(release.Size ?? 0),
+                        urgent: ["high", "critical"].includes(release.Urgency),
+                        pcr7: firmwareCheck.pcr7Plugins.includes(d.Plugin) ? "yes" : d.Plugin === "uefi_capsule" ? "maybe" : "",
+                        ac: (d.Flags ?? []).includes("require-ac") || (d.Problems ?? []).includes("require-ac-power")
+                    };
+                });
             }
         }
     }
@@ -603,6 +665,8 @@ Singleton {
             return JSON.stringify({
                 packages: root.packages,
                 flatpaks: root.flatpaks,
+                firmware: root.firmwareList,
+                recoveryKeyNeeded: root.recoveryKeyNeeded,
                 security: root.securityCount,
                 notify: root.notify,
                 upToDateSince: new Date(root.upToDateSince).toISOString(),

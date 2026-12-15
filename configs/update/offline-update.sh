@@ -1,14 +1,18 @@
 #!/bin/bash
-# Updates Flatpaks, downloads system updates and restarts into Fedora's offline update, which installs them
-# before the system starts and then restarts or powers off. The shell's update screen shows the progress.
+# Updates Flatpaks, downloads system updates, installs firmware from LVFS and restarts into Fedora's offline
+# update, which installs the packages before the system starts and then restarts or powers off. fwupd leaves
+# most firmware for the computer to install at that start. The shell's update screen shows the progress.
 #
 # Usage: offline-update start reboot|poweroff
 #   Run as root through pkexec by the shell. Starts the download as a system service, so it does not depend
 #   on the shell or the session, and passes the shell's stdin to it for commands after a failure.
 # Usage: offline-update run reboot|poweroff
 #   The service itself. Sleep and the lid switch are held off while it runs. Progress goes to $status as
-#   JSON: { mode, state, done, total, bytes, totalBytes, message }, with state one of preparing,
-#   downloading, restarting or failed. After a failure it reads one command from stdin: "retry" tries
+#   JSON: { mode, state, done, total, bytes, totalBytes, firmwareWaiting, secureBoot, message }, with state
+#   one of preparing, downloading, restarting or failed; firmwareWaiting counts firmware left for a later
+#   update as it needs AC power, and secureBoot is "yes" when the firmware installed changes Secure Boot,
+#   which PCR 7 measures, "maybe" when the computer installs some at start, "" for neither, and "pending"
+#   until the firmware has been counted. After a failure it reads one command from stdin: "retry" tries
 #   again, "quit" or the end of input gives up and leaves the system as it was.
 set -u
 
@@ -46,15 +50,15 @@ fi
 # A background download still running would hold dnf's lock; what it has downloaded so far is kept and used.
 systemctl stop hyprdora-update-download.service 2>/dev/null
 
-state=preparing done=0 total=0 bytes=0 totalBytes=0 message=""
+state=preparing done=0 total=0 bytes=0 totalBytes=0 firmwareWaiting=0 secureBoot=pending message=""
 
 # Writes the progress for the shell, replacing the file in one step so it never reads half of it.
 write_status() {
     local text=${message//\\/\\\\}
     text=${text//\"/\\\"}
     install -d -m 755 /run/hyprdora
-    printf '{"mode":"%s","state":"%s","done":%d,"total":%d,"bytes":%d,"totalBytes":%d,"message":"%s"}\n' \
-        "$mode" "$state" "$done" "$total" "$bytes" "$totalBytes" "$text" >"$status.new"
+    printf '{"mode":"%s","state":"%s","done":%d,"total":%d,"bytes":%d,"totalBytes":%d,"firmwareWaiting":%d,"secureBoot":"%s","message":"%s"}\n' \
+        "$mode" "$state" "$done" "$total" "$bytes" "$totalBytes" "$firmwareWaiting" "$secureBoot" "$text" >"$status.new"
     chmod 644 "$status.new"
     mv -f "$status.new" "$status"
 }
@@ -76,7 +80,7 @@ finish() {
 trap finish EXIT
 
 attempt() {
-    state=preparing done=0 total=0 bytes=0 totalBytes=0 message=""
+    state=preparing done=0 total=0 bytes=0 totalBytes=0 firmwareWaiting=0 secureBoot=pending message=""
     write_status
     # Tells the shell the file is there to follow. In a subshell, so a shell no longer reading cannot end the
     # update with SIGPIPE.
@@ -85,7 +89,7 @@ attempt() {
     # Everything is counted before anything downloads, so the totals on the screen stay put and match the
     # update panel. Flatpaks count as one item each, with the sizes Flathub lists; they often download less,
     # as only the changes come down. One the background download has pulled (update-download) needs none.
-    local apps=0 appBytes=0 size commit line pulled
+    local apps=0 appBytes=0 size commit line pulled errors
     pulled=$(cat /var/lib/hyprdora/flatpak-pulled 2>/dev/null)
     while IFS=$'\t' read -r _ size commit; do
         apps=$((apps + 1))
@@ -100,12 +104,20 @@ attempt() {
             totalBytes=$((totalBytes + $(to_bytes "${BASH_REMATCH[1]}")))
         fi
     done < <(dnf5 upgrade --assumeno --refresh 2>&1)
+    # Firmware from LVFS, one item per device. On battery, firmware that needs AC power is left for a later
+    # update, as fwupd would refuse it.
+    local filter=() battery=() firmware=0 firmwareBytes=0 pcr7=-
+    systemd-ac-power || { filter=(--filter=~require-ac) battery=(--battery); }
+    fwupdmgr refresh --assume-yes >/dev/null 2>&1
+    # What the shell listed may be older than this refresh, so the update screen warns from these.
+    read -r firmware firmwareBytes pcr7 firmwareWaiting < <(/usr/libexec/hyprdora/firmware-updates "${battery[@]}")
+    secureBoot=${pcr7/#-/}
+    total=$((total + ${firmware:-0})) totalBytes=$((totalBytes + ${firmwareBytes:-0}))
     write_status
 
     if [ "$apps" -gt 0 ]; then
         state=downloading
         write_status
-        local errors
         if ! errors=$(flatpak update --system -y --noninteractive 2>&1 >/dev/null); then
             message=$(tail -n 1 <<<"$errors")
             return 1
@@ -135,6 +147,22 @@ attempt() {
     if [ "$last" != "HYPRDORA-EXIT 0" ]; then
         message=${problem:-"dnf5: ${last#HYPRDORA-EXIT }"}
         return 1
+    fi
+
+    # Last, so powering off while the packages download leaves the firmware as it was. fwupd downloads each
+    # release, writes Secure Boot's variables at once and leaves the rest for the computer to install at the
+    # next start; 2 means nothing was left to do. A device that fails does not stop the update: what fwupd
+    # wrote for the others takes effect at this restart, which the screen has warned of, and the failed one
+    # stays in the update list for next time.
+    if [ "${firmware:-0}" -gt 0 ]; then
+        local result=0
+        state=downloading
+        write_status
+        errors=$(fwupdmgr update --assume-yes --no-reboot-check --no-unreported-check --no-metadata-check \
+            "${filter[@]}" 2>&1) || result=$?
+        if [ "$result" -ne 0 ] && [ "$result" -ne 2 ]; then
+            echo "firmware update failed ($result): $(tail -n 1 <<<"$errors")" >&2
+        fi
     fi
     # Packages already downloaded earlier are not listed, so the count may stop short of the total.
     done=$total bytes=$totalBytes state=restarting

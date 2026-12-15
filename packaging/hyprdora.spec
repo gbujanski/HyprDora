@@ -180,6 +180,9 @@ Requires:       snapper
 Requires:       libdnf5-plugin-actions
 Requires:       btrfs-assistant
 
+# Firmware updates from LVFS, shown with the other updates and installed on the way to a restart.
+Requires:       fwupd
+
 # The applications of the old extras package are offered on the welcome screen instead; its Neovim config is here.
 Obsoletes:      hyprdora-extras <= %{version}-%{release}
 
@@ -295,6 +298,7 @@ install -Dpm 755 configs/update/offline-drivers.sh %{buildroot}%{_libexecdir}/%{
 install -Dpm 755 configs/update/update-settings.sh %{buildroot}%{_libexecdir}/%{name}/update-settings
 install -Dpm 755 configs/update/update-check.sh %{buildroot}%{_libexecdir}/%{name}/update-check
 install -Dpm 755 configs/update/updates-allowed.sh %{buildroot}%{_libexecdir}/%{name}/updates-allowed
+install -Dpm 755 configs/update/firmware-updates.py %{buildroot}%{_libexecdir}/%{name}/firmware-updates
 install -Dpm 755 configs/power/lid-wake.sh %{buildroot}%{_prefix}/lib/systemd/system-sleep/hyprdora-lid-wake
 install -Dpm 755 configs/power/lid-settings.sh %{buildroot}%{_libexecdir}/%{name}/lid-settings
 install -Dpm 644 configs/power/org.hyprdora.lid-settings.policy %{buildroot}%{_datadir}/polkit-1/actions/org.hyprdora.lid-settings.policy
@@ -337,6 +341,7 @@ ln -s ../hyprdora-camera.timer %{buildroot}%{_prefix}/lib/systemd/system/timers.
 install -Dpm 644 configs/systemd/dnf5-makecache.service.d/hyprdora-metered.conf %{buildroot}%{_prefix}/lib/systemd/system/dnf5-makecache.service.d/hyprdora-metered.conf
 install -Dpm 644 configs/systemd/dnf5-makecache.service.d/hyprdora-download.conf %{buildroot}%{_prefix}/lib/systemd/system/dnf5-makecache.service.d/hyprdora-download.conf
 install -Dpm 644 configs/systemd/dnf5-makecache.service.d/hyprdora-pause.conf %{buildroot}%{_prefix}/lib/systemd/system/dnf5-makecache.service.d/hyprdora-pause.conf
+install -Dpm 644 configs/systemd/dnf5-makecache.service.d/hyprdora-firmware.conf %{buildroot}%{_prefix}/lib/systemd/system/dnf5-makecache.service.d/hyprdora-firmware.conf
 install -Dpm 644 configs/systemd/hyprdora-update-download.service %{buildroot}%{_prefix}/lib/systemd/system/hyprdora-update-download.service
 install -Dpm 644 configs/systemd/plymouth-quit.service.d/hyprdora-retain.conf %{buildroot}%{_prefix}/lib/systemd/system/plymouth-quit.service.d/hyprdora-retain.conf
 install -Dpm 644 configs/systemd/plymouth-quit.service.d/hyprdora-drivers.conf %{buildroot}%{_prefix}/lib/systemd/system/plymouth-quit.service.d/hyprdora-drivers.conf
@@ -479,6 +484,7 @@ fi
 %{_prefix}/lib/systemd/system/dnf5-makecache.service.d/hyprdora-metered.conf
 %{_prefix}/lib/systemd/system/dnf5-makecache.service.d/hyprdora-download.conf
 %{_prefix}/lib/systemd/system/dnf5-makecache.service.d/hyprdora-pause.conf
+%{_prefix}/lib/systemd/system/dnf5-makecache.service.d/hyprdora-firmware.conf
 %{_prefix}/lib/systemd/system-sleep/hyprdora-lid-wake
 %{_prefix}/lib/systemd/system/hyprdora-update-download.service
 %{_prefix}/lib/systemd/system/plymouth-quit.service.d/hyprdora-retain.conf
