@@ -18,7 +18,7 @@ EOF
 tools/nested-test.sh sound /tmp/sound.sh
 ```
 
-In the test file, `q` calls the nested shell's IPC, `W` types or presses keys with `wtype`, and `$T` is the result folder. Wi-Fi, Bluetooth, sound and drives are missing there, as on a computer without them; they are tried in a test machine. A restart, power off or suspend the shell asks for is only noted, for `power` in the test file. `HOOKS=notes` adds IPC for the test alone, from `tools/test-hooks/notes`, to a copy of the shell, to drive what cannot be clicked there; the shell itself never has it. `OPENMETEO=1` answers in place of Open-Meteo and keeps a time zone of the test's own, for the weather and the automatic time zone. `SCREENS=1` gives the test monitors, a laptop screen and a light sensor of its own, for the brightness, dimming when idle and the automatic brightness. `LAYOUT=1` lets a test change the display layout, with virtual monitors. A test is ended after 120 seconds, or `TIMEOUT`.
+In the test file, `q` calls the nested shell's IPC, `W` types or presses keys with `wtype`, and `$T` is the result folder. Wi-Fi, Bluetooth, sound and drives are missing there, as on a computer without them; they are tried in a test machine. A restart, power off or suspend the shell asks for is only noted, for `power` in the test file. `HOOKS=notes` adds IPC for the test alone, from `tools/test-hooks/notes`, to a copy of the shell, to drive what cannot be clicked there; the shell itself never has it. `OPENMETEO=1` answers in place of Open-Meteo and keeps a time zone of the test's own, for the weather and the automatic time zone. `SCREENS=1` gives the test monitors, a laptop screen and a light sensor of its own, for the brightness, dimming when idle and the automatic brightness. `UPOWER=1` gives it a laptop's battery, on a UPower of its own, for the battery panel and the charge limit. `LAYOUT=1` lets a test change the display layout, with virtual monitors. A test is ended after 120 seconds, or `TIMEOUT`.
 
 ## Saved hotspots
 
@@ -84,7 +84,7 @@ Run through the sections related to a change.
 
 **Displays (external monitor needed):** the bar icon appears; the display key (`SUPER + P`) goes through the modes and applies the one it stops at, and Extend brings back the arrangement from before the other modes; presets, drag to a corner and to the center of an edge, 15-second automatic revert, Keep and Revert, unplugging the active screen, layout survives a new session; notifications and the volume indicator on the main screen, an external one unless another is chosen, the brightness indicator on the monitor it changes.
 
-**Battery and brightness:** low and critical warnings; 0% stays readable; keys and slider agree; power profiles from the battery panel.
+**Battery and brightness:** low and critical warnings; 0% stays readable; keys and slider agree; power profiles and the charge limit from the battery panel.
 
 **Updates:** the bar icon appears with updates; the panel lists them with sizes; installing at restart shows the update screen with counts and progress, then restarts.
 

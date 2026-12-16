@@ -4,8 +4,8 @@ import qs.config
 import qs.components
 import qs.services
 
-// Battery state and power profiles under the battery icon, and under the power profile icon. Without a
-// battery, as on a desktop, it holds the profiles alone.
+// Battery state, power profiles and the charge limit under the battery icon, and under the power profile icon.
+// Without a battery, as on a desktop, it holds the profiles alone; the limit only where the battery has one.
 BarPanel {
     name: "battery"
 
@@ -14,6 +14,8 @@ BarPanel {
             id: content
 
             spacing: Theme.px(12)
+
+            Component.onCompleted: Power.readChargeLimit()
 
             Row {
                 width: parent.width
@@ -75,6 +77,16 @@ BarPanel {
                     }
                 ]
                 onSelected: value => Power.setProfile(value)
+            }
+
+            SwitchRow {
+                width: parent.width
+                visible: Power.chargeLimitSupported
+                title: I18n.t("battery.chargeLimit", {
+                    percent: Power.chargeLimitEnd
+                })
+                checked: Power.chargeLimitEnabled
+                onToggled: Power.setChargeLimit(!Power.chargeLimitEnabled)
             }
         }
     }
