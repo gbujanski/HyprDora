@@ -17,9 +17,9 @@ Singleton {
     // [{ name, version, repo }] from dnf, and [{ name, version, size, commit }] for Flatpaks, size in bytes.
     property var packageList: []
     property var flatpakList: []
-    // [{ name, version, size, urgent, pcr7, ac }] from fwupd. urgent: LVFS rates the release high or critical.
-    // pcr7: "yes" when the update changes Secure Boot's keys or revocations, which PCR 7 measures, "maybe" for
-    // firmware the computer installs at start, "" otherwise. ac: it installs only on AC power.
+    // [{ id, name, version, size, urgent, tpm, ac }] from fwupd. id: fwupd's device id. urgent: LVFS rates the
+    // release high or critical. tpm: it changes Secure Boot's keys or revocations, or the computer installs it
+    // at start, either of which may change what the disk's TPM measures. ac: it installs only on AC power.
     property var firmwareList: []
     // Bytes the package updates still need to download; packages already downloaded do not count.
     property real packageDownload: 0
@@ -41,14 +41,9 @@ Singleton {
     readonly property var firmwareNow: firmwareList.filter(f => !f.ac || !UPower.onBattery)
     // Updates that install on the way to a restart: packages and firmware.
     readonly property bool restartNeeded: packages > 0 || firmwareNow.length > 0
-    // Whether the next start will ask for the disk's recovery key rather than the password: one password at
-    // start is on and a firmware update that installs at the restart changes PCR 7 ("yes") or may ("maybe");
-    // "" otherwise.
-    readonly property string recoveryKeyNeeded: {
-        if (!BootUnlock.enabled)
-            return "";
-        return firmwareNow.some(f => f.pcr7 === "yes") ? "yes" : firmwareNow.some(f => f.pcr7 === "maybe") ? "maybe" : "";
-    }
+    // With one password at start on, firmware after which the start may ask for the disk's recovery key: the
+    // update at restart warns of it first and installs it only when the user chooses to.
+    readonly property var tpmFirmware: BootUnlock.enabled ? firmwareNow.filter(f => f.tpm) : []
     readonly property int securityCount: packageList.filter(p => securityNames.includes(p.name)).length
 
     // HyprDora's own packages, listed first and shown at once. Its version is the hyprdora package's, or
@@ -223,6 +218,12 @@ Singleton {
     // message }, or null when none runs. While it is set, the update screen locks the session.
     property var progress: null
     readonly property bool updating: progress !== null
+    // "reboot" or "poweroff" while the warning of tpmFirmware waits for the user's choice; "" otherwise.
+    property string warning: ""
+    // The releases of tpmFirmware the user chose to install, as fwupd's device id=version, and the account's password from the polkit prompt
+    // that started the update, held until the update asks for them, to bind the disk's TPM ahead of the restart.
+    property var chosenFirmware: []
+    property string heldPassword: ""
     readonly property string progressPath: "/run/hyprdora/offline-update.json"
 
     /**
@@ -291,16 +292,50 @@ Singleton {
 
     /**
      * Updates Flatpaks, downloads the system updates, installs firmware and restarts to install the packages
-     * before the system starts, then restarts or powers off. Asks for the password through polkit first; the download then runs as a
-     * system service, shown by the update screen, and takes "retry" or "quit" on stdin after a failure.
+     * before the system starts, then restarts or powers off. With tpmFirmware, the firmware warning asks
+     * first. Then the password through polkit; the download runs as a system service, shown by the update
+     * screen, and takes "retry" or "quit" on stdin after a failure.
      * @param {string} mode  "reboot" or "poweroff"
      */
     function installOffline(mode) {
-        if (preparing !== "" || updating)
+        if (preparing !== "" || updating || warning !== "")
             return;
+        if (tpmFirmware.length > 0)
+            warning = mode;
+        else
+            startOffline(mode, false);
+    }
+
+    /**
+     * Answers the firmware warning: the update goes on with tpmFirmware or without it.
+     * @param {bool} withFirmware  whether tpmFirmware installs
+     */
+    function chooseFirmware(withFirmware) {
+        const mode = warning;
+        warning = "";
+        if (mode !== "")
+            startOffline(mode, withFirmware);
+    }
+
+    /** Closes the firmware warning; nothing is updated. */
+    function cancelWarning() {
+        warning = "";
+    }
+
+    function startOffline(mode, withFirmware) {
         preparing = mode;
-        offline.command = ["pkexec", "/usr/libexec/hyprdora/offline-update", "start", mode];
+        chosenFirmware = withFirmware ? tpmFirmware.map(f => `${f.id}=${f.version}`) : [];
+        offline.command = ["pkexec", "/usr/libexec/hyprdora/offline-update", withFirmware ? "start-firmware" : "start", mode];
         offline.running = true;
+    }
+
+    /**
+     * Takes the password typed in the polkit prompt of an update with tpmFirmware, for the binding ahead.
+     * @param {string} password  the password polkit was given
+     */
+    function offerPassword(password) {
+        if (preparing !== "" && chosenFirmware.length > 0)
+            heldPassword = password;
     }
 
     /** After a failed download, tries again. */
@@ -534,13 +569,14 @@ Singleton {
     }
 
     // The newest release for each device fwupd can update, from the metadata the system refreshes with the
-    // package cache; reading it needs no password and no network. Secure Boot's variables are measured into
-    // PCR 7; firmware the computer installs at start may change how Secure Boot is set up. Exits with 2 when
+    // package cache; reading it needs no password and no network. Firmware the computer installs at start, and
+    // SBAT's level, which shim applies at start, may change PCR 7. Exits with 2 when
     // nothing waits. On battery fwupd may leave out firmware that needs AC power, marking the device with the
     // problem require-ac-power; it comes back on AC.
     Process {
         id: firmwareCheck
-        readonly property var pcr7Plugins: ["uefi_dbx", "uefi_db", "uefi_kek", "uefi_pk", "uefi_sbat"]
+        // Secure Boot's keys and revocations, and firmware the computer installs at start, as firmware-updates.
+        readonly property var tpmPlugins: ["uefi_dbx", "uefi_db", "uefi_kek", "uefi_pk", "uefi_capsule", "uefi_sbat"]
         command: ["env", "LC_ALL=C", "fwupdmgr", "get-updates", "--json", "--no-unreported-check", "--no-metadata-check"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -553,11 +589,12 @@ Singleton {
                 root.firmwareList = devices.filter(d => (d.Releases ?? []).length > 0).map(d => {
                     const release = d.Releases[0];
                     return {
+                        id: d.DeviceId ?? "",
                         name: d.Name ?? "",
                         version: release.Version ?? "",
                         size: Number(release.Size ?? 0),
                         urgent: ["high", "critical"].includes(release.Urgency),
-                        pcr7: firmwareCheck.pcr7Plugins.includes(d.Plugin) ? "yes" : d.Plugin === "uefi_capsule" ? "maybe" : "",
+                        tpm: firmwareCheck.tpmPlugins.includes(d.Plugin),
                         ac: (d.Flags ?? []).includes("require-ac") || (d.Problems ?? []).includes("require-ac-power")
                     };
                 });
@@ -604,11 +641,22 @@ Singleton {
 
         stdinEnabled: true
 
-        // The service has written the progress file, which is followed from then on.
+        // The service has written the progress file, which is followed from then on. It asks for the chosen
+        // firmware and the password here, never in that file, which any user can read.
         stdout: SplitParser {
             onRead: line => {
-                if (line === "started")
+                if (line === "started") {
                     progressFile.reload();
+                } else if (line === "firmware") {
+                    offline.write(`${root.chosenFirmware.join(" ")}\n`);
+                } else if (line === "password") {
+                    offline.write(`${JSON.stringify({
+                        password: root.heldPassword
+                    })}\n`);
+                    root.heldPassword = "";
+                } else if (line === "no password") {
+                    root.heldPassword = "";
+                }
             }
         }
         stderr: StdioCollector {
@@ -617,6 +665,8 @@ Singleton {
 
         onExited: exitCode => {
             root.preparing = "";
+            root.heldPassword = "";
+            root.chosenFirmware = [];
             if (exitCode !== 0 && exitCode !== 126)
                 console.warn(log, "offline update ended:", exitCode, offlineErrors.text.trim());
             progressFile.reload();
@@ -666,7 +716,8 @@ Singleton {
                 packages: root.packages,
                 flatpaks: root.flatpaks,
                 firmware: root.firmwareList,
-                recoveryKeyNeeded: root.recoveryKeyNeeded,
+                tpmFirmware: root.tpmFirmware.map(f => f.name),
+                warning: root.warning,
                 security: root.securityCount,
                 notify: root.notify,
                 upToDateSince: new Date(root.upToDateSince).toISOString(),

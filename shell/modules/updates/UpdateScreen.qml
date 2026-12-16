@@ -7,7 +7,7 @@ import qs.services
 
 // Full screen while updates download before an offline update, held as a session lock, so the desktop, its
 // shortcuts and applications are out of reach; only volume, brightness and the power button work. It shows
-// how many updates and megabytes have downloaded, and what firmware updates mean for the next start. Power
+// how many updates and megabytes have downloaded, and what firmware waits for a later update. Power
 // off now is the only way out while it downloads; after a failure, which changed nothing yet, as firmware
 // installs last and its own failures do not stop the update, it can also try again or return to the desktop. The progress is on the screen that had focus; other screens stay black.
 Scope {
@@ -16,8 +16,6 @@ Scope {
     property var mainScreen: null
     readonly property var progress: Updates.progress ?? ({})
     readonly property string phase: progress.state ?? "preparing"
-    // The update's own count, after its refresh of the firmware metadata; the list's until it has counted.
-    readonly property string recoveryKey: !BootUnlock.enabled ? "" : (progress.secureBoot ?? "pending") === "pending" ? Updates.recoveryKeyNeeded : progress.secureBoot
 
     Connections {
         target: Updates
@@ -110,17 +108,8 @@ Scope {
                     }
                 }
 
-                // What the firmware updates mean for this restart: the disk's recovery key, or firmware left for
-                // a later update on battery.
-                Label {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    visible: root.phase !== "failed" && root.recoveryKey !== ""
-                    wrapMode: Text.Wrap
-                    color: Theme.warning
-                    text: root.recoveryKey === "" ? "" : I18n.t(`updates.recoveryKey.${root.recoveryKey}`)
-                }
-
+                // Firmware left for a later update: on battery, or after the disk's TPM, which the user was
+                // not warned of or chose not to install.
                 Label {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
@@ -128,6 +117,15 @@ Scope {
                     wrapMode: Text.Wrap
                     color: Theme.muted
                     text: I18n.t("updates.screen.firmwareWaiting")
+                }
+
+                Label {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    visible: root.phase !== "failed" && (root.progress.firmwareHeld ?? 0) > 0
+                    wrapMode: Text.Wrap
+                    color: Theme.muted
+                    text: I18n.t("updates.screen.firmwareHeld")
                 }
 
                 Label {

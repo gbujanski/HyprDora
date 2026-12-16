@@ -12,7 +12,6 @@ Column {
 
     // The form open: "", "enable", "disable", "recoveryKey" or "rebind".
     property string form: ""
-    property bool copied: false
     // Turning off with the recovery key, once the TPM refused the password; until the form closes.
     property bool keyNeeded: false
     readonly property bool needsKey: form === "rebind" || (form === "disable" && keyNeeded)
@@ -275,58 +274,11 @@ Column {
         }
     }
 
-    // A new recovery key, until the user says it is saved: copying or printing it leaves it shown.
-    Column {
+    // A new recovery key, until the user says it is saved.
+    RecoveryKeyCard {
         width: root.width
         visible: BootUnlock.recoveryKey !== ""
-        spacing: Theme.px(8)
-
-        Label {
-            text: I18n.t("bootUnlock.recoveryKey")
-            font.pixelSize: Theme.fontSizeTitle
-        }
-
-        // Two groups a line, to read and write down, with every dash, as the start takes all of them or none; not selectable, so it leaves only through the sensitive
-        // copy.
-        Label {
-            width: root.width
-            text: BootUnlock.recoveryKey.split("-").reduce((lines, group, i) => lines + (i === 0 ? "" : i % 2 === 0 ? "-\n" : "-") + group, "")
-            font.family: "monospace"
-            font.pixelSize: Theme.fontSizeLarge
-        }
-
-        Label {
-            width: root.width
-            text: I18n.t("bootUnlock.keepKey")
-            color: Theme.muted
-            wrapMode: Text.WordWrap
-        }
-
-        Row {
-            spacing: Theme.px(8)
-
-            TextButton {
-                text: root.copied ? I18n.t("bootUnlock.copied") : I18n.t("bootUnlock.copy")
-                onClicked: {
-                    Clipboard.copySecret(BootUnlock.recoveryKey);
-                    root.copied = true;
-                }
-            }
-
-            TextButton {
-                visible: Printers.printers.length > 0
-                text: I18n.t("bootUnlock.print")
-                onClicked: BootUnlock.printRecoveryKey()
-            }
-
-            TextButton {
-                text: I18n.t("bootUnlock.saved")
-                primary: true
-                onClicked: {
-                    root.copied = false;
-                    BootUnlock.forgetRecoveryKey();
-                }
-            }
-        }
+        key: BootUnlock.recoveryKey
+        onSaved: BootUnlock.forgetRecoveryKey()
     }
 }

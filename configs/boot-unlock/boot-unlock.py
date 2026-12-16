@@ -13,11 +13,17 @@ or, run by the package's removal:
     release
 or, run by hyprdora's rollback, on the system about to take the running one's place:
     restored DIRECTORY
+or, run by offline-update around a firmware update that changes Secure Boot's keys or revocations:
+    firmware-ready   nothing on stdin: whether a binding can be predicted, "off" when it is off
+    firmware-check   {"password": ...}, before fwupd writes anything
+    firmware-bind    {"password": ...}, after it has, before the restart
+or, run at start by hyprdora-boot-unlock-settle.service after such a restart:
+    settle
 
 The request is one line of JSON on stdin, so no password is in the arguments. The answer is JSON lines on
 stdout: {"recoveryKey": ...}, a key that counts only once {"result": "done"} follows; {"leftover": true}
 before that "done" when an earlier passphrase or key could not be removed and still opens the disk; or {"result": "wrong",
-"field": "disk" | "password" | "recoveryKey"}, or {"result": "failed", "message": ...}.
+"field": "disk" | "password" | "recoveryKey" | "pin"}, or {"result": "failed", "message": ...}, or {"result": "off"}.
 
 The TPM keeps the disk's key sealed to PCR 7, the Secure Boot state, and gives it out only with a PIN, which
 is the account's password, so one password typed at start opens the disk, the session and the keyring:
@@ -33,19 +39,29 @@ wait beside its successor: systemd-cryptenroll replaces one to the same PCRs its
 A PIN reaches systemd-cryptenroll only through its PIN and NEWPIN variables, which it has no other way to
 take without a terminal; a root process's environment is readable by root alone. Each PIN is checked first
 with cryptsetup, which gives up after one wrong try, where systemd-cryptenroll would ask again and wait.
+
+A firmware update that writes Secure Boot's variables changes PCR 7 at the next start, where the TPM would
+refuse. Before the restart, PCR 7 as that start will measure it is worked out from the firmware's own log of
+this start, with each variable's measurement made again from what it holds now, and a second binding is
+added to that value beside the first. The log must give the TPM's PCR 7 and each variable's measurement as
+the firmware made it, or nothing is bound and offline-update leaves those updates for later. Nothing of the
+value comes from the caller. The first start after it keeps the binding that matches and removes the other.
 """
 
 import contextlib
 import ctypes
 import errno
+import hashlib
 import json
 import os
 import pwd
 import re
 import secrets
 import socket
+import struct
 import subprocess
 import sys
+import uuid
 
 CRYPTTAB = "/etc/crypttab"
 PAM = "/etc/pam.d/sddm-autologin"
@@ -69,6 +85,16 @@ RECOVERY_SLOT = "systemd-recovery"
 PASSWORD_SLOT = "password"  # noqa: S105
 # Whether rebuild_initramfs has begun, so a failure after it has the images to write again.
 images_changed = False
+# The firmware's log of what it measured at this start, PCR 7's value now, and the variables as they are.
+EVENT_LOG = "/sys/kernel/security/tpm0/binary_bios_measurements"
+PCR7 = "/sys/class/tpm/tpm0/pcr-sha256/7"
+EFIVARS = "/sys/firmware/efi/efivars"
+# The bindings before and after a firmware update, until the start after it settles which one stays.
+FIRMWARE_STATE = "/var/lib/hyprdora/boot-unlock-firmware.json"
+# The TCG's event types: a Secure Boot variable as the firmware found it, and a key it verified a program with.
+EV_EFI_VARIABLE_DRIVER_CONFIG = 0x80000001
+EV_EFI_VARIABLE_AUTHORITY = 0x800000E0
+TPM_ALG_SHA256 = 0x000B
 
 PAM_BEGIN = (
     "# hyprdora boot-unlock: the password typed at start, checked as the account's"
@@ -119,14 +145,20 @@ def run(command, stdin=None, env=None):
         Failure: with the last line of its error output, when it fails; never its standard output, which
         may hold a recovery key.
     """
-    result = subprocess.run(
-        command,
-        input=stdin,
-        check=False,
-        capture_output=True,
-        text=True,
-        env={**os.environ, **(env or {})},
-    )
+    try:
+        result = subprocess.run(
+            command,
+            input=stdin,
+            check=False,
+            capture_output=True,
+            text=True,
+            env={**os.environ, **(env or {})},
+            # systemd-cryptenroll asks for a PIN the TPM refused through the password agents, which nobody
+            # answers here; a TPM's work takes seconds. Not dracut, which a slow computer may need longer for.
+            timeout=300 if command[0] in ("systemd-cryptenroll", "cryptsetup") else None,
+        )
+    except subprocess.TimeoutExpired:
+        raise Failure(f"{command[0]} did not finish") from None
     if result.returncode != 0:
         lines = [line.strip() for line in result.stderr.splitlines() if line.strip()]
         raise Failure(lines[-1] if lines else f"{command[0]} failed")
@@ -410,7 +442,7 @@ def wipe_added(device, before):
         wipe_slots(device, now.items() - before.items())
 
 
-def enroll_tpm(device, unlock, pin):
+def enroll_tpm(device, unlock, pin, pcr7=None):
     """Binds the disk's key to the TPM with a PIN and tries it. An earlier binding to the same PCRs goes with
     it, as systemd-cryptenroll replaces that itself; one to others stays.
 
@@ -418,19 +450,26 @@ def enroll_tpm(device, unlock, pin):
         device: the encrypted partition.
         unlock: ("key", passphrase or recovery key) or ("pin", the current PIN).
         pin: the new PIN.
+        pcr7: PCR 7's value at a later start, in hex, to bind to rather than its value now. Such a binding
+            cannot be tried before that start.
+
+    Returns:
+        the new slot, as one of key_slots's items.
     """
     before = key_slots(device)
     command = [
         "systemd-cryptenroll",
         "--tpm2-device=auto",
         "--tpm2-with-pin=yes",
-        "--tpm2-pcrs=7",
+        "--tpm2-pcrs=7" if pcr7 is None else f"--tpm2-pcrs=7:sha256={pcr7}",
     ]
     cryptenroll(command, device, unlock, {"NEWPIN": pin})
-    for _, (kind, token, _) in key_slots(device).items() - before.items():
+    for slot in key_slots(device).items() - before.items():
+        kind, token, _ = slot[1]
         if kind == TPM_SLOT:
-            check_pin(device, pin, token)
-            return
+            if pcr7 is None:
+                check_pin(device, pin, token)
+            return slot
     raise Failure("systemd-cryptenroll added no TPM slot")
 
 
@@ -707,6 +746,9 @@ def restored(root):
     name, device = system_disk()
     bound = any(kind == TPM_SLOT for kind, _, _ in key_slots(device).values())
     user = owner()
+    # A binding ahead waiting for the restart, which the other system's start is: no snapshot holds the
+    # disk's slots, so the note goes with them, or a binding to the old PCR 7 would stay for good.
+    note = read_file(FIRMWARE_STATE)
     asks_tpm = any(
         line.split()[:1] == [name] and "tpm2-device=" in line
         for line in read_lines(CRYPTTAB)
@@ -714,6 +756,9 @@ def restored(root):
     # From here every path is the other system's, its links too. Nothing is run in it.
     os.chroot(root)
     os.chdir("/")
+    # Without it settle keeps both bindings, which setting it up again replaces: no reason to stop here.
+    with contextlib.suppress(OSError):
+        restore_file(FIRMWARE_STATE, note)
     if bound and asks_tpm:
         set_crypttab(name, True)
     if bound and user:
@@ -770,17 +815,269 @@ def rebind(user, request, name, device):
 
 def change_password(user, request, name, device):
     """Gives the TPM the account's new password; the old one, which the TPM must take, is the proof. A
+    binding ahead of a firmware update's restart gets it too, as passwd has already changed the account's. A
     failure leaves the old one at start, which is noted as such a start is, so that a shell started later
     offers to set it up again."""
     current, new = request["current"], request["new"]
     try:
         check_pin(device, current)
         check_password(user, new)
-        rebind_tpm(device, ("pin", current), new)
+        state = read_state()
+        ahead = state if state and state["boot"] == boot_id() else None
+        if not ahead:
+            rebind_tpm(device, ("pin", current), new)
+        else:
+            # systemd-cryptenroll unlocks with the first TPM binding alone, which may be the one ahead, so that
+            # goes first, the old password with it; a failure from here leaves the next start to ask for the
+            # recovery key, as the update's warning said, and no binding to the old password.
+            if ahead["new"] in key_slots(device).items():
+                wipe_slots(device, [ahead["new"]])
+            os.remove(FIRMWARE_STATE)
+            rebind_tpm(device, ("pin", current), new)
+            slots = key_slots(device)
+            fresh = enroll_tpm(device, ("pin", new), new, ahead["newPcr"])
+            write_state(slots, ahead["oldPcr"], fresh, ahead["newPcr"])
     except (Failure, Wrong, OSError):
         note_start("mismatch")
         raise
     note_start("tpm")
+
+
+def read_events():
+    """Reads the firmware's log of this start, in the TCG's crypto-agile format: a first event in SHA-1's
+    layout names the hashes the others carry, each event then its PCR, type, digests and data.
+
+    Returns:
+        list: (pcr, type, SHA-256 digest or None, data) for each event.
+    """
+    with open(EVENT_LOG, "rb") as f:
+        log = f.read()
+    try:
+        size = struct.unpack_from("<I", log, 28)[0]
+        spec = log[32 : 32 + size]
+        if not spec.startswith(b"Spec ID Event03\0"):
+            raise Failure("the firmware's log is not in the TCG's crypto-agile format")
+        count = struct.unpack_from("<I", spec, 24)[0]
+        sizes = dict(struct.unpack_from("<HH", spec, 28 + 4 * i) for i in range(count))
+        events = []
+        offset = 32 + size
+        while offset < len(log):
+            pcr, kind, count = struct.unpack_from("<III", log, offset)
+            offset += 12
+            digests = {}
+            for _ in range(count):
+                algorithm = struct.unpack_from("<H", log, offset)[0]
+                digests[algorithm] = log[offset + 2 : offset + 2 + sizes[algorithm]]
+                offset += 2 + sizes[algorithm]
+            size = struct.unpack_from("<I", log, offset)[0]
+            data = log[offset + 4 : offset + 4 + size]
+            if len(data) != size:
+                raise Failure("the firmware's log ends inside an event")
+            events.append((pcr, kind, digests.get(TPM_ALG_SHA256), data))
+            offset += 4 + size
+    except (struct.error, KeyError) as error:
+        raise Failure("the firmware's log is unreadable") from error
+    return events
+
+
+def measured_variable(data):
+    """Reads a measured variable, UEFI_VARIABLE_DATA: its GUID, the lengths of its name in characters and of
+    its contents, its name in UTF-16 and its contents.
+
+    Returns:
+        (name, contents): the name as efivarfs has it, such as dbx-d719b2cb-…, and the bytes measured.
+    """
+    try:
+        chars, length = struct.unpack_from("<QQ", data, 16)
+        name = data[32 : 32 + 2 * chars].decode("utf-16-le")
+    except (struct.error, UnicodeDecodeError) as error:
+        raise Failure("a variable in the firmware's log is unreadable") from error
+    if len(data) != 32 + 2 * chars + length:
+        raise Failure("a variable in the firmware's log is unreadable")
+    return f"{name}-{uuid.UUID(bytes_le=data[:16])}", data[32 + 2 * chars :]
+
+
+def variable_now(name):
+    """Returns a variable's contents as the next start will find them; efivarfs puts its attributes first."""
+    try:
+        with open(os.path.join(EFIVARS, name), "rb") as f:
+            return f.read()[4:]
+    except FileNotFoundError:
+        return b""
+
+
+def predict_pcr7():
+    """Works out PCR 7 for the next start: the firmware's log of this one replayed, each Secure Boot variable
+    it measured measured again from what it holds now, as an update writes it at once and the firmware reads
+    it at the next start. Shim's own measurements, such as SbatLevel, are taken as they were.
+
+    Returns:
+        (now, next): PCR 7's value now and at the next start, in hex; the same when nothing has changed.
+
+    Raises:
+        Failure: when the log does not give PCR 7 as the TPM has it, the firmware measures a variable
+        otherwise than this does, or db no longer holds the key that verified the boot loader, as no value
+        could then be trusted.
+    """
+    replayed = predicted = bytes(32)
+    variables = {}
+    for pcr, kind, digest, data in read_events():
+        if pcr != 7:
+            continue
+        if digest is None:
+            raise Failure("the firmware's log has no SHA-256 measurements")
+        new = digest
+        if kind == EV_EFI_VARIABLE_DRIVER_CONFIG:
+            if hashlib.sha256(data).digest() != digest:
+                raise Failure("the firmware measures Secure Boot's variables otherwise")
+            name, contents = measured_variable(data)
+            variables[name] = variable_now(name)
+            if variables[name] != contents:
+                chars = struct.unpack_from("<Q", data, 16)[0]
+                header = data[:16] + struct.pack("<QQ", chars, len(variables[name]))
+                new = hashlib.sha256(
+                    header + data[32 : 32 + 2 * chars] + variables[name]
+                ).digest()
+        elif kind == EV_EFI_VARIABLE_AUTHORITY:
+            name, contents = measured_variable(data)
+            if name in variables and contents not in variables[name]:
+                raise Failure(f"{name} no longer holds the key that verified the start")
+        replayed = hashlib.sha256(replayed + digest).digest()
+        predicted = hashlib.sha256(predicted + new).digest()
+    with open(PCR7) as f:
+        now = f.read().strip().lower()
+    if replayed.hex() != now:
+        raise Failure("the firmware's log does not give PCR 7")
+    return now, predicted.hex()
+
+
+def check_predictable():
+    """Checks, before anything is written, that the prediction gives PCR 7 as it is now: a variable it would
+    measure otherwise than the firmware did, as one the firmware sees and efivarfs does not, shows here.
+
+    Raises:
+        Failure: when it does not, or cannot be made.
+    """
+    try:
+        now, then = predict_pcr7()
+    except (ValueError, struct.error) as error:
+        raise Failure(f"the firmware's log is unreadable: {error}") from error
+    if then != now:
+        raise Failure("Secure Boot's variables differ from what this start measured")
+
+
+def firmware_ready(user, request, name, device):
+    """Says whether PCR 7 can be predicted on this computer, before the password is asked for."""
+    if not any(kind == TPM_SLOT for kind, _, _ in key_slots(device).values()):
+        raise Failure("the TPM is not bound")
+    check_predictable()
+
+
+def firmware_check(user, request, name, device):
+    """Checks, before fwupd writes anything, that a binding could follow: the password is the account's and
+    the TPM takes it, which costs one of its tries only when it is the account's, though then also when the
+    TPM's PIN has drifted from it, as after passwd outside HyprDora, and PCR 7 can be predicted.
+    """
+    password = request["password"]
+    check_password(user, password)
+    check_predictable()
+    check_pin(device, password)
+
+
+def firmware_bind(user, request, name, device):
+    """After fwupd has written Secure Boot's variables: binds the TPM to PCR 7 as the next start will measure
+    it, beside the binding there is, which the start after it removes once one of them has opened the disk.
+    Should that fail, nothing is undone, as the variables are written: the start asks for the recovery key,
+    as the user was warned before choosing to install."""
+    password = request["password"]
+    check_password(user, password)
+    try:
+        now, then = predict_pcr7()
+        if then == now:
+            return
+        slots = key_slots(device)
+        state = read_state()
+        if state and state["newPcr"] == then and state["new"] in slots.items():
+            return
+        new = enroll_tpm(device, ("pin", password), password, then)
+    except (Failure, Wrong, OSError, ValueError, struct.error) as error:
+        raise Failure(f"the TPM was not bound for the next start: {error}") from error
+    # The binding is made: a note that cannot be written leaves both, which setting it up again replaces.
+    with contextlib.suppress(OSError):
+        write_state(slots, now, new, then)
+
+
+def write_state(slots, old_pcr, new, new_pcr):
+    """Notes a binding ahead for settle at the next start and for the commands that bind anew before it.
+
+    Args:
+        slots: key_slots before it was made, whose TPM bindings are the old ones.
+        old_pcr: PCR 7 now, in hex.
+        new: its slot, as one of key_slots's items.
+        new_pcr: PCR 7 at the next start, in hex.
+    """
+    old = [slot for slot in slots.items() if slot[1][0] == TPM_SLOT]
+    note = {"boot": boot_id(), "old": old, "oldPcr": old_pcr, "new": new, "newPcr": new_pcr}
+    write_file(FIRMWARE_STATE, [json.dumps(note)], 0o600)
+
+
+def boot_id():
+    """Returns this start's id, which tells a binding made ahead of the restart still to come."""
+    with open("/proc/sys/kernel/random/boot_id") as f:
+        return f.read().strip()
+
+
+def check_no_binding_ahead():
+    """Refuses to set it up anew between a binding ahead and its restart: that replaces every binding, the
+    one for the next start too, which would then ask for the recovery key. So do turning it off and a new
+    recovery key, which unlock with the TPM: systemd-cryptenroll tries only the first binding, which may be
+    the one ahead. A password change carries it over.
+
+    Raises:
+        Failure: while a binding made at this start waits for the restart.
+    """
+    state = read_state()
+    if state and state["boot"] == boot_id():
+        raise Failure("restart first, to finish the firmware update")
+
+
+def read_state():
+    """Returns firmware_bind's note as JSON gives it, with each slot as key_slots's items, or None."""
+    try:
+        with open(FIRMWARE_STATE) as f:
+            state = json.load(f)
+        return {
+            "boot": state["boot"],
+            "old": {(number, tuple(about)) for number, about in state["old"]},
+            "oldPcr": state["oldPcr"],
+            "new": (state["new"][0], tuple(state["new"][1])),
+            "newPcr": state["newPcr"],
+        }
+    except FileNotFoundError:
+        return None
+    except (ValueError, KeyError, TypeError, IndexError):
+        remove_file(FIRMWARE_STATE)
+        return None
+
+
+def settle():
+    """At the first start after firmware_bind: keeps the binding to PCR 7 as it is now and removes the other.
+    When neither matches, as after another firmware change, both stay until it is set up again, which
+    replaces every binding."""
+    state = read_state()
+    # Not in the start that made it, as a soft-reboot keeps it: PCR 7 has not changed yet.
+    if state is None or state["boot"] == boot_id():
+        return
+    _, device = system_disk()
+    with open(PCR7) as f:
+        now = f.read().strip().lower()
+    slots = key_slots(device).items()
+    # Only with the matching binding still there, so the TPM is never left without one.
+    if now == state["newPcr"] and state["new"] in slots:
+        wipe_slots(device, state["old"] & slots)
+    elif now == state["oldPcr"] and state["old"] & slots:
+        wipe_slots(device, {state["new"]} & slots)
+    remove_file(FIRMWARE_STATE)
 
 
 COMMANDS = {
@@ -789,6 +1086,11 @@ COMMANDS = {
     "recovery-key": recovery_key,
     "rebind": rebind,
     "change-password": change_password,
+}
+FIRMWARE_COMMANDS = {
+    "firmware-ready": firmware_ready,
+    "firmware-check": firmware_check,
+    "firmware-bind": firmware_bind,
 }
 
 
@@ -883,6 +1185,8 @@ def main():
     arguments = 3 if sys.argv[1:2] == ["restored"] else 2
     if len(sys.argv) != arguments or sys.argv[1] not in (
         *COMMANDS,
+        *FIRMWARE_COMMANDS,
+        "settle",
         "login",
         "release",
         "restored",
@@ -899,23 +1203,32 @@ def main():
             release()
             run(["systemctl", "daemon-reload"])
         return 0
-    if sys.argv[1] == "restored":
-        # Not through pkexec, whose prompt says nothing of a directory to change.
-        if "PKEXEC_UID" in os.environ:
-            print("boot-unlock: restored is for hyprdora's rollback", file=sys.stderr)
-            return 2
+    # Not through pkexec: these are for hyprdora's rollback, offline-update and the start, run as root.
+    if sys.argv[1] in ("restored", "settle", *FIRMWARE_COMMANDS) and "PKEXEC_UID" in os.environ:
+        print(f"boot-unlock: {sys.argv[1]} is not for pkexec", file=sys.stderr)
+        return 2
+    if sys.argv[1] in ("restored", "settle"):
         try:
-            restored(sys.argv[2])
+            if sys.argv[1] == "restored":
+                restored(sys.argv[2])
+            else:
+                settle()
         except (Failure, OSError) as error:
             print(f"boot-unlock: {error}", file=sys.stderr)
             return 1
         return 0
-    if "PKEXEC_UID" not in os.environ:
-        print("boot-unlock: run it through pkexec", file=sys.stderr)
-        return 2
-    user = pwd.getpwuid(int(os.environ["PKEXEC_UID"])).pw_name
+    if sys.argv[1] in FIRMWARE_COMMANDS:
+        if not owner():
+            answer(result="off")
+            return 0
+        user = owner()
+    else:
+        if "PKEXEC_UID" not in os.environ:
+            print("boot-unlock: run it through pkexec", file=sys.stderr)
+            return 2
+        user = pwd.getpwuid(int(os.environ["PKEXEC_UID"])).pw_name
     try:
-        request = json.loads(sys.stdin.readline())
+        request = json.loads(sys.stdin.readline() or "{}")
         if not isinstance(request, dict) or not all(
             isinstance(v, str) for v in request.values()
         ):
@@ -924,8 +1237,10 @@ def main():
             raise Failure("it is not on for this account")
         if sys.argv[1] in ("enable", "disable"):
             check_not_replaced()
+        if sys.argv[1] in ("enable", "rebind", "disable", "recovery-key"):
+            check_no_binding_ahead()
         name, device = system_disk()
-        COMMANDS[sys.argv[1]](user, request, name, device)
+        {**COMMANDS, **FIRMWARE_COMMANDS}[sys.argv[1]](user, request, name, device)
     except (ValueError, KeyError):
         answer(result="failed", message="unreadable request")
         return 2
