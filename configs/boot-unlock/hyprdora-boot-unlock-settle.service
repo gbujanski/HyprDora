@@ -1,0 +1,9 @@
+# After a firmware update bound the TPM ahead of the restart, keeps the binding that matches this start.
+[Unit]
+Description=HyprDora disk binding after a firmware update
+ConditionPathExists=/var/lib/hyprdora/boot-unlock-firmware.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/hyprdora/boot-unlock settle
+

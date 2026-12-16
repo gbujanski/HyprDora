@@ -8,7 +8,9 @@ import qs.services
 
 // Password prompt for administrator actions: the session's polkit agent. It only collects the password;
 // polkit hands it to its own root helper, which checks it with PAM and reports to polkitd, so nothing here
-// can grant an action. The window shows polkit's own message and the action id, unchanged.
+// can grant an action. The window shows polkit's own message and the action id, unchanged. The password for
+// an update at restart with firmware the disk's TPM measures is also held for it, to bind the TPM ahead of the
+// restart, as typing it twice in a row would; boot-unlock checks it is the account's before it uses it.
 // A dev shell runs beside the session's own shell, and a session has one agent, so it does not register.
 Scope {
     id: root
@@ -43,6 +45,8 @@ Scope {
                 function submit() {
                     if (!host.flow?.isResponseRequired)
                         return;
+                    if (host.flow.actionId === "org.hyprdora.offline-update-firmware" && field.secret)
+                        Updates.offerPassword(field.text);
                     host.flow.submit(field.text);
                     field.clear();
                 }

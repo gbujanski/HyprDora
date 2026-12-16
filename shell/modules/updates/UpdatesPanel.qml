@@ -209,21 +209,6 @@ BarPanel {
                 }
                 spacing: Theme.px(6)
 
-                Label {
-                    width: parent.width
-                    bottomPadding: Theme.px(4)
-                    visible: Updates.recoveryKeyNeeded !== ""
-                    wrapMode: Text.Wrap
-                    color: Theme.warning
-                    text: Updates.recoveryKeyNeeded === "" ? "" : I18n.t(`updates.recoveryKey.${Updates.recoveryKeyNeeded}`)
-                }
-
-                TextButton {
-                    visible: Updates.recoveryKeyNeeded !== ""
-                    text: I18n.t("updates.recoveryKey.open")
-                    onClicked: Panels.openSettings("user")
-                }
-
                 // Firmware installs only at restart, so with nothing else it has nothing to do.
                 TextButton {
                     width: parent.width

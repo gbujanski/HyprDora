@@ -129,15 +129,18 @@ Singleton {
         done = false;
     }
 
-    /** Prints the recovery key on the default printer, or the first one. */
-    function printRecoveryKey() {
+    /**
+     * Prints a recovery key on the default printer, or the first one.
+     * @param {string} key  the key, as the settings or the update screen show it
+     */
+    function printRecoveryKey(key) {
         const printer = Printers.printers.find(p => p.isDefault) ?? Printers.printers[0];
-        if (!printer || recoveryKey === "")
+        if (!printer || key === "")
             return;
         printJob.createObject(root, {
             secret: `${I18n.t("bootUnlock.printTitle", {
                 host: SystemInfo.name
-            })}\n\n${recoveryKey}\n`
+            })}\n\n${key}\n`
         }).start(printer.name);
     }
 

@@ -16,5 +16,22 @@
       <allow_active>auth_admin_keep</allow_active>
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/hyprdora/offline-update</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">start</annotate>
+  </action>
+
+  <!-- With firmware that changes what the disk's TPM measures at start: the password binds the TPM to the
+       next start, so it is always asked for, never kept from an earlier prompt. -->
+  <action id="org.hyprdora.offline-update-firmware">
+    <description>Install system and firmware updates</description>
+    <description xml:lang="pl">Instalacja aktualizacji systemu i firmware'u</description>
+    <message>Authentication is required to download updates and install them, firmware included, on restart</message>
+    <message xml:lang="pl">Wymagane jest uwierzytelnienie, aby pobrać aktualizacje i zainstalować je razem z firmware'em przy ponownym uruchomieniu</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/hyprdora/offline-update</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">start-firmware</annotate>
   </action>
 </policyconfig>

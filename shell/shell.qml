@@ -119,6 +119,7 @@ ShellRoot {
     PolkitDialog {}
     UpdatesPanel {}
     UpdateScreen {}
+    FirmwareWarning {}
     Overview {}
     CheatSheet {}
     ExtrasWindow {}

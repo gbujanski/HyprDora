@@ -14,12 +14,12 @@ Items marked *the author's decision* need a new package or another choice, laid 
 
 In this order, each started once the one before it is committed.
 
-- [ ] Firmware updates without the recovery key: after `fwupd` writes a new Secure Boot `dbx`, `db` or `KEK` and before the restart, work out PCR 7 for the next start from the firmware's event log, with the changed variable's new contents, and bind the disk's key to it (`systemd-cryptenroll --tpm2-pcrs=7:sha256=…`), asking for the account's password once; the old binding stays until a start succeeds, and a wrong prediction falls back to the recovery key. Tried in the `enc` test machine first
 - [ ] A battery charge limit, where the battery offers `charge_control_end_threshold` or `charge_types` (the Dell does, the MacBook not)
 - [ ] Text from the screen: part of the screen to text in the clipboard, next to screenshots (`tesseract`: *the author's decision*)
 - [ ] Accessibility beyond the magnifier: high contrast, sticky keys, an on-screen keyboard (*the author's decision*)
 - [ ] Recording shortcuts in a nested session: there `SUPER` binds are `ALT`, or `CTRL` where `ALT` is taken, and recording does not map them back, so `CTRL + ALT + 8` is saved as `SUPER + CTRL + 8`; a combination with both `CTRL` and `ALT` gets `CTRL` twice in `hypr/lib/binds.lua`
 - [ ] The laptop as the phone's hands-free set (Bluetooth HFP): PipeWire's `hfp_hf` role and telephony service, off by default. Doubtful on the MacBook, where SCO audio on Broadcom chips is troublesome
+- [ ] The update at restart keeps its errors: `offline-update` writes them, such as a firmware device that failed or the disk's TPM not bound ahead, to its standard error, which goes to the shell through pkexec and is lost with the restart; they belong in the journal, where they can be read after it
 
 ## Later, while HyprDora has one user
 

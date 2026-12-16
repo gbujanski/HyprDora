@@ -307,6 +307,10 @@ install -Dpm 644 configs/dracut/90-hyprdora.conf %{buildroot}%{_prefix}/lib/drac
 install -Dpm 755 configs/dracut/46hyprdora-splash/module-setup.sh %{buildroot}%{_prefix}/lib/dracut/modules.d/46hyprdora-splash/module-setup.sh
 install -Dpm 755 configs/boot-unlock/boot-unlock.py %{buildroot}%{_libexecdir}/%{name}/boot-unlock
 install -Dpm 644 configs/boot-unlock/org.hyprdora.boot-unlock.policy %{buildroot}%{_datadir}/polkit-1/actions/org.hyprdora.boot-unlock.policy
+# Needs no enabling either: it comes with its place in multi-user.target and runs only after a firmware update.
+install -Dpm 644 configs/boot-unlock/hyprdora-boot-unlock-settle.service %{buildroot}%{_prefix}/lib/systemd/system/hyprdora-boot-unlock-settle.service
+install -d %{buildroot}%{_prefix}/lib/systemd/system/multi-user.target.wants
+ln -s ../hyprdora-boot-unlock-settle.service %{buildroot}%{_prefix}/lib/systemd/system/multi-user.target.wants/hyprdora-boot-unlock-settle.service
 install -Dpm 644 configs/boot-unlock/keyring-timeout.conf %{buildroot}%{_prefix}/lib/systemd/system/systemd-cryptsetup@.service.d/50-hyprdora-keyring.conf
 install -Dpm 644 configs/plymouth/hyprdora/hyprdora.plymouth %{buildroot}%{_datadir}/plymouth/themes/hyprdora/hyprdora.plymouth
 install -pm 644 configs/plymouth/hyprdora/pixel.png %{buildroot}%{_datadir}/plymouth/themes/hyprdora/pixel.png
@@ -494,6 +498,8 @@ fi
 %{_prefix}/lib/dracut/dracut.conf.d/90-hyprdora.conf
 %{_prefix}/lib/dracut/modules.d/46hyprdora-splash
 %{_prefix}/lib/systemd/system/systemd-cryptsetup@.service.d/50-hyprdora-keyring.conf
+%{_prefix}/lib/systemd/system/hyprdora-boot-unlock-settle.service
+%{_prefix}/lib/systemd/system/multi-user.target.wants/hyprdora-boot-unlock-settle.service
 %config(noreplace) %{_sysconfdir}/dnf/protected.d/hyprdora.conf
 %config(noreplace) %{_sysconfdir}/pam.d/hyprdora-lock
 %{_datadir}/glib-2.0/schemas/90_hyprdora.gschema.override
