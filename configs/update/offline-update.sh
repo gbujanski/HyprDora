@@ -108,7 +108,12 @@ decide_tpm() {
     say firmware
     read -r -t 60 -a releases || return
     for release in "${releases[@]}"; do
-        [[ $release =~ ^[0-9a-f]{40}=[A-Za-z0-9._+-]{1,64}$ ]] && tpmOptions+=(--allow "$release")
+        # The version is only compared with fwupd's own, so any text but "=" will do.
+        if [[ $release =~ ^[0-9a-f]{40}=[^=]{1,128}$ ]]; then
+            tpmOptions+=(--allow "$release")
+        else
+            echo "firmware held, as its release was not read: $release" >&2
+        fi
     done
     if [[ $result != *'"done"'* ]]; then
         say "no password"
@@ -219,7 +224,7 @@ attempt() {
         while IFS= read -r device; do
             result=0
             errors=$(fwupdmgr update "$device" --assume-yes --no-reboot-check --no-unreported-check \
-                --no-metadata-check 2>&1) || result=$?
+                --no-metadata-check 2>&1 </dev/null) || result=$?
             if [ "$result" -ne 0 ] && [ "$result" -ne 2 ]; then
                 echo "firmware update of $device failed ($result): $(tail -n 1 <<<"$errors")" >&2
             fi
