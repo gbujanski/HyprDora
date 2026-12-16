@@ -176,15 +176,18 @@ boot_id() {
 }
 
 # Waits for a boot to end in SSH, answering the disk's questions on the way: the PIN, and the passphrase
-# or recovery key, which follows it when the TPM refuses.
+# or recovery key, which follows it when the TPM refuses. Each once a start: an update at restart starts twice.
 #   $1 the size of run.log before this boot, $2 the boot id before it, $3 the passphrase or recovery key, if not the usual one
 wait_up() {
-    local asked="" question id end=$((SECONDS + 240))
+    local asked="" question id starts=0 now end=$((SECONDS + 240))
     while [ $SECONDS -lt $end ]; do
         running || { echo "$KIND stopped: see $W/run.out" >&2; return 1; }
+        now=$(tail -c "+$(($1 + 1))" "$W/run.log" 2>/dev/null | grep -a -c -E "reboot: (Restarting system|machine restart)")
+        [ "$now" = "$starts" ] || { starts=$now; asked=""; }
         for question in "LUKS2 token PIN" passphrase "recovery key"; do
             [[ "$asked" != *"$question"* ]] || continue
-            tail -c "+$(($1 + 1))" "$W/run.log" 2>/dev/null | grep -a -c "Please enter $question" | grep -q -v '^0$' || continue
+            tail -c "+$(($1 + 1))" "$W/run.log" 2>/dev/null | awk -v n="$starts" '/reboot: (Restarting system|machine restart)/ { seen++; next } seen >= n' |
+                grep -a -c "Please enter $question" | grep -q -v '^0$' || continue
             asked="$asked${asked:+, }$question"
             case "$question" in
             passphrase) type_keys "${3:-$(secret disk-password tester-disk)}" ;;
