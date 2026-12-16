@@ -51,6 +51,13 @@
 #                   light LUX                 changes the light, 300 at first
 #                 It needs SETTINGS for a short time before dimming: {"idle": {"dim": 3, "ac": {"dim": 3}}};
 #                 `W -k Shift_L` brings the user back
+#   UPOWER        a laptop's battery of the test's own (tools/test-upower.py): UPower on the test's system bus,
+#                 at 85% and charging, with a charge limit at 50 and 90 that is off. In the body
+#                   battery state STATE         charging, discharging, full or pending
+#                   battery level PERCENT       the charge, such as 90
+#                   battery mains true|false    mains power plugged in or out
+#                   battery limit [true|false]  whether the charge limit is on; with a value, turns it on or off
+#                                               as another program would, which the shell reads when its panel opens
 #   LAYOUT        the display layout can be changed: the shell does not count the nested session's own window,
 #                 WAYLAND-1, as a monitor, and HYPRDORA-TEST is not put back at every reload. A laptop's screen
 #                 is `hyprctl output create headless eDP-1` in the body
@@ -119,7 +126,7 @@ outside() {
     # The graphics card for drawing alone, not the screens.
     for name in /dev/dri/renderD*; do args+=(--dev-bind "$name" "$name"); done
     # Only what a test needs to know, so no variable leads to the session.
-    for name in HOME USER LOGNAME LANG LC_ALL LC_TIME PATH TIMEOUT HOOKS KEYRING OPENMETEO SCREENS LAYOUT; do
+    for name in HOME USER LOGNAME LANG LC_ALL LC_TIME PATH TIMEOUT HOOKS KEYRING OPENMETEO SCREENS UPOWER LAYOUT; do
         [ -z "${!name:-}" ] || args+=(--setenv "$name" "${!name}")
     done
     args+=(--setenv XDG_RUNTIME_DIR "$RUNTIME" --setenv XDG_SESSION_TYPE wayland --setenv XDG_CURRENT_DESKTOP Hyprland
@@ -267,6 +274,31 @@ if [ -n "${OPENMETEO:-}" ]; then
     # The server is in the sandbox, where the shell finds no network.
     replace services/Network.qml 'property bool online: .*' 'property bool online: true'
 fi
+upower_pid=""
+if [ -n "${UPOWER:-}" ]; then
+    python3 -I "$R/tools/test-upower.py" >"$T/upower.out" 2>&1 &
+    upower_pid=$!
+    for _ in $(seq 1 40); do
+        grep -q ready "$T/upower.out" && break
+        sleep 0.1
+    done
+    grep -q ready "$T/upower.out" || { echo "the test's UPower did not start:"; cat "$T/upower.out"; exit 1; }
+fi
+battery() {
+    local test=(busctl call org.freedesktop.UPower /org/freedesktop/UPower/devices/battery_BAT0 org.hyprdora.Test)
+    case $1 in
+    state)
+        local -A states=([charging]=1 [discharging]=2 [full]=4 [pending]=5)
+        "${test[@]}" Set sv State u "${states[$2]}"
+        ;;
+    level) "${test[@]}" Set sv Percentage d "$2" ;;
+    mains) "${test[@]}" Mains b "$2" ;;
+    limit)
+        [ -z "${2:-}" ] || { busctl call org.freedesktop.UPower /org/freedesktop/UPower/devices/battery_BAT0 org.freedesktop.UPower.Device EnableChargeThreshold b "$2"; return; }
+        busctl get-property org.freedesktop.UPower /org/freedesktop/UPower/devices/battery_BAT0 org.freedesktop.UPower.Device ChargeThresholdEnabled ;;
+    esac
+}
+
 # Prints a file of notes and empties it.
 take() { cat "$1" && : >"$1"; }
 openmeteo() {
@@ -335,7 +367,7 @@ prompt_key() {
     hyprctl dispatch "hl.dsp.send_shortcut({ mods = \"\", key = \"$1\", window = \"class:^gcr-prompter\$\" })" >/dev/null
 }
 
-trap '[ -z "$openmeteo_pid" ] || kill "$openmeteo_pid" 2>/dev/null; [ -z "$prompter_pid" ] || kill "$prompter_pid" 2>/dev/null; keyring stop' EXIT
+trap '[ -z "$openmeteo_pid" ] || kill "$openmeteo_pid" 2>/dev/null; [ -z "$upower_pid" ] || kill "$upower_pid" 2>/dev/null; [ -z "$prompter_pid" ] || kill "$prompter_pid" 2>/dev/null; keyring stop' EXIT
 
 if [ -n "${KEYRING:-}" ]; then
     keyring start || exit 1
