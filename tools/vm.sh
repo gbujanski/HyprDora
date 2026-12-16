@@ -9,6 +9,8 @@
 #                          where asked for, and returns once SSH answers; TEXT goes in place of the last two
 #            stop          turns it off and waits until it is; one that does not answer is cut off
 #            reboot [TEXT] restarts it, as start does
+#            restarting CMD [TEXT]  runs CMD in it as root, which restarts it, as an update at restart does,
+#                          and waits for the start as reboot does
 #            run           boots it, SSH forwarded from 127.0.0.1 (copr 2226, iso 2225, enc 2224)
 #            bare          boots it without a network card, SSH over vsock; `mon device_add …` adds one
 #                          with USB=1 and run or bare, `mon device_add usb-host,vendorid=0x…,productid=0x…,id=NAME`
@@ -29,6 +31,8 @@
 #            heard [SECONDS]  prints each sound the shell starts in SECONDS, 30 at first, with the time since the
 #                          start; it needs `cards`, as a sound without an output never ends
 #            log           what its last boot wrote to the console, readable
+#            old-dbx       takes its Secure Boot revocation list back to the version before, as fwupd tells them
+#                          apart, turned off, so fwupd offers the newer again, for an update that changes PCR 7
 #            backup [NAME] copies it, turned off: the disk, the firmware's variables, the TPM and the passwords
 #            restore [NAME] puts that copy back; what was there is lost
 #            ipc ARGS      the shell's IPC, as in `ipc panel open sound`
@@ -322,6 +326,45 @@ install)
         -append "inst.stage2=hd:LABEL=$label inst.ks=http://10.0.2.2:8089/ks.cfg inst.text console=ttyS0,115200" \
         -netdev user,id=n0 -device virtio-net-pci,netdev=n0 -serial "file:$W/install.log"
     kill "$http" ;;
+old-dbx)
+    need_off
+    need virt-fw-vars python3-virt-firmware
+    raw=$W/vars.raw
+    qemu-img convert -O raw "$W/vars.qcow2" "$raw"
+    virt-fw-vars --input "$raw" --output-json "$W/vars.json" >/dev/null 2>&1
+    python3 -I - "$W/vars.json" <(zcat /usr/share/fwupd/quirks.d/builtin.quirk.gz) <<'PY' || { rm -f "$raw" "$W/vars.json"; exit 1; }
+import json, re, struct, sys
+path = sys.argv[1]
+# fwupd tells the list's version by its last hash, which its quirks name for each version.
+marks = dict(re.findall(r"\[UEFI\\CSUM_([0-9A-F]{64})\]\nVersionRaw = (\d+)", open(sys.argv[2]).read()))
+store = json.load(open(path))
+dbx = next(v for v in store["variables"] if v["name"] == "dbx")
+data = bytearray.fromhex(dbx["data"])
+# EFI_SIGNATURE_LISTs: type GUID, list size, header size, signature size, then the signatures, each an owner
+# GUID and the hash. An update appends to the last or adds a list, so the newest are at the end.
+entries = []
+offset = 0
+while offset < len(data):
+    size, header, each = struct.unpack_from("<III", data, offset + 16)
+    for at in range(offset + 28 + header, offset + size, each):
+        entries.append((offset, at + each, marks.get(data[at + 16 : at + each].hex().upper())))
+    offset += size
+if not entries or entries[-1][2] is None:
+    sys.exit("fwupd does not know this list's version")
+older = [entry for entry in entries if entry[2] and entry[2] < entries[-1][2]]
+if not older:
+    sys.exit("no older version to go back to")
+# Everything after the older version's last hash goes: the rest of its list and any list after it.
+start, end, _ = older[-1]
+del data[end:]
+struct.pack_into("<I", data, start + 16, end - start)
+dbx["data"] = data.hex()
+json.dump(store, open(path, "w"))
+print(f"dbx: {entries[-1][2]} back to {older[-1][2]}")
+PY
+    virt-fw-vars --input "$raw" --set-json "$W/vars.json" --output "$raw.new" >/dev/null 2>&1
+    qemu-img convert -O qcow2 "$raw.new" "$W/vars.qcow2"
+    rm -f "$raw" "$raw.new" "$W/vars.json" ;;
 start)
     need_off
     boot
@@ -344,6 +387,14 @@ reboot)
     [ -n "$id" ] || { echo "$KIND does not answer" >&2; exit 1; }
     size=$(stat -c %s "$W/run.log")
     as_root <<<"systemctl reboot" >/dev/null 2>&1
+    wait_up "$size" "$id" "$@" ;;
+restarting)
+    [ $# -ge 1 ] || { echo "restarting takes the command that restarts it" >&2; exit 2; }
+    id=$(boot_id)
+    [ -n "$id" ] || { echo "$KIND does not answer" >&2; exit 1; }
+    size=$(stat -c %s "$W/run.log")
+    as_root <<<"$1" >/dev/null 2>&1
+    shift
     wait_up "$size" "$id" "$@" ;;
 run)
     need_off

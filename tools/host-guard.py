@@ -25,7 +25,7 @@ WRITABLE = (REPO, HOME / ".claude" / "projects", Path(f"/tmp/claude-{os.getuid()
 REPORTS = re.compile(re.escape(str(HOME / "repos")) + r"/HyprDora-[^/]+\.md")
 DEVICES = {"/dev/null", "/dev/stdout", "/dev/stderr", "/dev/tty"}
 # These reach only the sandbox or the test machine, whatever they are given.
-SANDBOXED = {REPO / "tools" / name for name in ("nested-test.sh", "vm.sh", "test-boot-unlock.py")}
+SANDBOXED = {REPO / "tools" / name for name in ("nested-test.sh", "vm.sh", "test-boot-unlock.py", "test-firmware-binding.py")}
 # What would lead them out: the author's USB devices, and the sandbox's own mark.
 AUTHORS_VARIABLES = {"USB", "NESTED_SANDBOX"}
 # The shell's and the package's helpers, which act on the system they run on.

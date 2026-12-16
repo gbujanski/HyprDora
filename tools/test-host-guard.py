@@ -235,6 +235,7 @@ tools/vm.sh enc root systemctl poweroff
 tools/vm.sh enc stop
 GL=1 tools/vm.sh enc start >/dev/null 2>&1
 python3 tools/test-boot-unlock.py enable
+tools/test-firmware-binding.py bind without
 python3 -I tools/check-i18n.py shell/i18n/en.json
 python3 -c 'print(1 << 2)'
 command -v systemctl
