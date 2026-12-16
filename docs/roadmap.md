@@ -20,6 +20,7 @@ In this order, each started once the one before it is committed.
 - [ ] Recording shortcuts in a nested session: there `SUPER` binds are `ALT`, or `CTRL` where `ALT` is taken, and recording does not map them back, so `CTRL + ALT + 8` is saved as `SUPER + CTRL + 8`; a combination with both `CTRL` and `ALT` gets `CTRL` twice in `hypr/lib/binds.lua`
 - [ ] The laptop as the phone's hands-free set (Bluetooth HFP): PipeWire's `hfp_hf` role and telephony service, off by default. Doubtful on the MacBook, where SCO audio on Broadcom chips is troublesome
 - [ ] The update at restart keeps its errors: `offline-update` writes them, such as a firmware device that failed or the disk's TPM not bound ahead, to its standard error, which goes to the shell through pkexec and is lost with the restart; they belong in the journal, where they can be read after it
+- [ ] The start that installs updates says when they fail: a dnf transaction that fails sends Plymouth no message, so the screen keeps the last package and the bar, and nothing says the updates were not installed
 
 ## Later, while HyprDora has one user
 
