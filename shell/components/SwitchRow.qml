@@ -1,5 +1,4 @@
 import QtQuick
-import qs.components
 
 // A setting with a switch, the whole row toggling it.
 ItemRow {

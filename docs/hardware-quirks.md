@@ -40,6 +40,8 @@ Findings from testing on real hardware. Each one explains code that may otherwis
 ## Power and backlight
 
 - UPower's aggregate device has no health data. It comes from the physical battery.
+- The charge limit is UPower's: the battery panel turns it on or off, for the whole computer, and UPower keeps it across restarts. UPower sets no levels of its own choosing: it takes those the battery holds, set in the firmware, or else stops at 80% and starts again below 75%. A battery without levels, such as the MacBook's, has no switch.
+- On a Dell, UPower switches the firmware's charging mode to Custom for the limit and to Standard when it is turned off, so the firmware's Adaptive mode comes back only from the BIOS setup. A battery the limit holds is reported as waiting to charge, or as full from 90% up; with the limit on, the panel shows it as paused instead.
 - `udev` does not report keyboard backlight changes, so the brightness file is watched with inotify, through `EventSources`.
 - A laptop's own key for the keyboard backlight, as on the Dell Latitude 7340, changes it in the firmware; the kernel reports that only through `brightness_hw_changed`, which is watched too.
 - A keyboard backlight with few levels (the Dell's has three, `max_brightness` 2) moves a whole level at a time: its slider stops at each, and a key goes one level on. Dell's light takes a new level through the kernel's queue and answers a read through the firmware, so a read just after a write can return the old level; reads finishing within 250 ms of a write are dropped and the level is read again after.
