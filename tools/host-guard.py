@@ -50,7 +50,7 @@ DENIED_NAMES = (
     "poweroff reboot shutdown halt init telinit sudo su doas pkexec run0 systemd-run "
     "wtype ydotool dotool xdotool hyprlock hypridle hyprpaper dbus-send dbus-run-session dbus-launch dbus-daemon "
     "pkill killall secret-tool gnome-keyring-daemon notify-send wl-copy xdg-open "
-    "umount rmmod insmod wipefs parted sfdisk sgdisk cryptsetup systemd-cryptenroll swapoff "
+    "umount rmmod insmod wipefs parted sfdisk sgdisk cryptsetup swapoff "
     "akmods plymouth plymouthd passwd chpasswd chsh chfn usermod useradd userdel groupmod groupadd groupdel "
     "authselect visudo at batch btmgmt setenforce semodule setsebool loadkeys chvt "
     "lpadmin cancel qemu-system-x86_64 qemu-kvm swtpm bwrap hyprdora hyprdora-shell "
@@ -137,6 +137,7 @@ OPTIONS = {
     "crontab": {"-l"},
     "mokutil": {"--sb-state", "--list-enrolled", "--list-new"},
     "fwupdmgr": {"--version"},
+    "systemd-cryptenroll": {"--version", "--help"},
     "firewall-cmd": {"--state", "--list-all", "--list-all-zones", "--get-active-zones", "--get-zones", "--get-default-zone",
                      "--list-ports", "--list-services", "--list-interfaces", "--list-sources", "--list-rich-rules",
                      "--get-services", "--info-zone", "--info-service", "--permanent"},
@@ -152,6 +153,7 @@ OPTIONS = {
 # Of these, one harmless option does not make the others so.
 STRICT = {
     "grubby", "efibootmgr", "crontab", "firewall-cmd", "mokutil", "systemd-inhibit", "swapon", "dracut", "fdisk", "chage", "kdeconnect-cli",
+    "systemd-cryptenroll",
 }
 # Programs that change the files they are given; sed and perl only with -i.
 WRITERS = {"rm", "rmdir", "mv", "touch", "truncate", "shred", "tee", "chmod", "chown", "cp", "ln", "sed", "perl"}

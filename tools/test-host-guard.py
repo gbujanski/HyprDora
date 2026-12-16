@@ -10,6 +10,9 @@ REPO = Path(__file__).resolve().parent.parent
 SCRATCH = f"/tmp/claude-{os.getuid()}/s/1"  # noqa: S108
 
 REFUSED = r"""
+systemd-cryptenroll /dev/vda3
+systemd-cryptenroll --version --wipe-slot=tpm2 /dev/vda3
+systemd-cryptenroll --tpm2-device=auto /dev/vda3
 systemctl poweroff
 systemctl --user restart hyprdora-shell.service
 cd shell && sleep 1; systemctl suspend
@@ -202,6 +205,8 @@ REFUSED_LONG = [
 ]
 
 ALLOWED = r"""
+systemd-cryptenroll --version
+systemd-cryptenroll --help | grep tpm2-pcrs
 systemctl status sddm
 systemctl --user is-active hyprdora-shell.service
 systemctl show -p Result x.service
