@@ -443,8 +443,7 @@ def wipe_added(device, before):
 
 
 def enroll_tpm(device, unlock, pin, pcr7=None):
-    """Binds the disk's key to the TPM with a PIN and tries it. An earlier binding to the same PCRs goes with
-    it, as systemd-cryptenroll replaces that itself; one to others stays.
+    """Binds the disk's key to the TPM with a PIN and tries it, beside any earlier binding, which stays.
 
     Args:
         device: the encrypted partition.
@@ -997,7 +996,7 @@ def firmware_bind(user, request, name, device):
             return
         slots = key_slots(device)
         state = read_state()
-        if state and state["newPcr"] == then and state["new"] in slots.items():
+        if state and state["boot"] == boot_id() and state["newPcr"] == then and state["new"] in slots.items():
             return
         new = enroll_tpm(device, ("pin", password), password, then)
     except (Failure, Wrong, OSError, ValueError, struct.error) as error:
