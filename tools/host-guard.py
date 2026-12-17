@@ -97,7 +97,11 @@ READS = {
     "playerctl": "status metadata",
     "tmux": "ls list-sessions list-windows list-panes has-session show-options capture-pane",
 }
-for manager in ("dnf", "dnf5", "yum"):
+DNF_MANAGERS = ("dnf", "dnf5", "yum")
+# Verbs that start a transaction, harmless with --assumeno, and the options that only print settings.
+DNF_TRANSACTIONS = {"upgrade", "update", "install", "reinstall", "remove", "downgrade", "distro-sync", "swap", "autoremove"}
+DNF_DUMPS = {"--dump-main-config", "--dump-repo-config", "--dump-variables"}
+for manager in DNF_MANAGERS:
     READS[manager] = (
         "list info search repoquery check-upgrade check-update check provides download advisory changelog repolist "
         "repoinfo history leaves needs-restarting repo group environment module copr offline versionlock"
@@ -124,7 +128,7 @@ VALUES = {
     "rfkill": {"-o", "--output"},
     "playerctl": {"-p", "--player", "-i", "--ignore-player", "-f", "--format"},
 }
-for manager in ("dnf", "dnf5", "yum"):
+for manager in DNF_MANAGERS:
     VALUES[manager] = {"--repo", "--repoid", "--enablerepo", "--disablerepo", "--setopt", "-x", "--exclude", "--releasever"}
 # Programs whose harmless calls are told by their options instead.
 OPTIONS = {
@@ -649,6 +653,12 @@ class Guard:
                 options = {a.partition("=")[0] for a in args if a.startswith("-")}
                 asks = bool(options) and options <= OPTIONS.get(name, set()) | {"--version", "--help", "--zone"}
             shows = name == "flatpak" and verb == "override" and "--show" in args
+            # Told no, dnf shows the transaction and ends before it downloads or changes anything; without a
+            # verb, the dump options print the settings and end.
+            if name in DNF_MANAGERS:
+                shows = (verb in DNF_TRANSACTIONS and "--assumeno" in args
+                         and not any(re.fullmatch(r"-[^-]*y.*", a) or "assume" in a.lower() and a != "--assumeno" for a in args)) or (
+                    not plain and bool(args) and set(args) <= DNF_DUMPS)
             # Without a verb systemctl lists units, but xargs or Python may add one that is not seen here.
             shows = shows or (name == "systemctl" and not plain and "--failed" in args)
             if not asks and not shows and (name not in READS or verb not in READS[name]) and (args or name not in {"efibootmgr"}):
