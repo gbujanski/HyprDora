@@ -580,8 +580,10 @@ record)
 update-record)
     seconds=${1:-60}
     [[ "$seconds" =~ ^[1-9][0-9]*$ ]] || { echo "update-record takes the seconds" >&2; exit 2; }
-    # dnf5 check-upgrade answers 100 when there are updates. Told not to restart, dnf5 only readies the restart.
-    as_root <<<'dnf5 -q check-upgrade >/dev/null; [ $? -eq 100 ] || { echo "no updates to install" >&2; exit 1; }
+    # Only upgrades: dnf5 check-upgrade also answers 100 for a package that obsoletes an installed one, which the
+    # upgrade may leave. Told not to restart, dnf5 only readies the restart.
+    as_root <<<'dnf5 -q check-upgrade --json | python3 -c "import json, sys; sys.exit(not json.load(sys.stdin).get(\"upgrades\"))" ||
+            { echo "no updates to install" >&2; exit 1; }
         export DNF_SYSTEM_UPGRADE_NO_REBOOT=1
         dnf5 -q upgrade --offline -y >/dev/null && dnf5 -q offline reboot -y >/dev/null 2>&1 && [ -L /system-update ]' || exit 1
     "$R/tools/vm.sh" "$KIND" record "$seconds"
