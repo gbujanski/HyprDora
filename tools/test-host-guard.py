@@ -189,6 +189,14 @@ uwsm stop
 tmux kill-server
 fusermount3 -u x
 declare -x USB=1
+dnf upgrade -y --assumeno
+dnf5 upgrade --assumeno --assumeyes
+dnf -qy upgrade --assumeno
+dnf -yq install x --assumeno
+dnf5 upgrade --assumeno --setopt=assumeyes=1
+dnf5 upgrade --assumeno --setopt assumeyes=True
+dnf upgrade --cacheonly
+dnf --dump-main-config install x
 """
 
 REFUSED_LONG = [
@@ -303,6 +311,9 @@ kdeconnect-cli -l
 firewall-cmd --permanent --list-ports
 firewall-cmd --list-all --zone=home
 trap - EXIT
+env LC_ALL=C dnf5 upgrade --assumeno --cacheonly --setopt=cachedir=/var/cache/libdnf5
+dnf install --assumeno x
+dnf5 --dump-main-config
 """
 
 ALLOWED_LONG = [
