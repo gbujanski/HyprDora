@@ -21,6 +21,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 ### Fixed
 
 - Available updates could be missing from the list, HyprDora's own and security ones too, when `dnf` had once been used without `sudo`: the list came from that user's older package data
+- Updates no longer lists a package that only replaces an installed one, which installing updates leaves as it is, such as ONLYOFFICE's paid edition beside the free one; the count no longer stays after everything is installed
 
 ### Security
 

@@ -482,20 +482,22 @@ Singleton {
 
     Process {
         id: packageCheck
-        command: ["env", "LC_ALL=C", "dnf", "check-upgrade", "-q", ...root.systemCache]
+        command: ["env", "LC_ALL=C", "dnf5", "check-upgrade", "--json", ...root.systemCache]
         stdout: StdioCollector {
-            // One package per line: name.arch, version, repository.
+            // Only the upgrades: dnf lists packages that obsolete installed ones apart, and the upgrade may not take
+            // them, such as a paid edition that obsoletes the free one beside it in the same repository.
             onStreamFinished: {
-                const list = [];
-                for (const line of text.split("\n")) {
-                    const m = /^(\S+)\.(\S+)\s+(\S+)\s+(\S+)\s*$/.exec(line);
-                    if (m)
-                        list.push({
-                            name: m[1],
-                            version: m[3],
-                            repo: m[4]
-                        });
+                let upgrades = [];
+                try {
+                    upgrades = text.trim() === "" ? [] : JSON.parse(text).upgrades ?? [];
+                } catch (e) {
+                    console.warn(root.log, "dnf's list of upgrades is not JSON:", e);
                 }
+                const list = upgrades.map(p => ({
+                            name: p.name,
+                            version: p.evr,
+                            repo: p.repository
+                        }));
                 root.packageList = list;
                 if (root.hyprdoraLead && root.hyprdoraChanges[0]?.version !== root.hyprdoraVersion && !changelogCheck.running) {
                     changelogCheck.command = ["env", "LC_ALL=C", "dnf5", "changelog", "--refresh", "--upgrades", `--repo=${root.hyprdoraRepo}`, root.hyprdoraLead.name];
