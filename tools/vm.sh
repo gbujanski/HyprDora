@@ -35,6 +35,7 @@
 #                          apart, turned off, so fwupd offers the newer again, for an update that changes PCR 7
 #            backup [NAME] copies it, turned off: the disk, the firmware's variables, the TPM and the passwords
 #            restore [NAME] puts that copy back; what was there is lost
+#            backups       lists its copies, each with when it was made; it changes nothing
 #            ipc ARGS      the shell's IPC, as in `ipc panel open sound`
 #            exec CMD      a command started in its Hyprland session
 #            mon CMD       a command to QEMU's monitor, such as `info status` or `savevm before`
@@ -506,6 +507,10 @@ while [ $SECONDS -lt $end ]; do
 done
 SH
 log) console ;;
+backups)
+    for copy in "$W"/backup/*/; do
+        [ ! -f "$copy/disk.qcow2" ] || printf '%-16s %s\n' "$(basename "$copy")" "$(date -r "$copy/disk.qcow2" '+%F %R')"
+    done ;;
 backup | restore)
     need_off
     need_name "${1:-default}"
