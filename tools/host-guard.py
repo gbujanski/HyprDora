@@ -1,8 +1,8 @@
-"""A Claude Code hook that keeps Claude's work off the author's running system.
+"""A hook of Claude Code and Codex that keeps an agent's work off the author's running system.
 
 It refuses a shell command that would act on the computer or the running session (turn it off, change its
 settings, network, sound, packages or services, drive its Hyprland or shell, end its programs), and a write
-to a file outside the folders Claude works in. Reading stays allowed. What has to act on a system goes through
+to a file outside the folders the agent works in. Reading stays allowed, but for keys and passwords. What has to act on a system goes through
 tools/nested-test.sh or tools/vm.sh, which can only reach the test's sandbox or the test machine; what they are
 given to run there is not looked at.
 
@@ -12,16 +12,23 @@ written to get around it.
 """
 
 import ast
+import fnmatch
 import json
 import os
 import re
 import sys
 from pathlib import Path
 
+# Python run with -I leaves the script's own folder out.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import edited_files
+
 REPO = Path(__file__).resolve().parent.parent
 HOME = Path.home()
-# Where Claude may write: the repository, its own notes, the author's report files and its scratchpad.
+# Where an agent may write: the repository, Claude's own notes, the author's report files and its scratchpad.
 WRITABLE = (REPO, HOME / ".claude" / "projects", Path(f"/tmp/claude-{os.getuid()}"))  # noqa: S108
+# Where the author's keys and passwords are, which are not read either.
+SECRETS = (HOME / ".ssh", HOME / ".gnupg", HOME / ".local" / "share" / "keyrings")
 REPORTS = re.compile(re.escape(str(HOME / "repos")) + r"/HyprDora-[^/]+\.md")
 DEVICES = {"/dev/null", "/dev/stdout", "/dev/stderr", "/dev/tty"}
 # These reach only the sandbox or the test machine, whatever they are given.
@@ -169,7 +176,7 @@ GIT_READS = {
 
 
 class Denied(Exception):
-    """What a command would do that Claude may not."""
+    """What a command would do that an agent may not."""
 
 
 class Unreadable(Exception):
@@ -384,6 +391,8 @@ class Guard:
         self.searched = []
         # Whether a heredoc, which is read too, is what a shell gets to run.
         self.shell_heredoc = False
+        # Whether a heredoc, checked by itself, is the patch apply_patch gets.
+        self.patch_heredoc = False
         # Files a heredoc writes in this command, by name, as they are not there yet when it is checked.
         self.written = {}
 
@@ -395,8 +404,33 @@ class Guard:
             return None
         return Path(os.path.realpath(self.cwd / word))
 
+    def read(self, word):
+        """Refuses a word that names a place where keys and passwords are, also as an option's value, after curl's
+        @ or file://, or by a pattern that matches the place."""
+        for name in {word, *re.split(r"file://|[=@:,{}]", word)}:
+            if not name:
+                continue
+            # What comes before an unknown part still tells the place.
+            parts = Path(os.path.normpath(self.cwd / os.path.expanduser(name.partition("$")[0]))).parts
+            real = self.path(name.partition("$")[0])
+            for place in SECRETS:
+                matches = len(parts) >= len(place.parts) and all(
+                    fnmatch.fnmatchcase(own, part) and not (own.startswith(".") and part[0] in "*?[")
+                    for own, part in zip(place.parts, parts, strict=False)
+                )
+                if matches or real == place or place in real.parents:
+                    raise Denied(f"{place} is where the author's keys and passwords are")
+
+    def patch(self, text):
+        """Checks a patch in Codex's format, each file of which has to be one the agent may write."""
+        names = edited_files.in_patch(text)
+        if not names:
+            raise Unreadable("a patch that names no file")
+        for name in names:
+            self.write(name)
+
     def write(self, word):
-        """Refuses a write to a file outside the folders Claude works in."""
+        """Refuses a write to a file outside the folders the agent works in."""
         path = self.path(word)
         if path is None:
             # The folders before the unknown part still tell the place.
@@ -427,8 +461,9 @@ class Guard:
         for inner in reader.inner:
             self.shell(inner)
             self.cwd = folder
-        around = self.shell_heredoc
+        around = self.shell_heredoc, self.patch_heredoc
         self.shell_heredoc = any(SHELLS & set(re.split(r"[\s;&|()/]+", opener)) for opener, _, _ in heredocs)
+        self.patch_heredoc = any("apply_patch" in re.split(r"[\s;&|()]+", opener) for opener, _, _ in heredocs)
         # A cd inside parentheses ends with them.
         folders = []
         for words in reader.commands:
@@ -438,7 +473,7 @@ class Guard:
                 self.cwd = folders.pop() if folders else self.cwd
             else:
                 self.command(words)
-        self.shell_heredoc = around
+        self.shell_heredoc, self.patch_heredoc = around
         for opener, body, expanded in heredocs:
             self.heredoc(opener, body, expanded)
         self.depth -= 1
@@ -455,6 +490,8 @@ class Guard:
         names = {os.path.basename(w) for w in words}
         if names & SHELLS:
             self.shell(body)
+        elif "apply_patch" in names:
+            self.patch(body)
         elif any(re.fullmatch(r"python[\d.]*", n) for n in names):
             self.python(body)
 
@@ -475,6 +512,8 @@ class Guard:
             return
         if not words:
             return
+        for word in words:
+            self.read(word)
         if re.search(r"\s", words[0]) and not self.sandboxed(words[0]):
             # A variable that holds a whole command.
             words = words[0].split() + words[1:]
@@ -613,6 +652,8 @@ class Guard:
             return
         starts = False
         for call in ast.walk(tree):
+            if isinstance(call, ast.Constant) and isinstance(call.value, str) and re.match(r"[~/]\S*$", call.value):
+                self.read(call.value)
             if not isinstance(call, ast.Call):
                 continue
             function = ast.unparse(call.func).rpartition(".")[2]
@@ -693,7 +734,13 @@ class Guard:
             return
         raise Denied("it drives the running shell, or starts another outside the sandbox")
 
+    def check_apply_patch(self, args, _plain):
+        if not self.patch_heredoc:
+            self.patch("\n".join(args))
+
     def check_nmcli(self, args, _plain):
+        if any(re.match(r"--?s", a) for a in args):
+            raise Denied("nmcli would show the networks' passwords")
         words, skip = [], False
         for arg in args:
             if skip:
@@ -860,11 +907,12 @@ def refusal(call):
     given = call.get("tool_input") or {}
     guard = Guard(call.get("cwd") or os.getcwd())
     try:
-        if "command" in given:
+        if call.get("tool_name") == "apply_patch":
+            guard.patch(given.get("command", ""))
+        elif "command" in given:
             guard.shell(given["command"])
-        for key in ("file_path", "notebook_path"):
-            if key in given:
-                guard.write(given[key])
+        for path in edited_files.of_call(call):
+            guard.write(path)
     except Denied as reason:
         return str(reason)
     except (Unreadable, RecursionError, IndexError) as error:

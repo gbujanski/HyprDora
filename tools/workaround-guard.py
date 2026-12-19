@@ -1,33 +1,44 @@
-"""A Claude Code hook before a file is edited: names the workarounds the file holds.
+"""A hook of Claude Code and Codex before files are edited: names the workarounds they hold.
 
 A workaround of another program's fault (docs/workarounds.md) may no longer be needed, so before the code
 around it is changed, whether it still is gets checked, as its entry says. Reads the hook's JSON on standard
-input and, when the file has `Workaround: NAME` comments, gives Claude that reminder; otherwise says nothing.
+input and, when a file has `Workaround: NAME` comments, gives the agent that reminder; otherwise says nothing.
 """
 
 import json
 import re
 import sys
+from pathlib import Path
+
+# Python run with -I leaves the script's own folder out.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import edited_files
 
 MARK = re.compile(r"Workaround: ([a-z0-9-]+)")
 
 
 def main() -> int:
-    """Prints the reminder for the file about to be edited.
+    """Prints the reminder for the files about to be edited.
 
     Returns:
         0 always: the edit goes ahead.
     """
     try:
-        path = json.load(sys.stdin)["tool_input"]["file_path"]
-        with open(path, encoding="utf-8", errors="replace") as f:
-            names = sorted(set(MARK.findall(f.read())))
-    except (OSError, KeyError, TypeError, ValueError):
+        paths = edited_files.of_call(json.load(sys.stdin))
+    except (AttributeError, TypeError, ValueError):
         return 0
-    if not names:
+    held = []
+    for path in paths:
+        try:
+            names = sorted(set(MARK.findall(Path(path).read_text(encoding="utf-8", errors="replace"))))
+        except OSError:
+            continue
+        if names:
+            held.append(f"{path} holds a workaround of another program's fault: {', '.join(names)}.")
+    if not held:
         return 0
     reminder = (
-        f"{path} holds a workaround of another program's fault: {', '.join(names)}. Before changing the code "
+        f"{' '.join(held)} Before changing the code "
         "around it, check whether it is still needed, as its entry in docs/workarounds.md says, and tell the "
         "author if the fault is fixed."
     )

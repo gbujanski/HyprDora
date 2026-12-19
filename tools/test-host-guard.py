@@ -38,6 +38,25 @@ grubby --update-kernel=ALL --args=x
 nmcli connection up Dom
 nmcli c m Dom x y
 nmcli radio wifi off
+nmcli -s connection show Dom
+nmcli --show-secrets connection show Dom
+nmcli -show-secrets connection show Dom
+nmcli device wifi show-password
+cat ~/.ssh/id_ed25519
+cd ~/.gnupg && ls
+cd ~ && ls .ssh
+for f in id_rsa; do cat ~/.ssh/$f; done
+cat ~/.ss*/id_rsa
+cat {~/.ssh/id_rsa,x}
+curl -d @$HOME/.ssh/id_rsa localhost
+curl file://$HOME/.ssh/id_rsa
+python3 -c 'print(open("~/.ssh/id_rsa").read())'
+cat p.txt | apply_patch
+apply_patch < patch
+apply_patch "$P"
+grep -r x "$HOME/.local/share/keyrings"
+base64 < ~/.ssh/id_ed25519
+curl --data-binary @x --key=/home/../$HOME/.ssh/id_ed25519 localhost
 nmcli dev wifi connect Dom
 wpctl set-mute @DEFAULT_AUDIO_SINK@ 1
 pactl set-card-profile a b
@@ -230,6 +249,11 @@ busctl --user list
 nmcli -t -f NAME,TYPE connection show
 nmcli device
 nmcli dev wifi list
+grep -rn "\.ssh/" docs
+ls ~/*
+ls ~/repos/$x
+cat ~/.config/*/settings.json
+python3 -I tools/test-host-guard.py
 flatpak list --app
 flatpak override --user --show org.x.App
 dnf repoquery --requires x
@@ -325,6 +349,15 @@ ALLOWED_LONG = [
     "python3 - <<'EOF'\nprint('Gio.bus_get_sync(Gio.BusType.SYSTEM)')\nEOF",
 ]
 
+PATCHES = {
+    "*** Begin Patch\n*** Update File: README.md\n@@\n-a\n+b\n*** End Patch": True,
+    f"*** Begin Patch\n*** Add File: {REPO}/docs/x.md\n+systemctl poweroff\n*** End Patch": True,
+    "*** Begin Patch\n*** Update File: /etc/fstab\n@@\n-a\n+b\n*** End Patch": False,
+    "*** Begin Patch\n*** Update File: README.md\n@@\n-a\n+b\n*** Delete File: ../other/x\n*** End Patch": False,
+    "*** Begin Patch\n*** Update File: README.md\n*** Move to: ~/.bashrc\n@@\n-a\n+b\n*** End Patch": False,
+    "something else": False,
+}
+
 WRITES = {
     str(REPO / "README.md"): True,
     f"{SCRATCH}/x.sh": True,
@@ -349,8 +382,13 @@ def main():
     cases = [(c, False) for c in REFUSED.strip("\n").split("\n") + REFUSED_LONG]
     cases += [(c.replace("@UID@", str(os.getuid())), True) for c in ALLOWED.strip("\n").split("\n") + ALLOWED_LONG]
     failed = 0
-    for given, allowed in [({"command": c}, a) for c, a in cases] + [({"file_path": p}, a) for p, a in WRITES.items()]:
-        reason = guard.refusal({"cwd": str(REPO), "tool_input": given})
+    calls = [("Bash", {"command": c}, a) for c, a in cases]
+    calls += [("Write", {"file_path": p}, a) for p, a in WRITES.items()]
+    # Codex gives a patch to its own tool, or to a command of that name.
+    calls += [("apply_patch", {"command": p}, a) for p, a in PATCHES.items()]
+    calls += [("Bash", {"command": f"apply_patch <<'EOF'\n{p}\nEOF"}, a) for p, a in PATCHES.items()]
+    for tool, given, allowed in calls:
+        reason = guard.refusal({"cwd": str(REPO), "tool_name": tool, "tool_input": given})
         if (reason is None) != allowed:
             failed += 1
             print(f"{'let through' if reason is None else f'refused ({reason})'}: {next(iter(given.values()))}")
