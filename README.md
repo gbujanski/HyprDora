@@ -51,7 +51,7 @@ For those who change its code:
 - [Development](docs/development.md)
 - [System files](docs/system-files.md)
 - [Testing](docs/testing.md)
-- [Hardware quirks](docs/hardware-quirks.md)
+- [Quirks](docs/quirks.md)
 - [Workarounds](docs/workarounds.md)
 - [Decision records](docs/decisions/)
 - [Roadmap](docs/roadmap.md)
