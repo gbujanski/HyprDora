@@ -4,16 +4,19 @@
 Usage: tools/run-tests.py [LAYER|FILE...]
     unit         tests/unit: plain logic, by Qt Quick Test without a screen; under a second
     integration  tests/integration: the shell in a nested Hyprland (tools/nested-test.sh), about half a minute
+    script       the tests of the scripts in tools/ themselves; a few seconds
     system       a whole system in the enc machine of tools/vm.sh, installed and off, after make rpm; long, so
                  only when asked for. tools/test-firmware-binding.py says what else it needs
-Without arguments unit and integration run; a FILE is one test of any of them, such as
-tests/unit/tst_Levels.qml or tools/test-hotspot.py.
+Without arguments the tests run that tools/for-change.py names for the files changed since the last commit; what
+it leaves to be run by hand is listed. A FILE is one test of any layer, such as tests/unit/tst_Levels.qml or
+tools/test-hotspot.py.
 
 It prints one line when all passed, otherwise each test that failed with what went wrong, and exits with 1. A
 test that could not start, took too long or checked nothing has failed. QT_BIN as in the Makefile.
 """
 
 import argparse
+import importlib.util
 import os
 import pathlib
 import subprocess
@@ -26,10 +29,12 @@ RUNNER = pathlib.Path(os.environ.get("QT_BIN") or "/usr/lib64/qt6/bin") / "qmlte
 UNIT_TIMEOUT = 60
 # What Qt Quick Test runs around a file's own tests.
 AROUND = ("::initTestCase", "::cleanupTestCase")
+SCRIPT = ("tools/test-for-change.py", "tools/test-host-guard.py", "tools/test-run-tests.py")
 SYSTEM = ("tools/test-hotspot.py", "tools/test-boot-unlock.py", "tools/test-firmware-binding.py")
 LAYERS = {
     "unit": lambda: sorted((REPO / "tests/unit").glob("tst_*.qml")),
     "integration": lambda: sorted((REPO / "tests/integration").glob("*.sh")),
+    "script": lambda: [REPO / name for name in SCRIPT],
     "system": lambda: [REPO / name for name in SYSTEM],
 }
 
@@ -83,17 +88,44 @@ def integration(path):
     return []
 
 
+def script(path):
+    """Runs a test of the scripts in tools/; returns as unit does."""
+    result = subprocess.run([sys.executable, "-I", path], capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        return (result.stdout + result.stderr).strip().splitlines() or [f"exit status {result.returncode}"]
+    return []
+
+
 def system(path):
     """Runs a test of the test machine, its progress shown as it goes; returns as unit does."""
     status = subprocess.run([path], check=False).returncode
     return [f"exit status {status}, see above"] if status != 0 else []
 
 
+def for_change():
+    """The tests to run for the files changed since the last commit and the commands left to be run by hand;
+    None when nothing changed."""
+    # Its file name is not a module's.
+    spec = importlib.util.spec_from_file_location("for_change", REPO / "tools/for-change.py")
+    change = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(change)
+    files = change.changed()
+    return [change.covering(table, files) for table in change.covers()] if files else None
+
+
 def main():
     """Runs the tests asked for and returns an exit code."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("what", nargs="*", metavar="LAYER|FILE")
-    what = parser.parse_args().what or ["unit", "integration"]
+    what = parser.parse_args().what
+    by_hand = []
+    if not what:
+        found = for_change()
+        if found is None:
+            print("tests: none run, nothing changed since the last commit")
+            return 0
+        tests, by_hand = found
+        what = [REPO / name for name in tests]
     files = []
     for name in what:
         found = LAYERS[name]() if name in LAYERS else [pathlib.Path(name).resolve()]
@@ -107,6 +139,8 @@ def main():
             parser.error(f"no test {path}")
         if path in LAYERS["system"]():
             layer, run = "system", system
+        elif path in LAYERS["script"]():
+            layer, run = "script", script
         elif path.suffix == ".qml":
             layer, run = "unit", unit
         elif path.suffix == ".sh":
@@ -119,6 +153,11 @@ def main():
             failed += 1
             shown = path.relative_to(REPO) if path.is_relative_to(REPO) else path
             print(f"FAILED {shown}", *(f"  {line}" for line in wrong), sep="\n", flush=True)
+    if by_hand:
+        print("left to be run by hand:", *by_hand, sep="\n  ")
+    if not files:
+        print("tests: none run, none covers the change")
+        return 0
     counts = ", ".join(f"{count} {layer}" for layer, count in ran.items() if count)
     print(f"tests: {failed} failed of {counts}" if failed else f"tests: ok ({counts})")
     return 1 if failed else 0

@@ -42,7 +42,7 @@ A fix comes with a test that fails before it and passes after, a feature with te
 | integration | `tests/integration/NAME.sh` | the shell in a [nested session](#nested-session) | `make test-integration` |
 | system | `tools/test-*.py` below | a whole system, in the `enc` [test machine](#test-machines) | `make test-system`; long, as the firmware test alone takes about 4 minutes a scenario |
 
-`tools/run-tests.py` runs the first two, or the layers and files it is given. It prints one line when all passed, otherwise each test that failed and why. A test that could not start, took too long or checked nothing counts as failed.
+`tools/run-tests.py` runs the tests that cover the files changed since the last commit, or the layers and files it is given. Which test covers which files stands in `tests/covers.toml`, where a new test is added; those that take long are only named, to be run by hand. `tools/for-change.py` says the same without running anything, with the rules for the files and the workarounds in them, also for files not changed yet. `tools/run-tests.py` prints one line when all passed, otherwise each test that failed and why. A test that could not start, took too long or checked nothing counts as failed.
 
 An integration test is a body for `tools/nested-test.sh` in which `is WHAT EXPECTED COMMAND` makes a check, waiting up to 5 seconds for the command to print what is expected. An error in the shell's log fails the test as well.
 
@@ -59,6 +59,7 @@ The tests that are scripts of their own:
 | Test | What it checks |
 |---|---|
 | `tools/test-host-guard.py` | what the hook for coding agents refuses and lets through; part of `make lint` |
+| `tools/test-for-change.py` | what `tools/for-change.py` names for a change, and that `tests/covers.toml` is complete; part of `make lint` |
 | `tools/test-run-tests.py` | that `tools/run-tests.py` reports a failure as one; part of `make test`, with `integration` for nested tests too |
 | `tools/test-boot-unlock.py` | one password at start: each step of turning it on, off and changing it fails in turn, and the disk must still open; in the `enc` machine |
 | `tools/test-firmware-binding.py` | the same through a real Secure Boot update; in the `enc` machine with one password at start turned on, as its header says |
