@@ -17,7 +17,6 @@ In this order, each started once the one before it is committed.
 ### Fewer tokens for a session (*the author's order*)
 
 - [ ] `docs/` sorted out, for those who use HyprDora and those who change its code, a page a commit, each split shown to the author first. What only an agent needs goes into the skills, with longer details in a file beside `SKILL.md`; what a developer and an agent both need stays in `docs/`, once. Each page starts with a sentence on whom it is for and when to read it, which `tools/doc.py` lists, and a section too long to be read whole gets headings of its own.
-  - `installation.md`: "Where things go" belongs to `architecture.md`
   - the other pages: the first sentence, and shorter sections where needed
 - [ ] A search by topic, best as a part of `tools/doc.py`: it searches decisions, the roadmap and its history, known issues, workarounds and commit messages, and prints short hits with the file and line or the commit. `backup` has to find a17c620, the decision on copies of `/home`. The `feature` and `fix` skills use it in place of their separate searches
 - [ ] `tools/for-change.py [FILE…]`: the rules and tests for the changed files, in a few lines. It reads the paths in `.claude/rules/`, shares the search for `Workaround: NAME` with `tools/workaround-guard.py`, and keeps in one place which files which test covers. For `shell/scripts/nm-connect.py` it has to name the security rules and `tools/test-hotspot.py` in a test machine. New tests are added to it as they come
