@@ -45,6 +45,33 @@ nmcli device wifi show-password
 cat ~/.ssh/id_ed25519
 cd ~/.gnupg && ls
 cd ~ && ls .ssh
+grep -r x ~
+grep -rn x ~/.local/share
+cd ~ && grep -rl x
+rg x ~/.local/share
+tar czf build/x.tgz ~
+cp -a ~/.local build/x
+rsync -a ~/ build/x
+find ~ -type f -exec cat {} +
+find ~/.local -name '*' -exec head {} \;
+find ~ -type f | xargs grep x
+grep -rn keyrings ~/.local/share
+grep -rn x --exclude-dir=.ssh ~
+cp -a ~/.local build/share
+find ~ \( -name node_modules -o -name .git \) -prune -o -type f -exec cat {} +
+find -L ~ -type f -exec cat {} +
+tar -C ~ -czf build/x.tgz .
+tar --zstd -cf build/x.tar ~
+cp -r -t build/x ~
+cp -a --target-directory=build/x ~
+grep -r --regexp=x ~
+cd ~/.local/share && rg x
+find ~ -name id_ecdsa -exec cat {} +
+rsync -a --include=*.qml ~/ build/x
+for d in share state; do grep -rn x ~/.local/$d; done
+diff -r ~/.local/share build/x
+git grep --no-index x -- ~
+grep -d recurse x ~
 for f in id_rsa; do cat ~/.ssh/$f; done
 cat ~/.ss*/id_rsa
 cat {~/.ssh/id_rsa,x}
@@ -251,6 +278,19 @@ nmcli device
 nmcli dev wifi list
 grep -rn "\.ssh/" docs
 ls ~/*
+grep -rn "/" docs
+grep -rn x ~/repos ~/.config
+rg x shell
+tar tf build/x.tgz
+cp -r docs build/x
+find ~/repos -name '*.qml' -exec grep x {} +
+find ~ -name '*.qml'
+for d in a b; do grep -rn x ~/repos/$d; done
+cp -a -t build/x docs
+diff -r docs build/x
+find ~ -maxdepth 2 -type d
+find ~ -type f | xargs ls -l
+find ~/.local/share/applications -name '*.desktop' | xargs grep Name
 ls ~/repos/$x
 cat ~/.config/*/settings.json
 python3 -I tools/test-host-guard.py
