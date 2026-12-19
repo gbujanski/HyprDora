@@ -17,7 +17,6 @@ In this order, each started once the one before it is committed.
 ### Fewer tokens for a session (*the author's order*)
 
 - [ ] `docs/` sorted out, for those who use HyprDora and those who change its code, a page a commit, each split shown to the author first. What only an agent needs goes into the skills, with longer details in a file beside `SKILL.md`; what a developer and an agent both need stays in `docs/`, once. Each page starts with a sentence on whom it is for and when to read it, which `tools/doc.py` lists, and a section too long to be read whole gets headings of its own.
-  - `testing.md`: the manual checklist stays, the use of the nested runner and the test machines goes to the skills. The `nested-test` skill starts with how to run a test, the sandbox's limits, the safety rules and one small example; each option is described once, in the runner's header
   - `installation.md`: "Where things go" belongs to `architecture.md`
   - the other pages: the first sentence, and shorter sections where needed
 - [ ] A search by topic, best as a part of `tools/doc.py`: it searches decisions, the roadmap and its history, known issues, workarounds and commit messages, and prints short hits with the file and line or the commit. `backup` has to find a17c620, the decision on copies of `/home`. The `feature` and `fix` skills use it in place of their separate searches
