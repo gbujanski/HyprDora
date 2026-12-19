@@ -14,10 +14,6 @@ Items marked *the author's decision* need a new package or another choice, laid 
 
 In this order, each started once the one before it is committed.
 
-### Fewer tokens for a session (*the author's order*)
-
-- [ ] A search by topic, best as a part of `tools/doc.py`: it searches decisions, the roadmap and its history, known issues, workarounds and commit messages, and prints short hits with the file and line or the commit. `backup` has to find a17c620, the decision on copies of `/home`. The `feature` and `fix` skills use it in place of their separate searches
-
 ### Automated tests (*the author's order*)
 
 The author's decision of 2026-12-19, in place of the earlier one against automated tests: a fix comes with a test that fails before it and passes after, a feature with tests of what it does, and both then guard against regressions. Each at the lowest layer that shows the real behaviour: plain logic offscreen, the shell in a nested session, the system in a test machine. A test never counts as passed when it could not start, and a known failure is marked as one rather than its assertion weakened.
