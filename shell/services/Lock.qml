@@ -36,8 +36,13 @@ Singleton {
         // The update screen holds the session lock while updates download, with nothing to unlock behind it.
         if (active || Updates.updating)
             return;
-        markerFile.setText("locked\n");
+        writeMarker();
         active = true;
+    }
+
+    // A text of its own each time: FileView writes nothing when it holds the same one, though the file is gone.
+    function writeMarker() {
+        markerFile.setText(`${new Date().toISOString()}\n`);
     }
 
     /**
@@ -51,6 +56,12 @@ Singleton {
         message = "";
         pamLines = [];
         pam.start();
+    }
+
+    /** Clears the count of wrong passwords that locks the account, after PAM accepted the right one. */
+    function clearWrongPasswords() {
+        // Workaround: quickshell-pam-account
+        Quickshell.execDetached(["faillock", "--user", UserAccount.login, "--reset"]);
     }
 
     PamContext {
@@ -78,6 +89,7 @@ Singleton {
                 root.message = "";
                 root.active = false;
                 markerRemoval.running = true;
+                root.clearWrongPasswords();
             } else {
                 root.message = root.pamLines.join("\n");
                 root.failures++;
@@ -96,11 +108,17 @@ Singleton {
     Process {
         id: markerRemoval
         command: ["rm", "-f", root.marker]
+        // Locked again before it ended, it may have taken the new marker.
+        onExited: {
+            if (root.active)
+                root.writeMarker();
+        }
     }
 
     FileView {
         id: markerFile
         path: root.marker
+        blockWrites: true
         printErrors: false
     }
 

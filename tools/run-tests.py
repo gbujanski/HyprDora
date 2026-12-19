@@ -30,7 +30,7 @@ UNIT_TIMEOUT = 60
 # What Qt Quick Test runs around a file's own tests.
 AROUND = ("::initTestCase", "::cleanupTestCase")
 SCRIPT = ("tools/test-for-change.py", "tools/test-host-guard.py", "tools/test-pre-commit.py", "tools/test-run-tests.py")
-SYSTEM = ("tools/test-hotspot.py", "tools/test-boot-unlock.py", "tools/test-firmware-binding.py")
+SYSTEM = ("tools/test-hotspot.py", "tools/test-lock.py", "tools/test-boot-unlock.py", "tools/test-firmware-binding.py")
 LAYERS = {
     "unit": lambda: sorted((REPO / "tests/unit").glob("tst_*.qml")),
     "integration": lambda: sorted((REPO / "tests/integration").glob("*.sh")),

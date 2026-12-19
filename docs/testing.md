@@ -64,6 +64,7 @@ The tests that are scripts of their own:
 | `tools/test-run-tests.py` | that `tools/run-tests.py` reports a failure as one; part of `make test`, with `integration` for nested tests too |
 | `tools/test-boot-unlock.py` | one password at start: each step of turning it on, off and changing it fails in turn, and the disk must still open; in the `enc` machine |
 | `tools/test-firmware-binding.py` | the same through a real Secure Boot update; in the `enc` machine with one password at start turned on, as its header says |
+| `tools/test-lock.py` | the lock screen: the count of wrong passwords it shares with `sudo` and polkit, the limit and its end, and the login screen coming back when the shell stops behind a lock; in the `enc` machine, after `make rpm` |
 | `tools/test-hotspot.py` | a saved hotspot that is open or has old ciphers comes out with WPA2; in the `enc` machine, or any that runs |
 
 ## Measuring
