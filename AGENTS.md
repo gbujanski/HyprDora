@@ -5,7 +5,7 @@ HyprDora is a Fedora desktop on Hyprland: the shell is Quickshell (QML) in `shel
 This file holds what every task needs. Read the rest when its turn comes, if your tool has not loaded it by itself:
 
 - Before changing code: the section Code conventions of `docs/development.md`, and the file in `.claude/rules/` whose `paths` match what you change (`qml.md`, `hypr.md`, `security.md`).
-- Before a task: its procedure in `.agents/skills/NAME/SKILL.md` (`.claude/skills` is a link to the same folder). `fix` for a fault, `feature` for something new, `nested-test` for trying a change, `roadmap` for new topics from the author, `release` only when the author asks for one.
+- Before a task: its procedure in `.agents/skills/NAME/SKILL.md` (`.claude/skills` is a link to the same folder). `fix` for a fault, `feature` for something new, `nested-test` for trying a change to the shell, `vm-test` for one to the system, `roadmap` for new topics from the author, `release` only when the author asks for one.
 
 ## The author's system
 
@@ -27,7 +27,7 @@ This file holds what every task needs. Read the rest when its turn comes, if you
 ## Checks
 
 - `make lint-changed` while working, `make lint` before every commit (about 17 s; it prints only what is wrong, then `lint: ok`).
-- `Hyprland --verify-config --config hypr/init.lua` for the Lua config, `tools/nested-test.sh` for the shell, `tools/vm.sh` for a whole system (`docs/testing.md` says when). Settle what a change does there before handing it over. Each script in `tools/` describes itself in its header.
+- `Hyprland --verify-config --config hypr/init.lua` for the Lua config, `tools/nested-test.sh` for the shell, `tools/vm.sh` for a whole system. Settle what a change does there before handing it over. Each script in `tools/` describes itself in its header.
 
 ## Review
 

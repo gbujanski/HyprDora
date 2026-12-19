@@ -1,0 +1,47 @@
+---
+name: vm-test
+description: Test HyprDora as a whole system in a virtual machine with tools/vm.sh - installing, starting, updating, the login and lock screen, disk encryption and the TPM, polkit and PAM, Wi-Fi, sound, devices. Use for what a nested session cannot show, and before handing over a change to packaging/, kickstart/ or configs/.
+---
+
+# Testing in a test machine
+
+`tools/vm.sh KIND COMMAND` runs a whole system in QEMU, which cannot reach the author's. A nested session (the `nested-test` skill) is enough for the shell's look and logic; a machine is for what needs a system bus, root, a network, a device, a package or a restart.
+
+| KIND | What it is | For |
+|---|---|---|
+| `copr` | a minimal Fedora, HyprDora from COPR | packages, updates, an existing system |
+| `iso` | installed from HyprDora's ISO | the installer, the first login, what only the ISO sets |
+| `enc` | as `iso`, on an encrypted disk with Secure Boot and a TPM | one password at start, recovery keys, firmware |
+
+## The usual order
+
+```bash
+tools/vm.sh iso backups           # what copies there are; the machine may be installed already
+tools/vm.sh iso backup before     # turned off, before a test that could break it
+tools/vm.sh iso start             # returns once it answers
+make rpm && tools/vm.sh iso packages   # the repository's version in it
+tools/vm.sh iso root 'journalctl -b -p err | tail -20'
+tools/vm.sh iso ipc panel open wifi
+tools/vm.sh iso shot wifi
+tools/vm.sh iso stop
+tools/vm.sh iso restore before
+```
+
+The header of `tools/vm.sh` lists every command: `grep -A4 '^#  *update-record' tools/vm.sh`. Use them rather than SSH, waiting loops or copies by hand. There are stand-ins for hardware (`wifi`, `cards`, `light`, `dock`), recordings of a start or an update (`record`, `update-record`) and an older revocation list for a real firmware update (`old-dbx`).
+
+## Rules
+
+- **A copy is not overwritten by mistake:** look at `backups` first and give a new one a name of its own. A copy the author keeps stays as it is.
+- **Leave the machine as it was:** put back, and turned off.
+- **Memory:** it takes a quarter of the computer's, at least 2.5 GB. On a computer with 8 GB ask the author to close the browser first. Its disk stays in `build/vm`, never in `/tmp`, which is in memory.
+- **A long test** is announced with how long it takes, and runs in the background with its log in `build/`. It notes a step that takes too long as stuck and goes on; no time limit ends the machine, as its state then is what has to be looked at. Wait for it within the turn, at most 10 minutes at a time, and on "stuck" look at the machine: `shot`, the journal, the service.
+
+## Tests that are there
+
+Each lists its scenarios in its header; after a small change run those it touches.
+
+| After a change to | Run |
+|---|---|
+| `configs/boot-unlock/` | `tools/test-boot-unlock.py`, in `enc` |
+| firmware updates and the TPM, `configs/update/` | `tools/test-firmware-binding.py`, in `enc`, after `make rpm`; about 4 minutes a scenario |
+| `shell/scripts/nm-connect.py` | `tools/test-hotspot.py`, in any |
