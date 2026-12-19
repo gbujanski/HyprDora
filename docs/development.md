@@ -1,5 +1,7 @@
 # Development
 
+For those who change HyprDora's code, people and agents alike: running it from the repository, adding to it, the code conventions and the branches. How a change is tried is in [testing](testing.md), how the parts fit together in [architecture](architecture.md), and what can be set without touching the code in [configuration](configuration.md).
+
 ## Requirements
 
 On a new computer, `make deps` installs what `make lint`, `make rpm` and `make install` need: the tools from Fedora, the package's build requirements read from its spec, and StyLua, which Fedora does not package, from its GitHub release into `~/.local/bin`. `make deps-iso` adds what `make iso` needs; the ISO is also built from Fedora's netinstall image, which the first build downloads into `build/iso/source/`. CI installs its tools with the same targets, so the lists in the `Makefile` stay true. A target whose tool is missing stops at once and names the `make deps` target to run.
@@ -16,73 +18,19 @@ Its config files live in `build/dev/config`, so saving monitors or a wallpaper d
 
 `make install` builds the packages and installs `hyprdora` on the running system, numbered as a snapshot after the last release, so it always installs over what is there and the next release replaces it; then it reloads Hyprland and restarts the shell and the portal backend, so a change can be tried in the real session. It asks for `sudo`.
 
-## Releases
+## Branches and releases
 
-Nothing is committed to `main` itself. Work goes on one branch at a time, `dev`, started from `main`, a commit for each change; it reaches `main` through a pull request merged with "Rebase and merge", so `main` keeps a straight history without merge commits. GitHub rebases a pull request of at most 100 commits, so `dev` goes to `main` well before it gathers that many. Then `dev` is deleted and started again from the updated `main`: GitHub's rebase gives the commits new hashes, so a `dev` that lived on would differ from `main`. One branch at a time also keeps changes to the same files, such as the settings or the translations, from conflicting. CI checks every push to `main` and every pull request. What is released is marked by tags and GitHub releases, not by a branch: Packit builds the packages in the COPR project `gbujanski/hyprdora` only when a release is published (`.packit.yaml`). A release:
+Nothing is committed to `main` itself. Work goes on one branch at a time, `dev`, started from `main`, a commit for each change; it reaches `main` through a pull request merged with "Rebase and merge", so `main` keeps a straight history without merge commits. GitHub rebases a pull request of at most 100 commits, so `dev` goes to `main` well before it gathers that many. Then `dev` is deleted and started again from the updated `main`: GitHub's rebase gives the commits new hashes, so a `dev` that lived on would differ from `main`. One branch at a time also keeps changes to the same files, such as the settings or the translations, from conflicting.
 
-1. On `dev`, raise `base_version` in `packaging/hyprdora.spec`. In `CHANGELOG.md`, which each change fills in as it is made, Unreleased becomes the version's section, with a sentence on the release and a link comparing it with the last one; a short `%changelog` entry in the spec names its main changes. Merge it to `main` through a pull request as above.
-2. Once CI passes on `main`, publish a GitHub release with a new tag `vX.Y.Z` on `main`, the same version, its notes the version's section of `CHANGELOG.md`.
+What is released is marked by tags and GitHub releases, not by a branch: Packit builds the packages in the COPR project `gbujanski/hyprdora` only when a release is published (`.packit.yaml`). When a release comes and its steps are in `.agents/skills/release/SKILL.md`.
 
-Releases come when a set of changes is ready and tried, at most about once a month, and not on a Friday, a weekend or late at night; a fix that cannot wait gets a patch release.
+## Adding a shortcut or a setting
 
-## Keybindings
-
-Defaults are in `hypr/binds.lua`, one per line, under group headings such as `{ group = "Windows" }`, which the shortcut list in the settings and the cheat sheet (`SUPER + /`) show.
-
-Keyboard shortcuts in the settings change a default's keys or turn it off, and add shortcuts that start an application or a command. They are kept in `settings.json` (`shortcutChanges`, `customShortcuts`) and written to `~/.config/hypr/shortcuts.lua`, which Hyprland reads after the defaults. While new keys are recorded, Hyprland is in an empty submap, `record`, so they do not start what they are bound to; Escape leaves it.
-
-For more, create `~/.config/hypr/binds.lua` and list only what differs. It comes after `shortcuts.lua` and wins, and what it sets the settings show but do not change. Saving the file applies it.
-
-```lua
-return {
-    { "SUPER + T", act.exec("kitty"), "Terminal" }, -- replaces the default, in its group
-    { "SUPER + C", false },                         -- disables it
-    { "SUPER + Return", from = "SUPER + T" },       -- moves a default to other keys
-    { group = "Mine" },
-    { "SUPER + B", act.exec("zen"), "Browser" },    -- adds a new one, under Mine
-    { "SUPER + G", act.app("org.gnome.Calculator"), "Calculator" }, -- an application by its desktop entry
-}
-```
-
-A new binding without a group heading is listed under Other.
-
-A new named action goes in `hypr/lib/actions.lua`.
-
-## Hyprland settings
-
-`~/.config/hypr/settings.lua` runs after the defaults, so anything set there wins:
-
-```lua
-hl.config({ input = { repeat_rate = 40 } })
-```
-
-Keyboard layouts, pointer speed and the touchpad are chosen in the settings, which write them to `~/.config/hypr/input.lua`; the same option in `settings.lua` would win over the settings, so it is better left out there. Without layouts chosen, the system's layouts from the installer apply.
-
-An error in a user file appears as a notification, and the defaults still load. `monitors.lua` is generated by the shell; it may be edited, and the display settings write it anew when they save a layout.
-
-## Settings
-
-`~/.config/hyprdora/settings.json` overrides the defaults in `shell/config/Settings.qml`, which lists every key. Every key is optional, and saving the file applies it. The settings button in the action center writes the same file, so everyday settings need no editing. The `"//"` key on top is a note for whoever opens the file and is not a setting.
-
-The shell makes `settings.json`, and `monitors.lua` and `input.lua` in `~/.config/hypr`, when they are missing, at start or after being deleted, with no settings and no rules: watching them for changes needs a file, and a deleted folder would end the watch for good. Deleting one is therefore the same as emptying it, a return to the defaults.
-
-A few of them:
-
-```json
-{
-  "language": "auto",
-  "weather": { "place": "Warsaw", "latitude": 52.23, "longitude": 21.01 },
-  "idle": { "dim": 240, "lock": 300, "suspend": 900 },
-  "capture": { "systemAudio": false, "microphone": false },
-  "terminalCommand": ["alacritty", "--class", "systui", "-e"],
-  "brightnessMinimum": 0.016,
-  "calendarScrollDelay": 100
-}
-```
-
-Weather stays hidden until `weather` has coordinates. `idle` times are in seconds, and 0 turns a step off; suspend applies only on battery.
-
-To add a settings category, add an entry to `categories` in `modules/actioncenter/settings/SettingsMenu.qml` and a component that reads `Settings` and saves with `Settings.set` or `Settings.setIn`.
+- **A default shortcut** goes in `hypr/binds.lua`, one per line, under a group heading such as `{ group = "Windows" }`, which the settings and the cheat sheet (`SUPER + /`) show. A new named action goes in `hypr/lib/actions.lua`.
+- **A shortcut changed in the settings** is kept in `settings.json` (`shortcutChanges`, `customShortcuts`) and written to `~/.config/hypr/shortcuts.lua`, which Hyprland reads after the defaults. While new keys are recorded, Hyprland is in an empty submap, `record`, so they do not start what they are bound to; Escape leaves it.
+- **A setting** gets its default in `shell/config/Settings.qml`, and is read through `Settings` and saved with `Settings.set` or `Settings.setIn`.
+- **A settings category** is an entry in `categories` in `shell/modules/actioncenter/settings/SettingsMenu.qml` and a component.
+- **The files the shell watches** in the user's folders, `settings.json`, `monitors.lua` and `input.lua`, are made when missing, at start or after being deleted: a watch needs a file, and a deleted folder would end it for good.
 
 ## Adding a language
 
@@ -118,7 +66,7 @@ The welcome screen, at a user's first HyprDora session and later under Applicati
 - One-line comments only where truly needed. They explain why, not what, in plain facts about the code and the system: never which other desktop or project something follows, nor that it was chosen because others do it. The same goes for the documentation and the changelog.
 - Doc comments on functions: purpose, parameters, return value. JSDoc style in QML/JS, LuaLS `---@param` in Lua, docstrings in Python, a header comment in shell scripts. Required in services, libraries and scripts; trivial signal handlers are exempt.
 - Logic that can run in QML is written in QML. Python is used only where QML cannot do the job, and shell only where the desktop is not running.
-- Conventional Commits (`feat(shell): ...`), committed to `dev`, the first line no longer than 72 characters, as GitHub cuts a pull request's title there (see [Releases](#releases)).
+- Conventional Commits (`feat(shell): ...`), committed to `dev`, the first line no longer than 72 characters, as GitHub cuts a pull request's title there (see [Branches and releases](#branches-and-releases)).
 - Documentation changes land in the same commit as the code they describe.
 - No dead code: a change that stops using a translation key, an icon, a Theme token, a setting, a function or a file removes it in the same commit. It can always be added back.
 - Watching the local system goes through `EventSources` in `shell/base/`, never straight from a module or another service: a process that prints events (`nmcli monitor`), a file watched for changes (`FileView.watchChanges`), or a poll where nothing can be subscribed to. Each source runs once however many listen, starts with its first listener and stops after its last, ends with the shell and restarts if it fails, so a change of tool happens in one place. Subscribing to an event comes before polling it.
@@ -128,17 +76,16 @@ The welcome screen, at a user's first HyprDora session and later under Applicati
 
 ## Faults of others
 
-HyprDora does not work around a fault of another program, library or driver it is built on. Such a fault goes into `docs/known-issues.md`, with what the user notices and whose fault it is, and stays there until it is fixed where it lies.
+HyprDora does not work around a fault of another program, library or driver it is built on. Such a fault goes into `docs/known-issues.md`, with what the user notices and whose fault it is, and stays there until it is fixed where it lies. A workaround is made only when the author chooses so, knowing whose fault it is and what else could be done; it goes into `docs/workarounds.md` with a way to tell whether it is still needed, and its code carries a comment `Workaround: NAME` with the entry's name.
 
-- Before a fault is noted, the author hears whose it is, how that was found, and what HyprDora could do about it, each option named for what it is: a workaround, against this rule.
-- A workaround is made only when the author chooses so. It goes into `docs/workarounds.md` with a way to tell whether it is still needed, and its code carries a comment `Workaround: NAME` with the entry's name; `make lint` checks that the two agree. Before that code is changed, and before each release, whether it is still needed is checked, and once the fault is fixed the workaround goes.
-- A fix that needs another fix for its own side effects is a sign of the wrong approach: the work stops, and the cause and the right way are found, as other desktops and the program's own project do it, before anything more is built.
-- What waits for others, a workaround, a known issue of another program or a roadmap item under Waiting for others, names in a `<!-- watch: PACKAGE VERSION -->` comment the package and the version last checked. Before each release `tools/check-upstream.py` lists those Fedora has a newer version of, so that a fix or new support is tried rather than waited for.
+How such a fault is found, brought to the author and watched until it is fixed is in `.agents/skills/fix/SKILL.md`.
 
 ## Tools
 
-`make lint` runs `qmllint`, `qmlformat`, `shellcheck`, `ruff` (with its security rules, `ruff.toml`) and `stylua` on the files that exist, and checks the translations; `tools/check-quoting.py` also reports a value written straight into a `sh -c` script or a Lua string in QML ([security](security.md#text-from-outside)), `tools/check-sizes.py` a size written as a bare number, and `tools/check-make-docs.py` a target in `make help` that this page and `AGENTS.md` leave out, a target neither in `make help` nor part of another, or a `make` target the documentation names that does not exist, `tools/test-host-guard.py` a command that `tools/host-guard.py`, the hook keeping Claude Code and Codex off the running system, lets through or refuses wrongly, and `tools/check-workarounds.py` a workaround in the code that `docs/workarounds.md` leaves out, or an entry there with no code, and `docs/roadmap.md` a ticked item, as a finished one leaves the roadmap in the commit that finishes it. `make lint-changed` runs the same on the files changed since the last commit, in a second or two, for checks while working. Which QML warnings count is set in `shell/.qmllint.ini`, which `qmlls` reads too, so an editor reports the same as `make lint`: neither can see Quickshell's types or the `qs.*` modules, and the categories that would only report that are off. Set `QT_BIN` if the Qt tools are not in `/usr/lib64/qt6/bin`.
+`make lint` runs the linters (`qmllint`, `qmlformat`, `shellcheck`, `ruff`, `stylua`) and the project's own checks, `tools/check-*.py`; `make lint-changed` runs the same on the files changed since the last commit, in a second or two. Every script in `tools/` says in its header what it does and how to run it.
+
+Which QML warnings count is set in `shell/.qmllint.ini`, which `qmlls` reads too, so an editor reports the same as `make lint`: neither can see Quickshell's types or the `qs.*` modules, and the categories that would only report that are off. Set `QT_BIN` if the Qt tools are not in `/usr/lib64/qt6/bin`.
 
 The hooks for coding agents are in `.claude/settings.json` and `.codex/hooks.json`, which run the same scripts from `tools/`; a change to one goes into the other. Codex runs them only once they are approved with `/hooks`, and again after each change to `.codex/hooks.json`.
 
-GitHub Actions runs `make lint` and `make rpm` on every push to `dev` and `main` and every pull request (`.github/workflows/ci.yml`), in Fedora 44 containers, and checks the subjects of the commits not yet on `main` with `tools/check-commits.py`, so CI uses the same linters as a local check, and a package that would not build in COPR fails before a release. StyLua comes from its release, pinned by checksum in `tools/install-stylua.sh`; moving to a new version means changing the version and the checksum there.
+GitHub Actions runs `make lint` and `make rpm` on every push to `dev` and `main` and every pull request (`.github/workflows/ci.yml`), in Fedora 44 containers, and checks the subjects of the commits not yet on `main`, so a package that would not build in COPR fails before a release. StyLua comes from its release, pinned by checksum in `tools/install-stylua.sh`; moving to a new version means changing the version and the checksum there.

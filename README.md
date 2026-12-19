@@ -35,19 +35,25 @@ Then choose the HyprDora session on the login screen. An install ISO is built wi
 
 ## Documentation
 
-- [Architecture](docs/architecture.md)
+For those who use HyprDora:
+
 - [Installation](docs/installation.md)
+- [Configuration](docs/configuration.md)
+- [Terminal and editor](docs/terminal.md)
 - [Recovery](docs/recovery.md)
 - [Security](docs/security.md)
-- [Terminal and editor](docs/terminal.md)
+- [Known issues](docs/known-issues.md)
+- [Changelog](CHANGELOG.md)
+
+For those who change its code:
+
+- [Architecture](docs/architecture.md)
 - [Development](docs/development.md)
 - [Testing](docs/testing.md)
 - [Hardware quirks](docs/hardware-quirks.md)
-- [Known issues](docs/known-issues.md)
 - [Workarounds](docs/workarounds.md)
 - [Decision records](docs/decisions/)
 - [Roadmap](docs/roadmap.md)
-- [Changelog](CHANGELOG.md)
 
 ## License
 
