@@ -12,8 +12,12 @@ Usage: check-workarounds.py REGISTER [FILE...], the files otherwise NUL-separate
 import os
 import re
 import sys
+from pathlib import Path
 
-MARK = re.compile(r"Workaround: ([a-z0-9-]+)")
+# Python run with -I leaves the script's own folder out.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import workarounds
+
 HEADING = re.compile(r"^## ([a-z0-9-]+)\s*$")
 WATCH = re.compile(r"<!-- watch: \S+ \S+ -->")
 
@@ -41,7 +45,7 @@ def main() -> int:
             continue
         with open(path, encoding="utf-8", errors="replace") as f:
             for number, line in enumerate(f, 1):
-                for name in MARK.findall(line):
+                for name in workarounds.named(line):
                     used.setdefault(name, []).append(f"{path}:{number}")
     failed = False
     for name, places in sorted(used.items()):

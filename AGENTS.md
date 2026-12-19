@@ -4,7 +4,7 @@ HyprDora is a Fedora desktop on Hyprland: the shell is Quickshell (QML) in `shel
 
 This file holds what every task needs. Read the rest when its turn comes, if your tool has not loaded it by itself:
 
-- Before changing code: the section Code conventions of `docs/development.md`, and the file in `.claude/rules/` whose `paths` match what you change (`qml.md`, `hypr.md`, `security.md`).
+- Before changing code: the section Code conventions of `docs/development.md`, and the files in `.claude/rules/` that `tools/for-change.py FILE...` names for what you change; it names the workarounds and tests too.
 - Before a task: its procedure in `.agents/skills/NAME/SKILL.md` (`.claude/skills` is a link to the same folder). `fix` for a fault, `feature` for something new, `nested-test` for trying a change to the shell, `vm-test` for one to the system, `roadmap` for new topics from the author, `release` only when the author asks for one.
 
 ## The author's system
@@ -27,7 +27,7 @@ This file holds what every task needs. Read the rest when its turn comes, if you
 ## Checks
 
 - `make lint-changed` while working, `make lint` before every commit (about 17 s; it prints only what is wrong, then `lint: ok`).
-- `tools/run-tests.py` after every change, before it is handed over: the unit tests and those in a nested session, about 15 s. It prints one line when all passed, otherwise only what failed. `make test-system` for what a whole system shows.
+- `tools/run-tests.py` after every change, before it is handed over: it runs the tests that cover the changed files, about 15 s with one in a nested session, and lists those left to be run by hand. It prints one line when all passed, otherwise only what failed. A new test is added to `tests/covers.toml` with the files it covers. `make test-system` for what a whole system shows.
 - A fix comes with a test that fails before it and passes after, a feature with tests of what it does, each at the lowest layer that shows the real behaviour (`docs/testing.md`, Automated tests). What has to be tried and has no test gets one, kept in `tests/`, rather than a throwaway check. A failing test is not made to pass by asking less of it.
 - `Hyprland --verify-config --config hypr/init.lua` for the Lua config, `tools/nested-test.sh` for the shell, `tools/vm.sh` for a whole system. Settle what a change does there before handing it over. Each script in `tools/` describes itself in its header.
 

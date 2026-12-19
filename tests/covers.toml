@@ -1,0 +1,34 @@
+# Which test covers which files, read by tools/for-change.py: a test, and the files beside itself after whose change
+# it is to run, as patterns from the repository's folder. Every test there is stands here, and every pattern means
+# some file, which tools/test-for-change.py checks, a part of make lint.
+
+# What tools/run-tests.py runs for a change.
+[run]
+"tests/unit/tst_DisplayGeometry.qml" = ["shell/services/DisplayGeometry.js"]
+"tests/unit/tst_Exclusive.qml" = ["shell/components/Exclusive.js"]
+"tests/unit/tst_Levels.qml" = ["shell/services/Levels.js"]
+"tests/unit/tst_LightCurve.qml" = ["shell/services/LightCurve.js"]
+# It starts the whole shell under the whole config, and an error in the shell's log fails it.
+"tests/integration/settings.sh" = [
+    "shell/**",
+    "hypr/**",
+    "tools/nested-test.sh",
+    "tools/test-bin/**",
+    "tools/test-bus.conf",
+    "tools/test-hooks/settings/**",
+]
+"tools/test-for-change.py" = ["tools/for-change.py", "tools/workarounds.py", "tools/test_git.py", ".claude/rules/**", "tests/**"]
+"tools/test-host-guard.py" = ["tools/host-guard.py", "tools/edited_files.py"]
+"tools/test-run-tests.py" = ["tools/run-tests.py", "tools/for-change.py", "tools/test_git.py"]
+
+# What it leaves out, as commands: tests that take long, and checks by another program.
+[by-hand]
+"Hyprland --verify-config --config hypr/init.lua" = ["hypr/**"]
+"tools/test-run-tests.py integration" = ["tools/nested-test.sh"]
+"tools/test-hotspot.py" = ["shell/scripts/nm-connect.py", "tools/vm.sh"]
+"tools/test-boot-unlock.py" = ["configs/boot-unlock/boot-unlock.py"]
+"tools/test-firmware-binding.py" = [
+    "configs/boot-unlock/**",
+    "configs/update/firmware-updates.py",
+    "configs/update/offline-update.sh",
+]

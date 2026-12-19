@@ -8,9 +8,14 @@ about a minute, after a change to tools/nested-test.sh.
 """
 
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
+
+# Python run with -I leaves the script's own folder out.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from test_git import apart, git
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 HEAD = "import QtQuick\nimport QtTest\n"
@@ -44,6 +49,46 @@ INTEGRATION = {
 }
 
 
+def for_change():
+    """Runs it without arguments in a repository of its own, after one change on top of another.
+
+    Returns:
+        How many went wrong.
+    """
+    bad = 0
+    with tempfile.TemporaryDirectory() as folder:
+        repo = pathlib.Path(folder)
+        (repo / "tools").mkdir()
+        (repo / "tests/unit").mkdir(parents=True)
+        for name in ("run-tests.py", "for-change.py", "workarounds.py"):
+            shutil.copy(REPO / "tools" / name, repo / "tools")
+        (repo / "tests/covers.toml").write_text(
+            '[run]\n"tests/unit/tst_a.qml" = ["a.js"]\n"tests/unit/tst_b.qml" = ["b.js"]\n'
+            '[by-hand]\n"long test" = ["b.js"]\n'
+        )
+        (repo / "tests/unit/tst_a.qml").write_text(UNIT["passes"][0])
+        (repo / "tests/unit/tst_b.qml").write_text(UNIT["fails"][0])
+        (repo / ".gitignore").write_text("__pycache__/\n")
+        git(repo, "init", "-q")
+        git(repo, "add", ".")
+        git(repo, "commit", "-qm", "first")
+        for changed, status, said in (
+            (None, 0, "tests: none run, nothing changed since the last commit\n"),
+            ("c.js", 0, "tests: none run, none covers the change\n"),
+            ("a.js", 0, "tests: ok (1 unit)\n"),
+            ("b.js", 1, "left to be run by hand:\n  long test\ntests: 1 failed of 2 unit\n"),
+        ):
+            if changed:
+                (repo / changed).touch()
+            command = [sys.executable, "-I", repo / "tools/run-tests.py"]
+            result = subprocess.run(command, capture_output=True, text=True, check=False)
+            if result.returncode != status or not result.stdout.endswith(said):
+                bad += 1
+                output = result.stdout + result.stderr
+                print(f"{changed} changed: exit status {result.returncode}, not {status} with {said!r}:\n{output}")
+    return bad
+
+
 def main():
     """Runs each test and returns an exit code."""
     suites = [(UNIT, "qml")]
@@ -51,7 +96,8 @@ def main():
         suites.append((INTEGRATION, "sh"))
     elif sys.argv[1:]:
         sys.exit(__doc__)
-    bad = 0
+    apart()
+    bad = for_change()
     with tempfile.TemporaryDirectory() as folder:
         for tests, suffix in suites:
             for name, (text, status, said) in tests.items():

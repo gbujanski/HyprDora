@@ -6,15 +6,13 @@ input and, when a file has `Workaround: NAME` comments, gives the agent that rem
 """
 
 import json
-import re
 import sys
 from pathlib import Path
 
 # Python run with -I leaves the script's own folder out.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import edited_files
-
-MARK = re.compile(r"Workaround: ([a-z0-9-]+)")
+import workarounds
 
 
 def main() -> int:
@@ -29,10 +27,7 @@ def main() -> int:
         return 0
     held = []
     for path in paths:
-        try:
-            names = sorted(set(MARK.findall(Path(path).read_text(encoding="utf-8", errors="replace"))))
-        except OSError:
-            continue
+        names = workarounds.held(path)
         if names:
             held.append(f"{path} holds a workaround of another program's fault: {', '.join(names)}.")
     if not held:
