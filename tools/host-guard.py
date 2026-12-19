@@ -168,6 +168,17 @@ STRICT = {
 }
 # Programs that change the files they are given; sed and perl only with -i.
 WRITERS = {"rm", "rmdir", "mv", "touch", "truncate", "shred", "tee", "chmod", "chown", "cp", "ln", "sed", "perl"}
+# Programs that read every file of a folder, with the options that make them do so; rg and ag always do.
+RECURSIVE = {
+    "grep": r"-[a-zA-Z]*[rR]|--recursive|--dereference-recursive|-d$|-d?recurse$|--directories", "rg": "", "ag": "",
+    "zip": r"-[a-zA-Z]*r|--recurse", "cp": r"-[a-zA-Z]*[rRa]|--recursive|--archive",
+    "rsync": r"-[a-zA-Z]*[ra]|--recursive|--archive", "scp": r"-[a-zA-Z]*r", "diff": r"-[a-zA-Z]*r|--recursive",
+    "tar": r"-[a-zA-Z]*[cru]|--create|--append|--update",
+}
+RECURSIVE["egrep"] = RECURSIVE["fgrep"] = RECURSIVE["grep"]
+SEARCHES = {"grep", "egrep", "fgrep", "rg", "ag"}
+# Programs that find or xargs may run on any file, as they do not print what is in it.
+NAMES_ONLY = {"ls", "stat", "du", "file", "echo", "printf", "basename", "dirname", "realpath", "readlink", "rpm", "test", "["}
 DECLARATIONS = {"export", "declare", "typeset", "readonly", "local"}
 GIT_READS = {
     "log", "show", "status", "diff", "ls-files", "ls-tree", "rev-parse", "branch", "remote", "blame", "grep", "describe",
@@ -414,12 +425,49 @@ class Guard:
             parts = Path(os.path.normpath(self.cwd / os.path.expanduser(name.partition("$")[0]))).parts
             real = self.path(name.partition("$")[0])
             for place in SECRETS:
-                matches = len(parts) >= len(place.parts) and all(
-                    fnmatch.fnmatchcase(own, part) and not (own.startswith(".") and part[0] in "*?[")
-                    for own, part in zip(place.parts, parts, strict=False)
-                )
-                if matches or real == place or place in real.parents:
+                if (len(parts) >= len(place.parts) and self.leads(parts, place)) or real == place or place in real.parents:
                     raise Denied(f"{place} is where the author's keys and passwords are")
+
+    @staticmethod
+    def leads(parts, place):
+        """Whether a path's parts, patterns among them, match a place's, as far as both go."""
+        return all(
+            fnmatch.fnmatchcase(own, part) and not (own.startswith(".") and part[0] in "*?[")
+            for own, part in zip(place.parts, parts, strict=False)
+        )
+
+    def read_all(self, folders):
+        """Refuses reading every file of a folder that holds keys and passwords further down. An option that leaves
+        them out does not count, as whether it does cannot be told for sure."""
+        for folder in folders:
+            if folder.startswith("$"):
+                continue
+            # An unknown part may be any name.
+            known = os.path.expanduser(folder).replace("$", "*")
+            parts = Path(os.path.normpath(self.cwd / known)).parts
+            for place in SECRETS:
+                if self.leads(parts, place):
+                    raise Denied(f"it reads all of {folder}, where {place} holds the author's keys and passwords; take a "
+                                 "folder further down")
+
+    def reads_all(self, name, args, plain):
+        """Checks the folders a program reads whole."""
+        if name == "git":
+            if plain[:1] == ["grep"] and "--no-index" in args:
+                self.read_all(plain[1:] or ["."])
+            return
+        # tar takes its first letters without a dash too.
+        letters = name == "tar" and re.match(r"[a-zA-Z]*[cru]", "".join(args[:1]))
+        if name not in RECURSIVE or not (letters or any(re.match(RECURSIVE[name], a) for a in args)):
+            return
+        if name in SEARCHES:
+            given = any(re.match(r"-[a-zA-Z]*[ef]|--regexp|--file", a) for a in args)
+            # The first is what is searched for, unless an option gives it.
+            self.read_all(plain[0 if given else 1 :] or ["."])
+        elif name in {"cp", "scp", "rsync"} and not any(re.match(r"-t|--target-directory", a) for a in args):
+            self.read_all(plain[:-1])
+        else:
+            self.read_all(plain)
 
     def patch(self, text):
         """Checks a patch in Codex's format, each file of which has to be one the agent may write."""
@@ -572,6 +620,8 @@ class Guard:
         if name == "xargs" and self.writes(args[i:]):
             for folder in self.searched:
                 self.write(folder)
+        if name == "xargs" and os.path.basename("".join(args[i : i + 1]) or "echo") not in NAMES_ONLY:
+            self.read_all(self.searched)
         if name == "env" and any(a.partition("=")[0] in AUTHORS_VARIABLES for a in args[:i]):
             raise Denied("it sets a variable that is the author's")
         if name == "command" and args and args[0] in {"-v", "-V"}:
@@ -708,6 +758,7 @@ class Guard:
                 raise Denied("hyprctl plugin changes the running Hyprland")
             if name == "hyprctl" and any(a.startswith("--batch") for a in args):
                 raise Denied("hyprctl --batch drives the running Hyprland")
+        self.reads_all(name, args, plain)
         getattr(self, f"check_{name.replace('-', '_')}", lambda *_: None)(args, plain)
 
     @staticmethod
@@ -784,16 +835,21 @@ class Guard:
 
     def check_find(self, args, _plain):
         folders = []
-        for arg in args:
+        for i, arg in enumerate(args):
+            if not folders and (arg in {"-H", "-L", "-P", "-D"} or arg.startswith("-O") or args[i - 1 : i] == ["-D"]):
+                continue
             if arg.startswith("-") or arg in {"(", "!"}:
                 break
             folders.append(arg)
+        folders = folders or ["."]
         self.searched += folders
         for i, arg in enumerate(args):
             runs = arg in {"-exec", "-execdir", "-ok", "-okdir"}
             if arg == "-delete" or (runs and self.writes(args[i + 1 :])):
                 for folder in folders:
                     self.write(folder)
+            if runs and os.path.basename("".join(args[i + 1 : i + 2])) not in NAMES_ONLY:
+                self.read_all(folders)
             if runs:
                 self.command([a for a in args[i + 1 :] if a not in {"{}", "+", ";"}])
 
