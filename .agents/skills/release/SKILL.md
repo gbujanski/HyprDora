@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Preparing a release
 
-`docs/development.md`, section Releases, is the procedure; this is Claude's part of it.
+How `dev` reaches `main` is in `docs/development.md`, section Branches and releases.
 
 1. **When.** At most about once a month, not on a Friday, a weekend or late at night; a fix that cannot wait is a patch release. Outside that window, say so and stop.
 2. **Where.** On `dev`, up to date with what is to be released; never on `main`. The working tree is clean and `make lint` passes.
