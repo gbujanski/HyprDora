@@ -1,5 +1,7 @@
 # Known issues
 
+For those who use HyprDora: what does not work as it should, whose fault it is, and what it cannot do yet. Faults of other programs that HyprDora works around are in [workarounds](workarounds.md).
+
 ## Open
 
 ### Icons sit slightly off center in their buttons
@@ -30,7 +32,6 @@
 - **Enterprise and WEP networks:** the panel points to `nmcli` or `nmtui`.
 - **OpenVPN with a login:** the shell cannot ask for a VPN password yet, so such a connection shows an error. Certificate-only OpenVPN and WireGuard work. OpenVPN has been tested only up to importing a file.
 - **Notifications:** inline replies are not supported.
-- **`make dev`:** only one program can own the notification service, so notifications go to the session's own shell. Wi-Fi, Bluetooth, audio and brightness act on the real hardware.
 - **"Skipped OpenPGP checks" in the log of an update installed at restart:** expected. `dnf upgrade --offline` checks the signatures when it downloads the packages and stops on any problem; the install at boot then skips the check on purpose, and installs nothing if the system changed in between.
 - **Lock screen and shell crashes:** the lock screen is part of the shell. If the shell stops while the screen is locked, the session ends and the login screen comes back, so unsaved work is lost. Hyprland never shows the desktop in between. If the shell is not running when a lock is requested, the screen does not lock.
 - **A video pauses when the sound moves between a laptop's speakers and a monitor:** on a built-in Intel card both are outputs of one card that plays through one profile at a time, so changing between them replaces the output, and a browser pauses what was playing on an output that went away. Headphones over USB or Bluetooth are a device of their own, and changing to them pauses nothing.

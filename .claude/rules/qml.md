@@ -22,6 +22,10 @@ paths:
 
 A helper two files need lives once, in the service or component it belongs to.
 
+## Known quirks
+
+`docs/quirks.md` has what Quickshell and the hardware do unexpectedly, found the hard way. Before changing a service or using a Quickshell type read its section: `tools/doc.py quirks` lists them, `tools/doc.py quirks quickshell` prints files, singletons, IPC and processes; others are Audio, Bluetooth, Wi-Fi, Monitors, Power and backlight, Privacy indicators.
+
 ## Qt's JavaScript
 
 Qt's engine lacks `Array.prototype.flatMap`, `Object.fromEntries` and `String.prototype.matchAll`; `Object.entries`, `Array.from`, spread, `?.` and `??` work. Arrays passed through a view's model become Qt lists without some array methods: look an item up by its id in the service. Try JavaScript in Qt's own runtime, not Node: `QT_FORCE_STDERR_LOGGING=1 QT_QPA_PLATFORM=offscreen /usr/lib64/qt6/bin/qml file.qml`, with `console.warn`. When a shell action does nothing, read the log for a `TypeError` first: `qs -c hyprdora log` (`qs -p shell log` for a development copy).

@@ -1,6 +1,6 @@
-# Hardware and platform quirks
+# Quirks
 
-Findings from testing on real hardware. Each one explains code that may otherwise look unnecessary.
+For those who change HyprDora's code: how Quickshell, Hyprland, polkit and the hardware behave where one would not expect it, found by testing. Read the section of what you are about to change; each entry explains code that may otherwise look unnecessary.
 
 ## Wi-Fi
 

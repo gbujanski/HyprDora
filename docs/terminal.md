@@ -1,5 +1,7 @@
 # Terminal and editor
 
+For those who use HyprDora: how the terminal, tmux and the editors are set up, and how to change that.
+
 ## Alacritty and tmux
 
 Every Alacritty window opens in tmux (`/usr/libexec/hyprdora/terminal-session`), which gives it tabs and panes. All windows share one session, `main`, so programs keep running after their window closes, and the next window shows their tabs again. Each window gets a session of its own in that group, so two windows show different tabs, and opens a new tab in the folder it was started in, as Nautilus's "Open in Terminal" does. A command run with `alacritty -e` gets no tmux.

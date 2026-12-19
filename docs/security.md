@@ -1,6 +1,6 @@
 # Security
 
-What HyprDora protects, how, and where its limits are. Reviewed on 2026-11-20.
+For those who use HyprDora and those who change or review its code: what it protects, how, and where its limits are. Reviewed on 2026-11-20.
 
 ## Who it guards against
 

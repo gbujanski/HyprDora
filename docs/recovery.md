@@ -1,6 +1,6 @@
 # Recovery
 
-The system part of HyprDora can be returned to an earlier state in one command. Files in the home directory are never changed by it.
+For those who use HyprDora, when something broke or the disk asks for its recovery key. The system part of HyprDora can be returned to an earlier state in one command. Files in the home directory are never changed by it.
 
 ## When something breaks
 

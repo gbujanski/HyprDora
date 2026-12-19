@@ -1,6 +1,6 @@
 # Workarounds
 
-Code that works around a fault of another program, library or driver, kept because the author chose so (`docs/development.md`, Faults of others); everything else of the kind is in `docs/known-issues.md`. Each entry says whose fault it is, where the workaround is and how to tell whether it is still needed, so that it goes once the fault is fixed.
+For those who change HyprDora's code: the code that works around a fault of another program, library or driver, kept because the author chose so (`docs/development.md`, Faults of others); everything else of the kind is in `docs/known-issues.md`. Each entry says whose fault it is, where the workaround is and how to tell whether it is still needed, so that it goes once the fault is fixed.
 
 An entry's heading is its name, which the code carries in a comment, `Workaround: NAME`, where the workaround is; `make lint` checks that the two agree. Its `<!-- watch: PACKAGE VERSION -->` line names the package at fault and the version last checked: `tools/check-upstream.py` says when Fedora has a newer one, and once checked the line takes it.
 
