@@ -18,10 +18,16 @@
 #                 `keyring prompter` lets the real one show in the nested session; then `keyring answer TEXT`
 #                 types a password of small letters and digits into it, wherever the keyboard is, and `keyring cancel` closes it
 #                 `keyring refuse draft|note|lookup` fails the next write of a note's draft or text, or the
-#                 next read, after a second, as a prompt cancelled (tools/test-bin/secret-tool)
+#                 next read, after a second, as a prompt cancelled (tools/test-bin/secret-tool).
+#                 For anything that reads or writes the keyring, and for what is on the screen while it asks: a panel
+#                 can cover the prompt or take its keys, which `hyprctl -j activewindow` shows
 #   HOOKS         names in tools/test-hooks, such as notes or "notes restart": the shell runs from a copy in build/test/NAME/shell
 #                 with IPC of its own for the test, to drive what has no IPC and cannot be clicked. Each file
-#                 there, PATH.qml.in, goes into the copy's PATH.qml before its last brace, its imports on top.
+#                 there, PATH.qml.in, goes into the copy's PATH.qml before its last brace, its imports on top. Another
+#                 part of the shell gets a folder of its own; no function is named show, which `qs ipc` takes for its own.
+#                 With notes, `q notes make TEXT true` (true for a secret one, with KEYRING), `q notes list` and
+#                 `q notes held`; with the notes open (`q panel calendar notes`) `q notesview open ID`, `unveil`,
+#                 `type TEXT`, `hide`, `save` and `state`
 #                 With restart, `q restarttest ask` asks for the shell's own restart, and `restarted` in the
 #                 body says yes or no, then forgets it; the real service is never restarted
 #                 (tools/test-bin/systemctl)
@@ -40,6 +46,7 @@
 #                   zone changes           the zones set since the last time, one a line
 #                   zone slow SECONDS      how long reading the zone takes, 0 at first
 #                   `q location located LATITUDE LONGITUDE METRES` hands the shell a place
+#                 It needs SETTINGS with {"location": true, "automaticTimezone": true}, or a weather place
 #   SCREENS       screens and a light sensor of the test's own (tools/test-screens), for the brightness, dimming
 #                 when idle and the automatic brightness, which then run as in a real session; locking and
 #                 suspending are still only logged. The laptop's screen is a backlight at half. In the body
@@ -48,7 +55,8 @@
 #                   screen unplug NAME        disconnects it; plug eDP-1 for the automatic brightness
 #                   screen deaf NAME          it stays connected but stops answering, until plugged
 #                   screen level NAME         prints the brightness the monitor has
-#                   light LUX                 changes the light, 300 at first
+#                   light LUX                 changes the light, 300 at first; the level moves 2 s later
+#                 What the shell makes of it: `q brightness describe`, `q idle describe`.
 #                 It needs SETTINGS for a short time before dimming: {"idle": {"dim": 3, "ac": {"dim": 3}}};
 #                 `W -k Shift_L` brings the user back
 #   UPOWER        a laptop's battery of the test's own (tools/test-upower.py): UPower on the test's system bus,
@@ -58,9 +66,11 @@
 #                   battery mains true|false    mains power plugged in or out
 #                   battery limit [true|false]  whether the charge limit is on; with a value, turns it on or off
 #                                               as another program would, which the shell reads when its panel opens
+#                 What the shell makes of it: `q power describe`. Without UPOWER it finds no battery
 #   LAYOUT        the display layout can be changed: the shell does not count the nested session's own window,
 #                 WAYLAND-1, as a monitor, and HYPRDORA-TEST is not put back at every reload. A laptop's screen
-#                 is `hyprctl output create headless eDP-1` in the body
+#                 is `hyprctl output create headless eDP-1` in the body, its lid `q displays lid true`; the
+#                 result is in `q displays describe`
 #   TIMEOUT       seconds until the nested Hyprland is ended, 120 at first; a test that runs into it says so
 #   In the body, `power` prints the restarts, power offs and suspends the shell asked for since the last time, one
 #   a line: tools/test-bin/systemctl notes them and does nothing. `opened` prints, the same way, the files and

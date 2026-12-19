@@ -7,7 +7,7 @@ description: The procedure for a fault in HyprDora, from reproducing it to a rev
 
 `docs/development.md`, section Faults of others, is the rule; this is how it is followed. Small faults of one area in the roadmap, such as the hotspot's, are fixed together in one session: the code read, tested and reviewed once, each fault its own commit where they can be told apart.
 
-1. **Reproduce it**, in a nested shell (the `nested-test` skill), the test machine or on the author's hardware, and settle what exactly happens, from logs and the state as text before screenshots. Search `docs/known-issues.md`, `docs/workarounds.md` and `git log --grep=<word>` for what is already known of it.
+1. **Reproduce it**, in a nested shell (the `nested-test` skill), a test machine (the `vm-test` skill) or on the author's hardware, and settle what exactly happens, from logs and the state as text before screenshots. Search `docs/known-issues.md`, `docs/workarounds.md` and `git log --grep=<word>` for what is already known of it.
 2. **Find the cause, not the symptom.** Follow the events to where they first go wrong: a log line, a value printed at each step, a program's own log. Then strip it down: the smallest setup that still shows it, such as a bare `qs` config, a single command or another program in place of HyprDora's. Read the program's source or documentation rather than guessing at it.
 3. **Whose fault it is.** If it lies in HyprDora, fix the cause (step 5). If it lies in another program, library or driver, stop and tell the author, before writing anything:
    - whose fault it is, in which version, and how that was found (the stripped-down case);
