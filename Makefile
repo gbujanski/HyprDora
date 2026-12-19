@@ -29,7 +29,7 @@ PYTHON_FILES := $(shell find shell/scripts configs/nautilus configs/boot-unlock 
 LUA_FILES := $(shell find hypr configs/nvim -name '*.lua' 2>/dev/null)
 
 .DEFAULT_GOAL := help
-.PHONY: help deps deps-lint deps-rpm deps-iso dev emoji lint lint-changed lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make lint-roadmap lint-guard archive rpm install iso
+.PHONY: help deps deps-lint deps-rpm deps-iso dev emoji lint lint-changed lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make lint-links lint-roadmap lint-guard archive rpm install iso
 
 help:
 	@echo "make deps   install what lint, rpm and install need"
@@ -57,7 +57,7 @@ deps-iso:
 	$(DNF) install $(DEPS_ISO)
 
 # The linters print only what is wrong, not the files they were given.
-lint: lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make lint-workarounds lint-roadmap lint-guard
+lint: lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make lint-links lint-workarounds lint-roadmap lint-guard
 	@echo "lint: ok"
 
 # The files changed since the last commit, new ones included, for a quick check while working; make lint
@@ -110,6 +110,10 @@ lint-i18n:
 lint-make:
 	@python3 -I tools/check-make-docs.py Makefile docs/development.md AGENTS.md -- \
 		$$(find docs .claude .agents -name '*.md') README.md
+
+# Every link between the pages, and every page they name, leads somewhere.
+lint-links:
+	@python3 -I tools/check-links.py $$(find docs .claude .agents -name '*.md') *.md
 
 # Every workaround of another program's fault named in the code has an entry in docs/workarounds.md, and
 # every entry a workaround.
