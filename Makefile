@@ -109,7 +109,7 @@ lint-i18n:
 # Every target in make help is documented, and every make target the documentation names exists.
 lint-make:
 	@python3 -I tools/check-make-docs.py Makefile docs/development.md AGENTS.md -- \
-		$$(find docs .claude -name '*.md') README.md
+		$$(find docs .claude .agents -name '*.md') README.md
 
 # Every workaround of another program's fault named in the code has an entry in docs/workarounds.md, and
 # every entry a workaround.

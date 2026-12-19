@@ -1,29 +1,38 @@
 # Notes for AI coding agents
 
-HyprDora is a Fedora desktop on Hyprland: the shell is Quickshell (QML) in `shell/`, the Hyprland config is Lua in `hypr/`, the package and the ISO in `packaging/` and `kickstart/`. `docs/architecture.md` maps it; `docs/decisions/` says why the larger choices were made.
+HyprDora is a Fedora desktop on Hyprland: the shell is Quickshell (QML) in `shell/`, the Hyprland config is Lua in `hypr/`, the package and the ISO in `packaging/` and `kickstart/`. `docs/architecture.md` maps it; `docs/decisions/` says why the larger choices were made; `docs/roadmap.md`, section Next, is what to do next.
 
-Read `docs/development.md` before changing anything; its code conventions apply to every change. In short:
+This file holds what every task needs. Read the rest when its turn comes, if your tool has not loaded it by itself:
+
+- Before changing code: the section Code conventions of `docs/development.md`, and the file in `.claude/rules/` whose `paths` match what you change (`qml.md`, `hypr.md`, `security.md`).
+- Before a task: its procedure in `.agents/skills/NAME/SKILL.md` (`.claude/skills` is a link to the same folder). `fix` for a fault, `feature` for something new, `nested-test` for trying a change, `roadmap` for new topics from the author, `release` only when the author asks for one.
+
+## The author's system
+
+- Nothing is tried on the running system or session, which is the author's: not its power, network, sound, settings, packages, services, Hyprland or shell. What has to act on a system goes through `tools/nested-test.sh` or `tools/vm.sh`, which cannot reach it; where neither can do it, a script is added that reaches only the sandbox or the test machine. Before calling an IPC function in a test, read what it does.
+- `tools/host-guard.py`, a hook, refuses commands that would act on that system and writes outside the repository and the scratchpad. The rule holds where the hook does not run, too. A refusal is final: never look for another way to the same effect. A harmless command refused wrongly is fixed in the hook with a case in `tools/test-host-guard.py`, and the author told.
+- `make dev`, `make install` and anything with `sudo` are the author's to run.
+
+## Rules
 
 - English in the repository; the code explains itself, comments say why.
-- Logic in QML; Python only where QML cannot do the job.
 - No dead code: what a change stops using (translation keys, icons, Theme tokens, settings, functions, files) is removed in the same commit.
-- Watching the local system goes through `EventSources` (`shell/base/`); scheduled downloads through `ScheduledTask` (`shell/services/`). Never a watch, poll or download timer of one's own.
-- A new package the system needs is the author's decision.
-- A fault of another program, library or driver is not worked around: the author hears whose it is and the options, then it goes into `docs/known-issues.md`, or by the author's choice into `docs/workarounds.md` as a marked workaround (`docs/development.md`, Faults of others). A fix that needs fixes for its own side effects means stopping to find the cause. The `fix` skill is the procedure.
-- Commits follow Conventional Commits, the first line at most 72 characters (`tools/check-commits.py`, in CI). They go to `dev`, never to `main`, and only when the author asks.
+- The author decides on a new package the system needs, and on any workaround: a fault of another program, library or driver is not worked around but brought to the author (the `fix` skill).
+- New topics from the author, one or a list, are written into the roadmap by the `roadmap` skill, also when they come during other work; nothing is built yet, unless the author asks to have it done now. A fault you come across yourself is reported to the author, not added.
+- Commits follow Conventional Commits, the first line at most 72 characters. They go to `dev`, never to `main`, and only when the author asks.
+- One topic per session.
+- What a script can check, a script checks. Before doing something by hand or with a throwaway script, look whether one in `tools/` does it; when something repeats, was got wrong twice or would be needed by a later session, propose a script, hook, skill or rule for it, at the latest when handing the work over: what it does and where it would go.
+- Read narrowly: search for the symbol, heading or error first, then read that part; cut command output with `tail`, `grep` or `cut`. A shell's state is checked as text through IPC, with a screenshot only where the look changes.
 
-## Commands
+## Checks
 
-- `make deps`: installs the tools the other targets need, with `sudo`; a target names it when a tool is missing.
-- `make lint`: `qmllint`, `qmlformat`, `shellcheck`, `ruff`, `stylua`, quoting, sizes and the translations, about 17 s. It prints only what is wrong, then `lint: ok`. It passes before every commit; CI runs the same. `make lint-changed` checks only the changed files, for while working.
-- `Hyprland --verify-config --config hypr/init.lua`: errors in the Lua config.
-- `tools/nested-test.sh NAME BODY`: runs a test file against the repository's shell in a nested Hyprland, out of the author's sight; its header lists the variables, `docs/testing.md` shows an example. Settle what a change does there before handing it over.
-- `tools/vm.sh KIND COMMAND`: a whole system in QEMU, installed from COPR, the ISO or onto an encrypted disk with a TPM; `docs/testing.md` says when. `start`, `root`, `packages`, `backup` and the rest are in its header: use them rather than SSH, waiting loops or copies by hand. It takes a quarter of the computer's memory, at least 2.5 GB, under a hard limit.
-- `tools/boot-log.py`: the stages of the last starts, a start's silences and its lines between two times, from the journal, in place of `journalctl` and `awk` by hand.
-- `tools/thermal-log.py`: a laptop's fan, temperatures, load and power settings sampled over a while, in place of reading `/sys` by hand.
-- `make emoji`: the emoji picker's data in `build/data/`, which a nested shell reads.
-- Nothing is tried on the running system or session, which is the author's: not its power, network, sound, settings, packages, services, Hyprland or shell. What has to act on a system goes through `tools/nested-test.sh` or `tools/vm.sh`, which cannot reach it; where neither can do it, a script is added that reaches only the sandbox or the test machine.
-- `make dev` and `make install` are the author's: a visible nested session, and an install on the running system with `sudo`.
+- `make lint-changed` while working, `make lint` before every commit (about 17 s; it prints only what is wrong, then `lint: ok`).
+- `Hyprland --verify-config --config hypr/init.lua` for the Lua config, `tools/nested-test.sh` for the shell, `tools/vm.sh` for a whole system (`docs/testing.md` says when). Settle what a change does there before handing it over. Each script in `tools/` describes itself in its header.
+
+## Review
+
+- Before its commit a change is reviewed for bugs (`/code-review` in Claude Code, `/review` in Codex): at the low level for a small fix in one place, at the usual one for a larger change and for anything that touches secrets, root, polkit or the disk.
+- A change to what `.claude/rules/security.md` names, or to how a secret is stored, shown, copied or removed, also gets a security review. Whoever wrote a change does not review its security: a separate agent does, by `.claude/agents/security-reviewer.md`.
 
 ## Documentation
 
