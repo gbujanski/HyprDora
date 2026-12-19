@@ -11,7 +11,7 @@ paths:
 
 # Where text, commands and root meet
 
-`docs/security.md` is the threat model; this is what each change here keeps. A change to a root helper, a polkit rule or policy, an `IpcHandler`, or code that builds a command or Lua from text gets a `/security-review` before its commit.
+`docs/security.md` is the threat model; this is what each change here keeps. A change to a root helper, a polkit rule or policy, an `IpcHandler`, or code that builds a command or Lua from text gets a security review before its commit, by the `security-reviewer` agent (`.claude/agents/`).
 
 - A command is a list of arguments. In `["sh", "-c", script, name, …]` text goes in as an argument after the script (`"$1"`), never into the script itself through `${…}`.
 - Text into Lua only through `Strings.luaString`.
