@@ -662,6 +662,7 @@ Singleton {
         onCompleted: result => {
             root.pendingPassword = "";
             if (result === PamResult.Success) {
+                Lock.clearWrongPasswords();
                 root.now = Date.now();
                 root.unlockedUntil = root.now + 5 * 60 * 1000;
             } else {

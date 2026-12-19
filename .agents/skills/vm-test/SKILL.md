@@ -44,4 +44,5 @@ Each lists its scenarios in its header; after a small change run those it touche
 |---|---|
 | `configs/boot-unlock/` | `tools/test-boot-unlock.py`, in `enc` |
 | firmware updates and the TPM, `configs/update/` | `tools/test-firmware-binding.py`, in `enc`, after `make rpm`; about 4 minutes a scenario |
+| the lock screen, its marker and `configs/pam/` | `tools/test-lock.py`, in `enc` with one password at start turned on, after `make rpm`; about 5 minutes |
 | `shell/scripts/nm-connect.py` | `tools/test-hotspot.py`, in `enc`, or in any that runs; under a minute |

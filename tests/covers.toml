@@ -27,6 +27,14 @@
 "Hyprland --verify-config --config hypr/init.lua" = ["hypr/**"]
 "tools/test-run-tests.py integration" = ["tools/nested-test.sh"]
 "tools/test-hotspot.py" = ["shell/scripts/nm-connect.py", "tools/vm.sh"]
+"tools/test-lock.py" = [
+    "shell/services/Lock.qml",
+    "shell/modules/lock/**",
+    "configs/pam/**",
+    "configs/systemd/hyprdora-shell.service",
+    "configs/systemd/shell-stopped.sh",
+    "tools/test_vm.py",
+]
 "tools/test-boot-unlock.py" = ["configs/boot-unlock/boot-unlock.py"]
 "tools/test-firmware-binding.py" = [
     "configs/boot-unlock/**",

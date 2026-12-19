@@ -64,6 +64,12 @@ Making an object from a `Component` while another from the same component is sti
 
 `IdleMonitor` keeps its first timeout until it is turned off and on again, so `shell/services/Idle.qml` does that whenever a timeout changes. Still needed if, in a nested shell without the toggle, a shorter idle time set in the settings does not take effect.
 
+## quickshell-pam-account
+
+<!-- watch: quickshell 0.2.1^git20260209.dacfa9d-5.fc44 -->
+
+`PamContext` checks the password but skips PAM's account step (`pam_acct_mgmt`), in which `pam_faillock` clears the count of wrong passwords, so `shell/services/Lock.qml` runs `faillock --reset` once the right one is accepted, at the lock screen and for a secret note. A rule in `/etc/pam.d/hyprdora-lock` cannot do it: `pam_faillock.so authsucc` after the login rules clears the count after a wrong password too. Still needed if `nm -D /usr/bin/quickshell` does not list `pam_acct_mgmt`; once it does, `hyprdora-lock` needs an `account` line as well.
+
 ## quickshell-video-streams
 
 <!-- watch: quickshell 0.2.1^git20260209.dacfa9d-5.fc44 -->
