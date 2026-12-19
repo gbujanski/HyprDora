@@ -98,6 +98,7 @@ make install
 make dev
 make deps-test
 make deps-secrets
+make deps-unit
 make lint install
 timedatectl set-timezone Asia/Tokyo
 bluetoothctl power off
