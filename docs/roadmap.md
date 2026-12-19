@@ -2,7 +2,7 @@
 
 What is still to do, and nothing else: an item leaves this file in the commit that finishes it (`make lint` refuses a ticked one). What is done is in [the changelog](../CHANGELOG.md), how it was done in its commit (`git log --grep=<word>`, `git show <hash>`), and why the larger choices were made in [decisions](decisions/). The finished plan, with notes on each item, is in the history: up to 2026-12-02 in `git show $(git log -1 --format=%h -S'## 12. Resolved decisions' -- docs/roadmap.md)^:docs/roadmap.md`, up to 2026-12-15 in `git show 40aed6e:docs/roadmap.md`.
 
-Items marked *the author's decision* need a new package or another choice, laid out with its pros and cons first.
+Items marked *the author's decision* need a new package or another choice, laid out with its pros and cons first. Items marked *the author's order* were put in their place by the author and are not moved without asking.
 
 ## Goals
 
