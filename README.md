@@ -49,6 +49,7 @@ For those who change its code:
 
 - [Architecture](docs/architecture.md)
 - [Development](docs/development.md)
+- [System files](docs/system-files.md)
 - [Testing](docs/testing.md)
 - [Hardware quirks](docs/hardware-quirks.md)
 - [Workarounds](docs/workarounds.md)

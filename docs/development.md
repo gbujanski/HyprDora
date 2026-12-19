@@ -18,6 +18,12 @@ Its config files live in `build/dev/config`, so saving monitors or a wallpaper d
 
 `make install` builds the packages and installs `hyprdora` on the running system, numbered as a snapshot after the last release, so it always installs over what is there and the next release replaces it; then it reloads Hyprland and restarts the shell and the portal backend, so a change can be tried in the real session. It asks for `sudo`.
 
+## Packages
+
+`make rpm` builds the packages of a release ([what they are](installation.md#what-the-packages-are)) from the repository, numbered as a snapshot after the last release, such as `0.1.0^20261124.153000.git045dbd0`, so the next release from COPR replaces them. They land in `build/rpm/RPMS/noarch` and install from their files as those from COPR do.
+
+Upgrading to a new Fedora release needs `hyprdora-release` built for it, since it replaces the package that names the release: `packaging/release/refresh.sh 45` takes the files that come from Fedora 45, and `make rpm FEDORA=45` builds the package as `hyprdora-release-45`.
+
 ## Branches and releases
 
 Nothing is committed to `main` itself. Work goes on one branch at a time, `dev`, started from `main`, a commit for each change; it reaches `main` through a pull request merged with "Rebase and merge", so `main` keeps a straight history without merge commits. GitHub rebases a pull request of at most 100 commits, so `dev` goes to `main` well before it gathers that many. Then `dev` is deleted and started again from the updated `main`: GitHub's rebase gives the commits new hashes, so a `dev` that lived on would differ from `main`. One branch at a time also keeps changes to the same files, such as the settings or the translations, from conflicting.
