@@ -19,6 +19,7 @@
 ]
 "tools/test-for-change.py" = ["tools/for-change.py", "tools/workarounds.py", "tools/test_git.py", ".claude/rules/**", "tests/**"]
 "tools/test-host-guard.py" = ["tools/host-guard.py", "tools/edited_files.py"]
+"tools/test-pre-commit.py" = [".githooks/pre-commit", "tools/test_git.py"]
 "tools/test-run-tests.py" = ["tools/run-tests.py", "tools/for-change.py", "tools/test_git.py"]
 
 # What it leaves out, as commands: tests that take long, and checks by another program.

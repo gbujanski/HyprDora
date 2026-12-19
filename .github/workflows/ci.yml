@@ -1,4 +1,4 @@
-# Runs make lint and make rpm on every push to dev and main and every pull request, on Fedora 44 as the
+# Runs make lint, make test, make secrets and make rpm on every push to dev and main and every pull request, on Fedora 44 as the
 # desktop runs on, so the linters are the versions a local check uses, and a package that would fail to build
 # in COPR fails here first, long before the release's pull request; the commit subjects not yet on main are
 # checked too. Each job installs its tools with make deps, the same list a computer of one's own uses; the
@@ -34,10 +34,38 @@ jobs:
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Install the linters
+        id: tools
         run: make deps-lint STYLUA_DIR=/usr/local/bin
 
       - name: Lint
         run: make lint
+
+      # Also after a lint that failed, so that one run shows all that is wrong.
+      - name: Test
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: make test
+
+  secrets:
+    runs-on: ubuntu-latest
+    container: registry.fedoraproject.org/fedora:44
+    steps:
+      - name: Install make, git and find
+        run: dnf -y install --setopt=install_weak_deps=False make git-core findutils
+
+      # With all commits, which are looked through.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # The workspace belongs to another user than the container's root.
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Install Gitleaks
+        run: make deps-secrets
+
+      - name: Look for secrets
+        run: make secrets
 
   # A release's comparison on GitHub lists commit subjects, so the commits on their way to main keep their
   # format.

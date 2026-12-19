@@ -95,4 +95,8 @@ Which QML warnings count is set in `shell/.qmllint.ini`, which `qmlls` reads too
 
 The hooks for coding agents are in `.claude/settings.json` and `.codex/hooks.json`, which run the same scripts from `tools/`; a change to one goes into the other. Codex runs them only once they are approved with `/hooks`, and again after each change to `.codex/hooks.json`.
 
-GitHub Actions runs `make lint` and `make rpm` on every push to `dev` and `main` and every pull request (`.github/workflows/ci.yml`), in Fedora 44 containers, and checks the subjects of the commits not yet on `main`, so a package that would not build in COPR fails before a release. StyLua comes from its release, pinned by checksum in `tools/install-stylua.sh`; moving to a new version means changing the version and the checksum there.
+`make hooks`, once in each clone, turns on the git hook in `.githooks/`: every commit is then checked with `make lint` and `make test` first, about 20 s, on the files as they are committed, whatever else is changed in the folder.
+
+`make secrets` looks for keys and passwords in all commits with Gitleaks, which `make deps-secrets` installs. One that is found counts as known to everyone once it was pushed: it is replaced, not only removed. A false find gets its line in `.gitleaksignore`.
+
+GitHub Actions runs `make lint`, `make test`, `make secrets` and `make rpm` on every push to `dev` and `main` and every pull request (`.github/workflows/ci.yml`), in Fedora 44 containers, and checks the subjects of the commits not yet on `main`, so a package that would not build in COPR fails before a release. StyLua comes from its release, pinned by checksum in `tools/install-stylua.sh`; moving to a new version means changing the version and the checksum there.

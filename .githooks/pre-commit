@@ -1,0 +1,23 @@
+#!/bin/bash
+# Stops a commit that fails make lint or make test, the tests that need no screen; about 20 s. Turned on once in each
+# clone with make hooks.
+# What is checked is the commit itself: its files are written out of the index into build/pre-commit, so that a change
+# left out of the commit can neither break the check nor make it pass.
+# Git runs it in the repository's folder, with GIT_INDEX_FILE an index of its own for git commit -a or FILE.
+set -eu
+folder=$(git rev-parse --absolute-git-dir)
+GIT_INDEX_FILE=$(realpath "${GIT_INDEX_FILE:-$folder/index}")
+export GIT_INDEX_FILE
+# One that was interrupted leaves its files.
+rm -rf build/pre-commit
+trap 'rm -rf build/pre-commit' EXIT
+git checkout-index --all --prefix=build/pre-commit/
+# The checks ask git for the files, some of them without the variables a hook gets.
+echo "gitdir: $folder" >build/pre-commit/.git
+unset GIT_DIR GIT_WORK_TREE
+# Both, so that one attempt shows all that is wrong.
+status=0
+make --no-print-directory -C build/pre-commit lint || status=1
+make --no-print-directory -C build/pre-commit test || status=1
+[ "$status" -eq 0 ] || echo "pre-commit: not committed, see above" >&2
+exit "$status"
