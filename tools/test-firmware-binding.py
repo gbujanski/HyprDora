@@ -2,7 +2,8 @@
 """Tries one password at start through a real Secure Boot update in the encrypted test machine.
 
 Usage: tools/test-firmware-binding.py [SCENARIO...], after make rpm, with the enc machine of tools/vm.sh
-installed and off.
+installed and off, one password at start turned on in it, and the account's password and the recovery key in
+build/vm/enc/password and build/vm/enc/recovery-key.
     two-bindings  a binding to another PCR 7 beside the real one, either first: one PIN, no TPM try
                   counted, and the start removes the one that does not match
     bind          the update at restart with the revocation list chosen: the start opens with the
@@ -316,6 +317,13 @@ def main():
     chosen = parser.parse_args().scenario or SCENARIOS
     if unknown := set(chosen) - set(SCENARIOS):
         parser.error(f"no scenario {', '.join(unknown)}; there are {', '.join(SCENARIOS)}")
+    for name in ("password", "recovery-key"):
+        if not (MACHINE / name).is_file():
+            print(
+                f"build/vm/enc/{name} is missing. Turn on one password at start in the machine and write the "
+                "account's password and the recovery key to build/vm/enc/password and build/vm/enc/recovery-key."
+            )
+            return 1
     for name in (COPY, BASE):
         if (MACHINE / "backup" / name).exists():
             print(

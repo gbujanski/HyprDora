@@ -1,0 +1,19 @@
+import Quickshell.Io
+
+    // The settings beside the list, for HOOKS=settings.
+    IpcHandler {
+        target: "settingsmenu"
+
+        // The categories' names, one a line.
+        function names(): string {
+            return root.categories.map(c => c.id).join("\n");
+        }
+
+        // The category whose settings are on the screen, its name alone while they are empty, or "closed".
+        function shown(): string {
+            if (!root.visible || !flyout.visible)
+                return "closed";
+            const loader = content.children.find(c => c instanceof Loader);
+            return `${root.current.id}${loader.item?.height > 0 ? " shown" : ""}`;
+        }
+    }

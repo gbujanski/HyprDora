@@ -5,9 +5,13 @@
 #   BODY_FILE     a bash file sourced once the shell answers; it can use
 #                   q ARGS     the nested shell's IPC, as in `q panel open sound`
 #                   W ARGS     wtype, to type or press keys, as in `W -k Escape`
+#                   is WHAT EXPECTED COMMAND…  a check: COMMAND succeeds and prints EXPECTED, now or within 5 s, as
+#                              in `is "Escape closes it" "" q panel current`; otherwise it says what it got
 #                   T R SH     the result folder, the repository, the shell folder
 #                   TPID       the nested Hyprland's process
 #                 screenshots: `grim "$T/shots/name.png"`, run inside the body
+#                 what it always needs of the variables below stands in it, each on a line of its own, files from
+#                 the repository's folder: `# with: HOOKS=notes restart`
 #   SHELL_DIR     another copy of the shell, the repository's by default
 #   SETTINGS      a settings.json to start with, such as ~/.config/hyprdora/settings.json
 #   STATE         a state folder to start with, such as an earlier test's build/test/NAME/state
@@ -36,6 +40,8 @@
 #                 `q launchertest rows TEXT` prints the rows for a text, `q launchertest files` how many files were
 #                 found, `q launchertest drop` and `load` forget them and list them again; with the launcher open
 #                 `q launcherlist selected` says which row Enter would run
+#                 With settings, the settings menu open, `q settingsmenu names` lists the categories and
+#                 `q settingsmenu shown` says which one's settings are on the screen
 #   OPENMETEO     a server of the test's own for Open-Meteo's forecast (tools/test-openmeteo.py) and a time
 #                 zone of its own (tools/test-bin/timedatectl), for the automatic time zone and the weather: the
 #                 real zone is never changed. The shell runs from a copy that waits 2 s for a zone and asks
@@ -76,6 +82,9 @@
 #   a line: tools/test-bin/systemctl notes them and does nothing. `opened` prints, the same way, the files and
 #   addresses the shell would open ("open PATH") or show in their folder ("show URI"), which tools/test-bin/xdg-open
 #   and busctl only note. The body's cliphist uses the shell's history.
+# It exits with 1 when a check failed, the shell logged an error, the body has a command that does not exist or
+# ended early, or anything did not start; the number of checks made is in build/test/NAME/checks. Tests that are kept
+# are in tests/integration, run by tools/run-tests.py.
 # Everything, the body too, runs in a sandbox (bwrap) the computer cannot be reached from: no system bus, so no
 # logind, NetworkManager, BlueZ or UDisks; none of the session's sockets, so not its Hyprland, shell, sound,
 # keyring or D-Bus; no processes but the test's own, no network, no devices but the graphics card, and every file
@@ -95,7 +104,16 @@ RUNTIME=/run/user/$(id -u)
 
 # The computer's side: the result folder, what the test starts with, the window rule, then the sandbox.
 outside() {
-    command -v bwrap >/dev/null || { echo "bwrap is missing: sudo dnf install bubblewrap" >&2; exit 1; }
+    command -v bwrap >/dev/null || { echo "bwrap is missing: run make deps-test" >&2; exit 1; }
+    bash -n "$BODY_FILE" || exit 1
+    local line
+    while IFS= read -r line; do
+        case $line in
+        SETTINGS=* | STATE=* | DATA=*) export "${line%%=*}=$R/${line#*=}" ;;
+        EMPTY_CONFIG=* | KEYRING=* | HOOKS=* | OPENMETEO=* | SCREENS=* | UPOWER=* | LAYOUT=* | TIMEOUT=*) export "${line?}" ;;
+        *) echo "$BODY_FILE: no variable for \"with: $line\"" >&2; exit 1 ;;
+        esac
+    done < <(sed -n 's/^# with: //p' "$BODY_FILE")
     rm -rf "$T"
     mkdir -p "$T/config/hypr" "$T/config/hyprdora" "$T/shots" "$T/cache"
     [ -n "${SETTINGS:-}" ] && cp "$SETTINGS" "$T/config/hyprdora/settings.json"
@@ -114,10 +132,11 @@ outside() {
     [ -z "${LAYOUT:-}" ] || sed -i '/HYPRDORA-TEST/d' "$T/config/hypr/settings.lua"
     if [ "$SH" != "$R/shell" ]; then cp -r "$SH" "$T/shell"; fi
 
-    # wtype is unpacked into build/ rather than installed, as the system does not need it.
-    if [ ! -x "$R/build/test/wtype/usr/bin/wtype" ]; then
-        (mkdir -p "$R/build/test/wtype" && cd "$R/build/test/wtype" && dnf -q download wtype >/dev/null 2>&1 &&
+    # Where make deps-test has not installed wtype, it is unpacked into build/.
+    if ! command -v wtype >/dev/null && [ ! -x "$R/build/wtype/usr/bin/wtype" ]; then
+        (mkdir -p "$R/build/wtype" && cd "$R/build/wtype" && dnf -q download wtype >/dev/null 2>&1 &&
             rpm2cpio wtype-*.rpm | cpio -idm --quiet)
+        [ -x "$R/build/wtype/usr/bin/wtype" ] || { echo "wtype is missing: run make deps-test" >&2; exit 1; }
     fi
 
     # The nested window opens on workspace 10 of the running session without taking the view or the focus, so a
@@ -153,8 +172,9 @@ outside() {
     args+=(--bind "$T" "$T")
     [ ! -d "$T/shell" ] || SH=$T/shell
     # Hyprland needs a window to run in. It gets one open connection to the session rather than its socket,
-    # which nothing in the sandbox could then connect to again.
-    python3 -I - "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" bwrap "${args[@]}" -- "$R/tools/nested-test.sh" "${T##*/}" "$BODY_FILE" "$SH" <<'PY'
+    # which nothing in the sandbox could then connect to again. A body that hangs is ended a little after Hyprland.
+    # In the foreground, so Ctrl+C reaches it.
+    timeout --foreground $((${TIMEOUT:-120} + 30)) python3 -I - "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" bwrap "${args[@]}" -- "$R/tools/nested-test.sh" "${T##*/}" "$BODY_FILE" "$SH" <<'PY'
 import os, socket, sys
 window = socket.socket(socket.AF_UNIX)
 window.connect(sys.argv[1])
@@ -165,6 +185,9 @@ os.closerange(window.fileno() + 1, 65536)
 os.dup2(os.open(os.devnull, os.O_RDONLY), 0)
 os.execvp(sys.argv[2], [*sys.argv[2:-4], "/usr/bin/env", f"NESTED_WINDOW={window.fileno()}", *sys.argv[-4:]])
 PY
+    local status=$?
+    [ "$status" -ne 124 ] || echo "the test hung and was ended; see TIMEOUT"
+    return "$status"
 }
 instances() { hyprctl instances -j | python3 -I -c 'import json, sys; [print(i["instance"], i["wl_socket"]) for i in json.load(sys.stdin)]'; }
 
@@ -377,7 +400,21 @@ prompt_key() {
     hyprctl dispatch "hl.dsp.send_shortcut({ mods = \"\", key = \"$1\", window = \"class:^gcr-prompter\$\" })" >/dev/null
 }
 
-trap '[ -z "$openmeteo_pid" ] || kill "$openmeteo_pid" 2>/dev/null; [ -z "$upower_pid" ] || kill "$upower_pid" 2>/dev/null; [ -z "$prompter_pid" ] || kill "$prompter_pid" 2>/dev/null; keyring stop' EXIT
+finished=""
+ending() {
+    local status=$?
+    [ -z "$openmeteo_pid" ] || kill "$openmeteo_pid" 2>/dev/null
+    [ -z "$upower_pid" ] || kill "$upower_pid" 2>/dev/null
+    [ -z "$prompter_pid" ] || kill "$prompter_pid" 2>/dev/null
+    keyring stop
+    # An exit in the body is not a test that passed.
+    if [ -z "$finished" ] && [ "$status" -eq 0 ]; then
+        echo "the body ended before its last line"
+        status=1
+    fi
+    exit "$status"
+}
+trap ending EXIT
 
 if [ -n "${KEYRING:-}" ]; then
     keyring start || exit 1
@@ -411,21 +448,60 @@ export HYPRLAND_INSTANCE_SIGNATURE=$sig WAYLAND_DISPLAY=$socket
 hyprctl output create headless HYPRDORA-TEST >/dev/null
 hyprctl dispatch 'hl.dsp.focus({ workspace = 1 })' >/dev/null
 
-q() { XDG_CONFIG_HOME=$T/config qs -p "$SH" ipc call "$@"; }
+# The shell's IPC. A call it could not make, which qs prints but counts as a success, fails.
+q() {
+    local answer status
+    answer=$(XDG_CONFIG_HOME=$T/config qs -p "$SH" ipc call "$@")
+    status=$?
+    [ -z "$answer" ] || printf '%s\n' "$answer"
+    case $answer in
+    "Target not found." | "Function not found." | "Too few arguments provided"* | "Too many arguments provided"*) return 1 ;;
+    esac
+    return "$status"
+}
+answers=""
 for _ in $(seq 1 40); do
-    q panel current >/dev/null 2>&1 && break
+    q panel current >/dev/null 2>&1 && answers=1 && break
     sleep 0.25
 done
+[ -n "$answers" ] || { echo "the shell did not answer; see $T/hyprland.out"; exit 1; }
 sleep 1
 
-W() { "$R/build/test/wtype/usr/bin/wtype" "$@"; }
+W() { if command -v wtype >/dev/null; then command wtype "$@"; else "$R/build/wtype/usr/bin/wtype" "$@"; fi; }
+
+# Kept in files, as a check or a missing command may be in a subshell.
+: >"$T/checks"
+: >"$T/failed"
+failed() { echo "FAIL $1" | tee -a "$T/failed"; }
+is() {
+    local what=$1 expected=$2 got status deadline=$((SECONDS + 5))
+    shift 2
+    echo "$what" >>"$T/checks"
+    while true; do
+        got=$("$@" 2>&1)
+        status=$?
+        [ "$status" -eq 0 ] && [ "$got" = "$expected" ] && return
+        [ "$SECONDS" -lt "$deadline" ] || break
+        sleep 0.1
+    done
+    failed "$what: expected \"$expected\", got \"$got\"$([ "$status" -eq 0 ] || echo ", exit status $status")"
+    return 1
+}
+command_not_found_handle() {
+    failed "no command $1" >&2
+    return 127
+}
 
 # shellcheck source=/dev/null
 . "$BODY_FILE"
+finished=1
 
-kill -0 "$TPID" 2>/dev/null || echo "the nested Hyprland ended before the test did, after ${TIMEOUT:-120} s at most; see TIMEOUT"
+kill -0 "$TPID" 2>/dev/null || failed "the nested Hyprland ended before the test did, after ${TIMEOUT:-120} s at most; see TIMEOUT"
 
 # There is no sound and no network in the sandbox, which the shell reports.
-XDG_CONFIG_HOME=$T/config qs -p "$SH" log 2>/dev/null | grep -E 'ERROR|TypeError|ReferenceError' |
-    grep -vE 'quickshell\.(service\.pipewire|network)' | head -5
+errors=$(XDG_CONFIG_HOME=$T/config qs -p "$SH" log 2>/dev/null | grep -E 'ERROR|TypeError|ReferenceError' |
+    grep -vE 'quickshell\.(service\.pipewire|network)' | head -5)
+[ -z "$errors" ] || failed "the shell's log has errors:
+$errors"
 hyprctl dispatch 'hl.dsp.exit()' >/dev/null 2>&1
+[ ! -s "$T/failed" ]

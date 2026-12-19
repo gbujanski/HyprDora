@@ -37,7 +37,7 @@ SANDBOXED = {REPO / "tools" / name for name in ("nested-test.sh", "vm.sh", "test
 AUTHORS_VARIABLES = {"USB", "NESTED_SANDBOX"}
 # The shell's and the package's helpers, which act on the system they run on.
 HELPERS = [REPO / "shell" / "scripts", REPO / "configs", REPO / "kickstart", REPO / "bin", Path("/usr/libexec/hyprdora")]
-MAKE_DENIED = {"install", "dev", "deps", "deps-lint", "deps-rpm", "deps-iso", "iso"}
+MAKE_DENIED = {"install", "dev", "deps", "deps-lint", "deps-rpm", "deps-test", "deps-iso", "iso"}
 
 SHELLS = {"sh", "bash", "zsh", "dash"}
 # Programs that run the command after their own options; the number of plain arguments that come before it.

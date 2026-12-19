@@ -2,7 +2,7 @@
 
 For those who change HyprDora: how a change is tried without touching one's own system, and the checklist for trying it by hand. Agents follow the `nested-test` and `vm-test` skills in `.agents/skills/`.
 
-Every change passes `make lint`, and the Lua config `Hyprland --verify-config --config hypr/init.lua`. The shell is tried in a nested session, a whole system in a test machine, and what neither shows by hand.
+Every change passes `make lint` and `tools/run-tests.py`, and the Lua config `Hyprland --verify-config --config hypr/init.lua`. The shell is tried in a nested session, a whole system in a test machine, and what neither shows by hand.
 
 ## Nested session
 
@@ -34,12 +34,35 @@ tools/vm.sh iso stop
 
 ## Automated tests
 
+A fix comes with a test that fails before it and passes after, a feature with tests of what it does, so that a later change cannot break either unnoticed. Each is written at the lowest layer that shows the real behaviour:
+
+| Layer | Where | What it tests | Run by |
+|---|---|---|---|
+| unit | `tests/unit/tst_NAME.qml` | plain logic in the shell's own `.js` files, with Qt Quick Test and no screen | `make test` |
+| integration | `tests/integration/NAME.sh` | the shell in a [nested session](#nested-session) | `make test-integration` |
+| system | `tools/test-*.py` below | a whole system, in the `enc` [test machine](#test-machines) | `make test-system`; long, as the firmware test alone takes about 4 minutes a scenario |
+
+`tools/run-tests.py` runs the first two, or the layers and files it is given. It prints one line when all passed, otherwise each test that failed and why. A test that could not start, took too long or checked nothing counts as failed.
+
+An integration test is a body for `tools/nested-test.sh` in which `is WHAT EXPECTED COMMAND` makes a check, waiting up to 5 seconds for the command to print what is expected. An error in the shell's log fails the test as well.
+
+```bash
+# shellcheck shell=bash
+q panel open sound
+is "the sound panel opens" sound q panel current
+W -k Escape
+is "Escape closes it" "" q panel current
+```
+
+The tests that are scripts of their own:
+
 | Test | What it checks |
 |---|---|
 | `tools/test-host-guard.py` | what the hook for coding agents refuses and lets through; part of `make lint` |
+| `tools/test-run-tests.py` | that `tools/run-tests.py` reports a failure as one; part of `make test`, with `integration` for nested tests too |
 | `tools/test-boot-unlock.py` | one password at start: each step of turning it on, off and changing it fails in turn, and the disk must still open; in the `enc` machine |
-| `tools/test-firmware-binding.py` | the same through a real Secure Boot update; in the `enc` machine |
-| `tools/test-hotspot.py` | a saved hotspot that is open or has old ciphers comes out with WPA2; in any test machine |
+| `tools/test-firmware-binding.py` | the same through a real Secure Boot update; in the `enc` machine with one password at start turned on, as its header says |
+| `tools/test-hotspot.py` | a saved hotspot that is open or has old ciphers comes out with WPA2; in the `enc` machine, or any that runs |
 
 ## Measuring
 

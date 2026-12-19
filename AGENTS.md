@@ -27,6 +27,8 @@ This file holds what every task needs. Read the rest when its turn comes, if you
 ## Checks
 
 - `make lint-changed` while working, `make lint` before every commit (about 17 s; it prints only what is wrong, then `lint: ok`).
+- `tools/run-tests.py` after every change, before it is handed over: the unit tests and those in a nested session, about 15 s. It prints one line when all passed, otherwise only what failed. `make test-system` for what a whole system shows.
+- A fix comes with a test that fails before it and passes after, a feature with tests of what it does, each at the lowest layer that shows the real behaviour (`docs/testing.md`, Automated tests). What has to be tried and has no test gets one, kept in `tests/`, rather than a throwaway check. A failing test is not made to pass by asking less of it.
 - `Hyprland --verify-config --config hypr/init.lua` for the Lua config, `tools/nested-test.sh` for the shell, `tools/vm.sh` for a whole system. Settle what a change does there before handing it over. Each script in `tools/` describes itself in its header.
 
 ## Review

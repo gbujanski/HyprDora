@@ -96,6 +96,7 @@ dnf install -y cowsay
 rpm -Uvh x.rpm
 make install
 make dev
+make deps-test
 make lint install
 timedatectl set-timezone Asia/Tokyo
 bluetoothctl power off
