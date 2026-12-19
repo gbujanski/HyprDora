@@ -19,6 +19,7 @@ DEPS_RPM := git-core make rpm-build tar gzip findutils sed
 DEPS_ISO := lorax createrepo_c cpio curl gnupg2 gnupg2-verify
 # What the nested tests need beside the installed package.
 DEPS_TEST := bubblewrap wtype
+DEPS_SECRETS := git-core gitleaks
 SUDO := $(if $(filter 0,$(shell id -u)),,sudo)
 DNF := $(SUDO) dnf -y --setopt=install_weak_deps=False
 STYLUA_DIR ?= $(HOME)/.local/bin
@@ -26,16 +27,18 @@ STYLUA_DIR ?= $(HOME)/.local/bin
 need = $(if $(shell command -v $(1) 2>/dev/null),,$(error $(1) is missing: run make $(or $(2),deps)))
 
 QML_FILES := $(shell find shell tests -name '*.qml' 2>/dev/null)
-SHELL_FILES := $(shell find kickstart configs packaging tools tests -name '*.sh' 2>/dev/null) bin/hyprdora tools/test-bin/secret-tool tools/test-bin/systemctl tools/test-bin/timedatectl tools/test-bin/xdg-open tools/test-bin/busctl $(wildcard tools/test-screens/*)
+SHELL_FILES := $(shell find kickstart configs packaging tools tests -name '*.sh' 2>/dev/null) bin/hyprdora tools/test-bin/secret-tool tools/test-bin/systemctl tools/test-bin/timedatectl tools/test-bin/xdg-open tools/test-bin/busctl $(wildcard tools/test-screens/*) .githooks/pre-commit
 PYTHON_FILES := $(shell find shell/scripts configs/nautilus configs/boot-unlock configs/portal configs/calendar configs/extras packaging/logo tools -name '*.py' 2>/dev/null)
 LUA_FILES := $(shell find hypr configs/nvim -name '*.lua' 2>/dev/null)
 
 .DEFAULT_GOAL := help
-.PHONY: help deps deps-lint deps-rpm deps-test deps-iso dev emoji lint lint-changed lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make lint-links lint-roadmap lint-guard lint-tests test test-integration test-system archive rpm install iso
+.PHONY: help deps deps-lint deps-rpm deps-test deps-secrets deps-iso hooks dev emoji lint lint-changed lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make lint-links lint-roadmap lint-guard lint-tests test test-integration test-system secrets archive rpm install iso
 
 help:
 	@echo "make deps   install what lint, test, rpm and install need"
 	@echo "make deps-iso  install what iso needs"
+	@echo "make deps-secrets  install what secrets needs"
+	@echo "make hooks  check every commit with lint and test before it is made"
 	@echo "make dev    run the shell in a nested Hyprland"
 	@echo "make emoji  write the emoji picker's data (needs unicode-emoji and cldr-emoji-annotation)"
 	@echo "make lint   run all linters on existing files"
@@ -43,6 +46,7 @@ help:
 	@echo "make test   run the tests that need no screen"
 	@echo "make test-integration  run the tests of the shell in a nested Hyprland"
 	@echo "make test-system  run the tests in the encrypted test machine, which take long"
+	@echo "make secrets  look for keys and passwords in all commits"
 	@echo "make rpm    build RPM packages"
 	@echo "make install  build and install the hyprdora package on this system"
 	@echo "make iso    build the install ISO"
@@ -61,8 +65,15 @@ deps-rpm:
 deps-test:
 	$(DNF) install $(DEPS_TEST)
 
+deps-secrets:
+	$(DNF) install $(DEPS_SECRETS)
+
 deps-iso:
 	$(DNF) install $(DEPS_ISO)
+
+# Git does not take hooks from a repository by itself, so each clone turns them on once.
+hooks:
+	git config core.hooksPath .githooks
 
 # The linters print only what is wrong, not the files they were given.
 lint: lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make lint-links lint-workarounds lint-roadmap lint-guard lint-tests
@@ -149,10 +160,12 @@ ifneq ($(LUA_FILES),)
 endif
 
 # The tests by what they need; tools/run-tests.py takes a single file too. With the first, that a failure is
-# reported as one.
+# reported as one,
+# and that the hook before a commit stops one.
 test:
 	$(call need,$(QT_BIN)/qmltestrunner)
 	@python3 -I tools/test-run-tests.py
+	@python3 -I tools/test-pre-commit.py
 	@QT_BIN=$(QT_BIN) python3 -I tools/run-tests.py unit
 
 test-integration:
@@ -160,6 +173,16 @@ test-integration:
 
 test-system:
 	@python3 -I tools/run-tests.py system
+
+# A key or a password that was ever committed stays in the history, so all of it is looked through. What is found
+# is named by its file and commit and not printed, as the log of CI is public.
+# Gitleaks succeeds on a repository it cannot read and only says so, so anything it says is a failure.
+secrets:
+	$(call need,gitleaks,deps-secrets)
+	@[ "$$(git rev-parse --is-shallow-repository)" = false ] || { echo "secrets: not all commits are here" >&2; exit 1; }
+	@found=$$(gitleaks git --redact --verbose --no-banner --no-color --log-level warn . 2>&1) && [ -z "$$found" ] || \
+		{ printf '%s\n' "$$found" >&2; exit 1; }
+	@echo "secrets: ok"
 
 # A nested Hyprland leaves the session's systemd alone: by itself Hyprland imports its environment at start
 # and stops graphical-session.target at exit, which would end the real session's shell and portals.

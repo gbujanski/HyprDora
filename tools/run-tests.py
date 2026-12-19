@@ -29,7 +29,7 @@ RUNNER = pathlib.Path(os.environ.get("QT_BIN") or "/usr/lib64/qt6/bin") / "qmlte
 UNIT_TIMEOUT = 60
 # What Qt Quick Test runs around a file's own tests.
 AROUND = ("::initTestCase", "::cleanupTestCase")
-SCRIPT = ("tools/test-for-change.py", "tools/test-host-guard.py", "tools/test-run-tests.py")
+SCRIPT = ("tools/test-for-change.py", "tools/test-host-guard.py", "tools/test-pre-commit.py", "tools/test-run-tests.py")
 SYSTEM = ("tools/test-hotspot.py", "tools/test-boot-unlock.py", "tools/test-firmware-binding.py")
 LAYERS = {
     "unit": lambda: sorted((REPO / "tests/unit").glob("tst_*.qml")),
