@@ -22,7 +22,7 @@ This file holds what every task needs. Read the rest when its turn comes, if you
 - Commits follow Conventional Commits, the first line at most 72 characters. They go to `dev`, never to `main`, and only when the author asks.
 - One topic per session.
 - What a script can check, a script checks. Before doing something by hand or with a throwaway script, look whether one in `tools/` does it; when something repeats, was got wrong twice or would be needed by a later session, propose a script, hook, skill or rule for it, at the latest when handing the work over: what it does and where it would go.
-- Read narrowly: search for the symbol, heading or error first, then read that part; cut command output with `tail`, `grep` or `cut`. A shell's state is checked as text through IPC, with a screenshot only where the look changes.
+- Read narrowly: search for the symbol, heading or error first, then read that part. Documentation, the roadmap included, is read through `tools/doc.py`, which lists the pages, shows a page's headings with their sizes, or prints one section or item. Cut command output with `tail`, `grep` or `cut`. A shell's state is checked as text through IPC, with a screenshot only where the look changes.
 
 ## Checks
 
