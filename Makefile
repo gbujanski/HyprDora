@@ -15,6 +15,7 @@ KICKSTART ?= kickstart/hyprdora.ks
 # What the targets need from Fedora, installed by make deps here and in CI alike, so the list cannot fall
 # behind; the package's build requirements are read from its spec. StyLua is not packaged in Fedora.
 DEPS_LINT := git-core make findutils diffutils curl unzip python3 qt6-qtdeclarative-devel ShellCheck ruff
+DEPS_UNIT := git-core make findutils python3 qt6-qtdeclarative-devel
 DEPS_RPM := git-core make rpm-build tar gzip findutils sed
 DEPS_ISO := lorax createrepo_c cpio curl gnupg2 gnupg2-verify
 # What the nested tests need beside the installed package.
@@ -32,7 +33,7 @@ PYTHON_FILES := $(shell find shell/scripts configs/nautilus configs/boot-unlock 
 LUA_FILES := $(shell find hypr configs/nvim -name '*.lua' 2>/dev/null)
 
 .DEFAULT_GOAL := help
-.PHONY: help deps deps-lint deps-rpm deps-test deps-secrets deps-iso hooks dev emoji lint lint-changed lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make lint-links lint-roadmap lint-guard lint-tests test test-integration test-system secrets archive rpm install iso
+.PHONY: help deps deps-lint deps-unit deps-rpm deps-test deps-secrets deps-iso hooks dev emoji lint lint-changed lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make lint-links lint-roadmap lint-guard lint-tests test test-integration test-system secrets archive rpm install iso
 
 help:
 	@echo "make deps   install what lint, test, rpm and install need"
@@ -52,11 +53,14 @@ help:
 	@echo "make iso    build the install ISO"
 
 # Each part on its own too, as each CI job needs one.
-deps: deps-lint deps-rpm deps-test
+deps: deps-lint deps-unit deps-rpm deps-test
 
 deps-lint:
 	$(DNF) install $(DEPS_LINT)
 	tools/install-stylua.sh $(STYLUA_DIR)
+
+deps-unit:
+	$(DNF) install $(DEPS_UNIT)
 
 deps-rpm:
 	$(DNF) install $(DEPS_RPM)

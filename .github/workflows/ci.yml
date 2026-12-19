@@ -34,15 +34,28 @@ jobs:
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Install the linters
-        id: tools
         run: make deps-lint STYLUA_DIR=/usr/local/bin
 
       - name: Lint
         run: make lint
 
-      # Also after a lint that failed, so that one run shows all that is wrong.
+  test:
+    runs-on: ubuntu-latest
+    container: registry.fedoraproject.org/fedora:44
+    steps:
+      - name: Install make, git and find
+        run: dnf -y install --setopt=install_weak_deps=False make git-core findutils
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The workspace belongs to another user than the container's root.
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Install the test runner
+        run: make deps-unit
+
       - name: Test
-        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: make test
 
   secrets:
