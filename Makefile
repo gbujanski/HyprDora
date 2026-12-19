@@ -17,33 +17,38 @@ KICKSTART ?= kickstart/hyprdora.ks
 DEPS_LINT := git-core make findutils diffutils curl unzip python3 qt6-qtdeclarative-devel ShellCheck ruff
 DEPS_RPM := git-core make rpm-build tar gzip findutils sed
 DEPS_ISO := lorax createrepo_c cpio curl gnupg2 gnupg2-verify
+# What the nested tests need beside the installed package.
+DEPS_TEST := bubblewrap wtype
 SUDO := $(if $(filter 0,$(shell id -u)),,sudo)
 DNF := $(SUDO) dnf -y --setopt=install_weak_deps=False
 STYLUA_DIR ?= $(HOME)/.local/bin
 # A missing tool stops a target at once with what to run, rather than "command not found" halfway.
 need = $(if $(shell command -v $(1) 2>/dev/null),,$(error $(1) is missing: run make $(or $(2),deps)))
 
-QML_FILES := $(shell find shell -name '*.qml' 2>/dev/null)
-SHELL_FILES := $(shell find kickstart configs packaging tools -name '*.sh' 2>/dev/null) bin/hyprdora tools/test-bin/secret-tool tools/test-bin/systemctl tools/test-bin/timedatectl tools/test-bin/xdg-open tools/test-bin/busctl $(wildcard tools/test-screens/*)
+QML_FILES := $(shell find shell tests -name '*.qml' 2>/dev/null)
+SHELL_FILES := $(shell find kickstart configs packaging tools tests -name '*.sh' 2>/dev/null) bin/hyprdora tools/test-bin/secret-tool tools/test-bin/systemctl tools/test-bin/timedatectl tools/test-bin/xdg-open tools/test-bin/busctl $(wildcard tools/test-screens/*)
 PYTHON_FILES := $(shell find shell/scripts configs/nautilus configs/boot-unlock configs/portal configs/calendar configs/extras packaging/logo tools -name '*.py' 2>/dev/null)
 LUA_FILES := $(shell find hypr configs/nvim -name '*.lua' 2>/dev/null)
 
 .DEFAULT_GOAL := help
-.PHONY: help deps deps-lint deps-rpm deps-iso dev emoji lint lint-changed lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make lint-links lint-roadmap lint-guard archive rpm install iso
+.PHONY: help deps deps-lint deps-rpm deps-test deps-iso dev emoji lint lint-changed lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make lint-links lint-roadmap lint-guard test test-integration test-system archive rpm install iso
 
 help:
-	@echo "make deps   install what lint, rpm and install need"
+	@echo "make deps   install what lint, test, rpm and install need"
 	@echo "make deps-iso  install what iso needs"
 	@echo "make dev    run the shell in a nested Hyprland"
 	@echo "make emoji  write the emoji picker's data (needs unicode-emoji and cldr-emoji-annotation)"
 	@echo "make lint   run all linters on existing files"
 	@echo "make lint-changed  the same, on the files changed since the last commit"
+	@echo "make test   run the tests that need no screen"
+	@echo "make test-integration  run the tests of the shell in a nested Hyprland"
+	@echo "make test-system  run the tests in the encrypted test machine, which take long"
 	@echo "make rpm    build RPM packages"
 	@echo "make install  build and install the hyprdora package on this system"
 	@echo "make iso    build the install ISO"
 
 # Each part on its own too, as each CI job needs one.
-deps: deps-lint deps-rpm
+deps: deps-lint deps-rpm deps-test
 
 deps-lint:
 	$(DNF) install $(DEPS_LINT)
@@ -52,6 +57,9 @@ deps-lint:
 deps-rpm:
 	$(DNF) install $(DEPS_RPM)
 	$(DNF) builddep packaging/hyprdora.spec
+
+deps-test:
+	$(DNF) install $(DEPS_TEST)
 
 deps-iso:
 	$(DNF) install $(DEPS_ISO)
@@ -98,8 +106,8 @@ endif
 
 # A size written as a bare number rather than through the text size.
 lint-sizes:
-ifneq ($(QML_FILES),)
-	@python3 -I tools/check-sizes.py $(QML_FILES)
+ifneq ($(filter shell/%,$(QML_FILES)),)
+	@python3 -I tools/check-sizes.py $(filter shell/%,$(QML_FILES))
 endif
 
 # Every language has the same keys as English, in alphabetical order.
@@ -135,6 +143,19 @@ ifneq ($(LUA_FILES),)
 	$(call need,stylua)
 	@stylua --check $(LUA_FILES)
 endif
+
+# The tests by what they need; tools/run-tests.py takes a single file too. With the first, that a failure is
+# reported as one.
+test:
+	$(call need,$(QT_BIN)/qmltestrunner)
+	@python3 -I tools/test-run-tests.py
+	@QT_BIN=$(QT_BIN) python3 -I tools/run-tests.py unit
+
+test-integration:
+	@python3 -I tools/run-tests.py integration
+
+test-system:
+	@python3 -I tools/run-tests.py system
 
 # A nested Hyprland leaves the session's systemd alone: by itself Hyprland imports its environment at start
 # and stops graphical-session.target at exit, which would end the real session's shell and portals.

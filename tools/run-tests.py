@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Runs HyprDora's automated tests and says what failed.
+
+Usage: tools/run-tests.py [LAYER|FILE...]
+    unit         tests/unit: plain logic, by Qt Quick Test without a screen; under a second
+    integration  tests/integration: the shell in a nested Hyprland (tools/nested-test.sh), about half a minute
+    system       a whole system in the enc machine of tools/vm.sh, installed and off, after make rpm; long, so
+                 only when asked for. tools/test-firmware-binding.py says what else it needs
+Without arguments unit and integration run; a FILE is one test of any of them, such as
+tests/unit/tst_Levels.qml or tools/test-hotspot.py.
+
+It prints one line when all passed, otherwise each test that failed with what went wrong, and exits with 1. A
+test that could not start, took too long or checked nothing has failed. QT_BIN as in the Makefile.
+"""
+
+import argparse
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+
+REPO = pathlib.Path(__file__).resolve().parent.parent
+RUNNER = pathlib.Path(os.environ.get("QT_BIN") or "/usr/lib64/qt6/bin") / "qmltestrunner"
+UNIT_TIMEOUT = 60
+# What Qt Quick Test runs around a file's own tests.
+AROUND = ("::initTestCase", "::cleanupTestCase")
+SYSTEM = ("tools/test-hotspot.py", "tools/test-boot-unlock.py", "tools/test-firmware-binding.py")
+LAYERS = {
+    "unit": lambda: sorted((REPO / "tests/unit").glob("tst_*.qml")),
+    "integration": lambda: sorted((REPO / "tests/integration").glob("*.sh")),
+    "system": lambda: [REPO / name for name in SYSTEM],
+}
+
+
+def unit(path):
+    """Runs a Qt Quick Test file.
+
+    Returns:
+        What went wrong, a line each; nothing when it passed.
+    """
+    with tempfile.TemporaryDirectory() as folder:
+        report = pathlib.Path(folder) / "report.xml"
+        command = [RUNNER, "-input", path, "-o", f"{report},junitxml"]
+        env = os.environ | {"QT_QPA_PLATFORM": "offscreen"}
+        try:
+            result = subprocess.run(command, env=env, capture_output=True, text=True, timeout=UNIT_TIMEOUT, check=False)
+        except FileNotFoundError:
+            return [f"{RUNNER} is missing: run make deps"]
+        except subprocess.TimeoutExpired:
+            return [f"not finished after {UNIT_TIMEOUT} s"]
+        try:
+            # Qt's own report of the repository's own test, not data from elsewhere.
+            cases = ET.parse(report).getroot().findall("testcase")  # noqa: S314
+        except (OSError, ET.ParseError):
+            return [f"no results, exit status {result.returncode}: {(result.stdout + result.stderr).strip()}"]
+    wrong = []
+    for case in cases:
+        for failure in case.findall("failure") + case.findall("error"):
+            detail = " ".join((failure.text or "").split())
+            wrong.append(f"{case.get('name')}: {failure.get('message')} {detail}".rstrip())
+        # Neither is a failure to Qt, though nothing was checked.
+        if case.find("skipped") is not None:
+            wrong.append(f"{case.get('name')}: skipped")
+        if "no data supplied" in (case.findtext("system-err") or ""):
+            wrong.append(f"{case.get('name')}: its data has no rows")
+    if not wrong and all(case.get("name").endswith(AROUND) for case in cases):
+        return ["it has no tests"]
+    if not wrong and result.returncode != 0:
+        return [f"exit status {result.returncode}: {(result.stdout + result.stderr).strip()}"]
+    return wrong
+
+
+def integration(path):
+    """Runs a test in a nested Hyprland; returns as unit does."""
+    name = f"integration-{path.stem}"
+    result = subprocess.run([REPO / "tools/nested-test.sh", name, path], capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        return (result.stdout + result.stderr).strip().splitlines() or [f"exit status {result.returncode}"]
+    if not (REPO / "build/test" / name / "checks").read_text():
+        return ["it checked nothing"]
+    return []
+
+
+def system(path):
+    """Runs a test of the test machine, its progress shown as it goes; returns as unit does."""
+    status = subprocess.run([path], check=False).returncode
+    return [f"exit status {status}, see above"] if status != 0 else []
+
+
+def main():
+    """Runs the tests asked for and returns an exit code."""
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("what", nargs="*", metavar="LAYER|FILE")
+    what = parser.parse_args().what or ["unit", "integration"]
+    files = []
+    for name in what:
+        found = LAYERS[name]() if name in LAYERS else [pathlib.Path(name).resolve()]
+        if not found:
+            parser.error(f"there are no {name} tests")
+        files += found
+    ran = dict.fromkeys(LAYERS, 0)
+    failed = 0
+    for path in dict.fromkeys(files):
+        if not path.is_file():
+            parser.error(f"no test {path}")
+        if path in LAYERS["system"]():
+            layer, run = "system", system
+        elif path.suffix == ".qml":
+            layer, run = "unit", unit
+        elif path.suffix == ".sh":
+            layer, run = "integration", integration
+        else:
+            parser.error(f"{path} is not a test")
+        ran[layer] += 1
+        wrong = run(path)
+        if wrong:
+            failed += 1
+            shown = path.relative_to(REPO) if path.is_relative_to(REPO) else path
+            print(f"FAILED {shown}", *(f"  {line}" for line in wrong), sep="\n", flush=True)
+    counts = ", ".join(f"{count} {layer}" for layer, count in ran.items() if count)
+    print(f"tests: {failed} failed of {counts}" if failed else f"tests: ok ({counts})")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

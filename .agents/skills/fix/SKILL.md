@@ -16,7 +16,7 @@ description: The procedure for a fault in HyprDora, from reproducing it to a rev
    The author decides. Without a workaround, the fault goes into `docs/known-issues.md`: what the user notices and whose fault it is. With one, it goes into `docs/workarounds.md` (its heading the name, a `<!-- watch: PACKAGE VERSION -->` line, whose fault, where, how to tell it is still needed), and the code carries `Workaround: NAME` in a comment at the workaround.
 4. **When a fix needs a fix.** A change that brings a fault of its own to patch (a hold, a delay, a flag to mend what the first change did) is a sign of the wrong model. Stop; do not add the next layer. Find how the thing should work: how other desktops and the program's own project do it, what the events really are, whether the fault lies elsewhere (step 3). Bring that to the author, with a recommendation, before building on it.
 5. **Fix it**, with its documentation and translations, removing what the fix stops using; a line in `CHANGELOG.md` when a user would notice, or an amended one when the fault is in something not yet released.
-6. **Check it:** `make lint`, the same reproduction as in step 1 now passing, and what the fix could break around it.
+6. **Check it:** the reproduction of step 1 becomes a test in `tests/`, or in a test machine, which fails without the fix and passes with it (`docs/testing.md`, Automated tests). Then `make lint`, `tools/run-tests.py`, and what the fix could break around it.
 7. **Review it:** as the section Review of `AGENTS.md` says: for bugs, and for security by the `security-reviewer` agent where it applies.
 8. **Hand it over** with what was tested and what was not, and wait for "commituj". The commit message says what the fault was, its cause and how it was tested.
 

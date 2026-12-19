@@ -4,7 +4,7 @@ For those who change HyprDora's code, people and agents alike: running it from t
 
 ## Requirements
 
-On a new computer, `make deps` installs what `make lint`, `make rpm` and `make install` need: the tools from Fedora, the package's build requirements read from its spec, and StyLua, which Fedora does not package, from its GitHub release into `~/.local/bin`. `make deps-iso` adds what `make iso` needs; the ISO is also built from Fedora's netinstall image, which the first build downloads into `build/iso/source/`. CI installs its tools with the same targets, so the lists in the `Makefile` stay true. A target whose tool is missing stops at once and names the `make deps` target to run.
+On a new computer, `make deps` installs what `make lint`, the tests, `make rpm` and `make install` need: the tools from Fedora, the package's build requirements read from its spec, and StyLua, which Fedora does not package, from its GitHub release into `~/.local/bin`. `make deps-iso` adds what `make iso` needs; the ISO is also built from Fedora's netinstall image, which the first build downloads into `build/iso/source/`. CI installs its tools with the same targets, so the lists in the `Makefile` stay true. A target whose tool is missing stops at once and names the `make deps` target to run.
 
 `make dev` and `tools/nested-test.sh` run the shell from the repository on a HyprDora system: Hyprland, Quickshell and the other programs come from the installed package.
 
@@ -74,6 +74,7 @@ The welcome screen, at a user's first HyprDora session and later under Applicati
 - Logic that can run in QML is written in QML. Python is used only where QML cannot do the job, and shell only where the desktop is not running.
 - Conventional Commits (`feat(shell): ...`), committed to `dev`, the first line no longer than 72 characters, as GitHub cuts a pull request's title there (see [Branches and releases](#branches-and-releases)).
 - Documentation changes land in the same commit as the code they describe.
+- A fix comes with a test that fails without it, a feature with tests of what it does ([how tests are written](testing.md#automated-tests)).
 - No dead code: a change that stops using a translation key, an icon, a Theme token, a setting, a function or a file removes it in the same commit. It can always be added back.
 - Watching the local system goes through `EventSources` in `shell/base/`, never straight from a module or another service: a process that prints events (`nmcli monitor`), a file watched for changes (`FileView.watchChanges`), or a poll where nothing can be subscribed to. Each source runs once however many listen, starts with its first listener and stops after its last, ends with the shell and restarts if it fails, so a change of tool happens in one place. Subscribing to an event comes before polling it.
 - Downloads on a schedule (weather, updates, calendars) run through `ScheduledTask` (`shell/services/`), which decides when they may run: not while offline, waiting on a metered network unless allowed, catching up once the network returns or after waking. The data stays in the service that owns it.
@@ -88,7 +89,7 @@ How such a fault is found, brought to the author and watched until it is fixed i
 
 ## Tools
 
-`make lint` runs the linters (`qmllint`, `qmlformat`, `shellcheck`, `ruff`, `stylua`) and the project's own checks, `tools/check-*.py`; `make lint-changed` runs the same on the files changed since the last commit, in a second or two. Every script in `tools/` says in its header what it does and how to run it.
+`make lint` runs the linters (`qmllint`, `qmlformat`, `shellcheck`, `ruff`, `stylua`) and the project's own checks, `tools/check-*.py`; `make lint-changed` runs the same on the files changed since the last commit, in a second or two. `make test`, `make test-integration` and `make test-system` run the [automated tests](testing.md#automated-tests). Every script in `tools/` says in its header what it does and how to run it.
 
 Which QML warnings count is set in `shell/.qmllint.ini`, which `qmlls` reads too, so an editor reports the same as `make lint`: neither can see Quickshell's types or the `qs.*` modules, and the categories that would only report that are off. Set `QT_BIN` if the Qt tools are not in `/usr/lib64/qt6/bin`.
 

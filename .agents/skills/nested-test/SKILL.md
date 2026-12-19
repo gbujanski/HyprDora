@@ -25,6 +25,12 @@ tools/nested-test.sh sound "$SCRATCH/sound.sh"
 - Check state as text first: most services answer `q <target> describe`, and `q eventsources describe` lists the running sources. A service the test needs but lacks a `describe` gets one in its `IpcHandler`. A screenshot (`grim "$T/shots/name.png"`) only where the look changes, and one rather than several.
 - What the shell would do outside is only noted, and printed since the last time by `opened` (files and addresses opened) and `power` (restarts, power offs, suspends).
 
+- `is WHAT EXPECTED COMMAND` checks, and waits up to 5 s for it, in place of a `sleep` and a `printf`. The runner exits with 1 when a check failed, the shell logged an error or anything did not start.
+
+## A test that is kept
+
+What a later change could break, or what is run a second time, goes into `tests/integration/NAME.sh`, with what it needs in its head (`# with: HOOKS=notes`), and `tools/run-tests.py` runs it. See that it fails with the fix taken out. After a change to the runner itself, `tools/test-run-tests.py integration`.
+
 ## What the sandbox lacks
 
 No system bus, network, sound or devices, so no Wi-Fi, Bluetooth, sound, drives or NetworkManager: those are tried in a test machine (the `vm-test` skill). The body writes only to `$T` and `/tmp`. The author's session cannot be reached from it, and no test may be changed so that it can.
@@ -36,7 +42,7 @@ What a test needs of these, it gets from a variable before the command. Each is 
 | `SETTINGS`, `STATE`, `DATA` | starting with given settings, or with what an earlier test left, as after a restart |
 | `EMPTY_CONFIG` | a new account, with no config folders |
 | `KEYRING` | passwords and secret notes: a keyring of the test's own, never the session's |
-| `HOOKS` | driving what has no IPC and cannot be clicked: `notes`, `restart`, `launcher` |
+| `HOOKS` | driving what has no IPC and cannot be clicked: `notes`, `restart`, `launcher`, `settings` |
 | `OPENMETEO` | the weather and the automatic time zone |
 | `SCREENS` | brightness, dimming when idle, the light sensor |
 | `UPOWER` | the battery panel, its warnings, the charge limit |
@@ -46,7 +52,7 @@ What a test needs of these, it gets from a variable before the command. Each is 
 ## Pitfalls
 
 - A test starts as a new account, so the welcome screen opens by itself and stays open. To measure memory or take a screenshot without it, give `STATE` a folder with `hyprdora/welcome-done` in it.
-- NAME is wiped first: never give a test the name of another folder in `build/test` (`wtype`, an unpacked package).
+- NAME is wiped first: never give a test the name of another folder in `build/test` (such as an unpacked package).
 - The window goes to workspace 10 silently and the nested Hyprland draws on a headless output, `HYPRDORA-TEST` 1440x900. Never show a test window on the author's screen; `make dev` is the author's visible session.
 - Every `SUPER` bind is `ALT` there (`CTRL` where `ALT` is taken), so `W -M logo` does nothing: open panels through `q panel …` and check a bind with `hyprctl binds -j`.
 - `wtype`'s first key comes as keycode 9, Escape: in a submap such as `record` it leaves the submap. Send bare keys there through IPC, not `wtype`.

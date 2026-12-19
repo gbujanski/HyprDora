@@ -44,4 +44,4 @@ Each lists its scenarios in its header; after a small change run those it touche
 |---|---|
 | `configs/boot-unlock/` | `tools/test-boot-unlock.py`, in `enc` |
 | firmware updates and the TPM, `configs/update/` | `tools/test-firmware-binding.py`, in `enc`, after `make rpm`; about 4 minutes a scenario |
-| `shell/scripts/nm-connect.py` | `tools/test-hotspot.py`, in any |
+| `shell/scripts/nm-connect.py` | `tools/test-hotspot.py`, in `enc`, or in any that runs; under a minute |
