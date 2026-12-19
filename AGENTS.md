@@ -10,7 +10,7 @@ This file holds what every task needs. Read the rest when its turn comes, if you
 ## The author's system
 
 - Nothing is tried on the running system or session, which is the author's: not its power, network, sound, settings, packages, services, Hyprland or shell. What has to act on a system goes through `tools/nested-test.sh` or `tools/vm.sh`, which cannot reach it; where neither can do it, a script is added that reaches only the sandbox or the test machine. Before calling an IPC function in a test, read what it does.
-- `tools/host-guard.py`, a hook, refuses commands that would act on that system and writes outside the repository and the scratchpad. The rule holds where the hook does not run, too. A refusal is final: never look for another way to the same effect. A harmless command refused wrongly is fixed in the hook with a case in `tools/test-host-guard.py`, and the author told.
+- `tools/host-guard.py`, a hook, refuses commands that would act on that system, writes outside the repository and the scratchpad, and reading the author's keys and passwords (`~/.ssh`, `~/.gnupg`, the keyrings, Wi-Fi passwords). The rule holds where the hook does not run, too. A refusal is final: never look for another way to the same effect. A harmless command refused wrongly is fixed in the hook with a case in `tools/test-host-guard.py`, and the author told.
 - `make dev`, `make install` and anything with `sudo` are the author's to run.
 
 ## Rules
