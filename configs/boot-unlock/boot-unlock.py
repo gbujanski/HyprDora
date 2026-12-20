@@ -11,6 +11,8 @@ or, run by PAM when SDDM logs in by itself:
     login
 or, run by the package's removal:
     release
+or, run by the package's update:
+    refresh          SDDM's autologin as this version writes it, when it is on
 or, run by hyprdora's rollback, on the system about to take the running one's place:
     restored DIRECTORY
 or, run by offline-update around a firmware update that changes Secure Boot's keys or revocations:
@@ -103,6 +105,9 @@ PAM_END = "# hyprdora boot-unlock end"
 PAM_PERMIT = "auth       required    pam_permit.so"
 PAM_LINES = [
     PAM_BEGIN,
+    # The account step then makes the user's file of wrong passwords, which only root can: without it the lock
+    # screen, run as the user, counts none until sudo or polkit has made one.
+    "auth       required    pam_faillock.so preauth silent",
     f"auth       required    pam_systemd_loadkey.so keyname={PIN_KEY}",
     # The PIN leaves root's keyring at once: SDDM's greeter shares that keyring and could read it.
     f"auth       optional    pam_exec.so quiet {PROGRAM} login",
@@ -1188,6 +1193,7 @@ def main():
         "settle",
         "login",
         "release",
+        "refresh",
         "restored",
     ):
         print(__doc__.strip().splitlines()[2], file=sys.stderr)
@@ -1202,14 +1208,17 @@ def main():
             release()
             run(["systemctl", "daemon-reload"])
         return 0
-    # Not through pkexec: these are for hyprdora's rollback, offline-update and the start, run as root.
-    if sys.argv[1] in ("restored", "settle", *FIRMWARE_COMMANDS) and "PKEXEC_UID" in os.environ:
+    # Not through pkexec: these are for hyprdora's rollback and package, offline-update and the start, run as root.
+    if sys.argv[1] in ("restored", "settle", "refresh", *FIRMWARE_COMMANDS) and "PKEXEC_UID" in os.environ:
         print(f"boot-unlock: {sys.argv[1]} is not for pkexec", file=sys.stderr)
         return 2
-    if sys.argv[1] in ("restored", "settle"):
+    if sys.argv[1] in ("restored", "settle", "refresh"):
         try:
             if sys.argv[1] == "restored":
                 restored(sys.argv[2])
+            elif sys.argv[1] == "refresh":
+                if owner():
+                    set_pam(on=True)
             else:
                 settle()
         except (Failure, OSError) as error:

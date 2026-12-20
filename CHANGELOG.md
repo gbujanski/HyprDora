@@ -27,6 +27,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 
 ### Security
 
+- With one password at start, wrong passwords at the lock screen count towards the limit of ten from the first one; before, none counted until `sudo` or an administrator prompt had been used since the start
 - Text from outside, such as a clipboard entry, is always shown plain: one with an HTML image in it could make the shell load that image, from the network too, as soon as it was listed
 
 ## 0.4.0 (2026-12-14)
