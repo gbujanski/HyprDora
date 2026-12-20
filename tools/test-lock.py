@@ -7,6 +7,8 @@ Usage: tools/test-lock.py, after make rpm, with the enc machine of tools/vm.sh i
        The machine gets that package; it is copied before and put back after.
 
 What it checks, in order:
+    the file      of wrong passwords is there after the login by itself, before sudo or polkit could make it; without
+                  it the lock screen counts none
     the count     a wrong password at the lock screen counts and leaves it locked, the right one unlocks and clears
                   the count
     the limit     ten wrong ones, at the lock screen, sudo and polkit together, lock the account: the lock screen and
@@ -229,6 +231,10 @@ def in_machine():
     return 1 if test.failed else 0
 
 
+# As the tester, so that nothing asks sudo, which would make the file itself.
+COUNTED = f"for _ in {{1..60}}; do [ ! -e /run/faillock/{USER} ] || exit 0; sleep 1; done; exit 1"
+
+
 def main():
     """Copies the machine, tests in it and puts it back; returns an exit code."""
     if sys.argv[1:] == ["--in-machine"]:
@@ -243,12 +249,16 @@ def main():
     saved = MACHINE / "password"
     password = saved.read_text().strip() if saved.exists() else USER
     with copied("test-lock"):
-        if vm("start") != 0 or vm("packages") != 0 or vm("push", __file__) != 0:
+        if vm("start") != 0 or vm("packages") != 0 or vm("push", __file__) != 0 or vm("reboot") != 0:
             return 1
+        counted = vm("ssh", COUNTED) == 0
+        if not counted:
+            print("BAD the file of wrong passwords after the login by itself: missing", flush=True)
         script = f"/var/tmp/{pathlib.Path(__file__).name}"  # noqa: S108
         # On standard input, so it is in no command's arguments.
         command = f"printf '%s\\n' {shlex.quote(password)} | python3 -I {script} --in-machine\n"
-        return 1 if vm("root", input=command, text=True) != 0 else 0
+        passed = vm("root", input=command, text=True) == 0
+        return 0 if counted and passed else 1
 
 
 if __name__ == "__main__":

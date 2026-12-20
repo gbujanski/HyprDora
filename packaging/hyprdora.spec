@@ -413,6 +413,9 @@ fi
 %{_libexecdir}/%{name}/boot-theme >/dev/null 2>&1 || :
 # Every text file type opens in the text editor.
 %{_libexecdir}/%{name}/editor-types >/dev/null 2>&1 || :
+# One password at start, if it is on: its login rules as this version has them. An update through pkexec leaves its
+# variable here, with which the helper refuses.
+env -u PKEXEC_UID %{_libexecdir}/%{name}/boot-unlock refresh >/dev/null 2>&1 || :
 # Snapshots without the btrfs quota earlier installs set up, once.
 %{_libexecdir}/%{name}/snapshots-without-quota >/dev/null 2>&1 || :
 # The phone finds the computer on a trusted network: KDE Connect's ports in the home zone, once.
