@@ -29,6 +29,14 @@
     "shell/modules/overview/**",
     "shell/modules/calendar/**",
 ]
+"tests/integration/launcher.sh" = [
+    "shell/services/Launcher.qml",
+    "shell/services/FileSearch.qml",
+    "shell/services/Panels.qml",
+    "shell/components/BarPanel.qml",
+    "shell/modules/launcher/**",
+    "tools/test-hooks/launcher/**",
+]
 "tests/integration/keys.sh" = ["tools/confine.sh", "tools/nested-test.sh"]
 "tools/test-confine.py" = ["tools/confine.sh", "tools/nested-test.sh", "tools/vm.sh"]
 "tools/test-for-change.py" = ["tools/for-change.py", "tools/confine.py", "tools/workarounds.py", "tools/test_git.py", ".claude/rules/**", "tests/**"]
