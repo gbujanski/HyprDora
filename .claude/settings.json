@@ -1,4 +1,24 @@
 {
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "excludedCommands": [
+      "tools/nested-test.sh *",
+      "tools/vm.sh *",
+      "tools/run-tests.py",
+      "tools/run-tests.py *",
+      "tools/test-lock.py",
+      "tools/test-run-tests.py integration",
+      "tools/test-boot-unlock.py",
+      "tools/test-boot-unlock.py *",
+      "tools/test-firmware-binding.py",
+      "tools/test-firmware-binding.py *",
+      "tools/test-hotspot.py",
+      "make test-integration",
+      "make test-system"
+    ]
+  },
   "permissions": {
     "ask": [
       "Bash(git push *)",
@@ -12,7 +32,11 @@
       "Bash(secret-tool search *)",
       "Read(~/.ssh/**)",
       "Read(~/.gnupg/**)",
-      "Read(~/.local/share/keyrings/**)"
+      "Read(~/.local/share/keyrings/**)",
+      "Edit(~/.claude/settings.json)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/settings.local.json)",
+      "Edit(/.codex/**)"
     ]
   },
   "hooks": {
@@ -22,7 +46,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"$CLAUDE_PROJECT_DIR\"/tools/host-guard.py || exit 2"
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR\"/tools/sandbox-guard.py || exit 2"
           }
         ]
       },

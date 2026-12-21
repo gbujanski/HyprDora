@@ -93,6 +93,8 @@ How such a fault is found, brought to the author and watched until it is fixed i
 
 Which QML warnings count is set in `shell/.qmllint.ini`, which `qmlls` reads too, so an editor reports the same as `make lint`: neither can see Quickshell's types or the `qs.*` modules, and the categories that would only report that are off. Set `QT_BIN` if the Qt tools are not in `/usr/lib64/qt6/bin`.
 
+Coding agents run their shell commands in a sandbox that keeps them off the running system, set in `.claude/settings.json` for Claude Code, which needs `bubblewrap` and `socat`, and in `.codex/config.toml` for Codex. The scripts that start a sandbox or a test machine of their own run outside it; they are listed in `excludedCommands`, in `.codex/rules/` and in `tools/sandbox-guard.py`, and `make lint` says when the lists differ.
+
 The hooks for coding agents are in `.claude/settings.json` and `.codex/hooks.json`, which run the same scripts from `tools/`; a change to one goes into the other. Codex runs them only once they are approved with `/hooks`, and again after each change to `.codex/hooks.json`.
 
 `make hooks`, once in each clone, turns on the git hook in `.githooks/`: every commit is then checked with `make lint` and `make test` first, about 20 s, on the files as they are committed, whatever else is changed in the folder.
