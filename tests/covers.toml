@@ -37,6 +37,15 @@
     "shell/modules/launcher/**",
     "tools/test-hooks/launcher/**",
 ]
+"tests/integration/restart.sh" = [
+    "shell/config/Settings.qml",
+    "shell/services/Accessibility.qml",
+    "shell/services/Input.qml",
+    "shell/services/Notifications.qml",
+    "configs/systemd/shell-start.sh",
+    "tests/integration/restart.json",
+    "tools/nested-test.sh",
+]
 "tests/integration/keys.sh" = ["tools/confine.sh", "tools/nested-test.sh"]
 "tools/test-confine.py" = ["tools/confine.sh", "tools/nested-test.sh", "tools/vm.sh"]
 "tools/test-for-change.py" = ["tools/for-change.py", "tools/confine.py", "tools/workarounds.py", "tools/test_git.py", ".claude/rules/**", "tests/**"]
