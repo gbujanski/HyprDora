@@ -19,6 +19,7 @@ import argparse
 import importlib.util
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -98,7 +99,8 @@ def integration(path):
     result = subprocess.run([REPO / "tools/nested-test.sh", name, path], capture_output=True, text=True, check=False)
     if result.returncode != 0:
         return (result.stdout + result.stderr).strip().splitlines() or [f"exit status {result.returncode}"]
-    if not (REPO / "build/test" / name / "checks").read_text():
+    # From what it says, as another test of that name may have its result folder by now.
+    if not re.search(r"^[1-9]\d* checks$", result.stdout, re.MULTILINE):
         return ["it checked nothing"]
     return []
 

@@ -7,6 +7,7 @@
 #                   W ARGS     wtype, to type or press keys, as in `W -k Escape`
 #                   is WHAT EXPECTED COMMAND…  a check: COMMAND succeeds and prints EXPECTED, now or within 5 s, as
 #                              in `is "Escape closes it" "" q panel current`; otherwise it says what it got
+#                   relaunch   ends the shell and starts it again, with what it saved
 #                   T R SH     the result folder, the repository, the shell folder
 #                   TPID       the nested Hyprland's process
 #                 screenshots: `grim "$T/shots/name.png"`, run inside the body
@@ -83,8 +84,8 @@
 #   addresses the shell would open ("open PATH") or show in their folder ("show URI"), which tools/test-bin/xdg-open
 #   and busctl only note. The body's cliphist uses the shell's history.
 # It exits with 1 when a check failed, the shell logged an error, the body has a command that does not exist or
-# ended early, or anything did not start; the number of checks made is in build/test/NAME/checks. Tests that are kept
-# are in tests/integration, run by tools/run-tests.py.
+# ended early, or anything did not start; its last line says how many checks were made. Tests that are kept are in
+# tests/integration, run by tools/run-tests.py.
 # Everything, the body too, runs in a sandbox (bwrap) the computer cannot be reached from: no system bus, so no
 # logind, NetworkManager, BlueZ or UDisks; none of the session's sockets, so not its Hyprland, shell, sound,
 # keyring or D-Bus; no processes but the test's own, no network, no devices but the graphics card, and every file
@@ -104,11 +105,23 @@ SH=$(realpath "${3:-$R/shell}")
 T=$R/build/test/$1
 RUNTIME=/run/user/$(id -u)
 
+# Stops when a path the test is given or its result folder leads elsewhere, or no longer where it did at first.
+need_paths() {
+    local name
+    need_ours "$BODY_FILE" "$SH"
+    for name in "$BODY_FILE" "$SH"; do
+        [ "$(realpath -e -- "$name")" = "$name" ] || { echo "$name leads elsewhere by now" >&2; exit 2; }
+    done
+    need_no_link "build/test/${T##*/}"
+    for name in SETTINGS STATE DATA; do
+        [ -z "${!name:-}" ] || need_ours "${!name}"
+    done
+}
+
 # The computer's side: the result folder, what the test starts with, the window rule, then the sandbox.
 outside() {
     # First of all, as bash prints the lines it cannot read.
-    need_ours "$BODY_FILE" "$SH"
-    need_no_link "build/test/${T##*/}"
+    need_paths
     bash -n "$BODY_FILE" || exit 1
     local line name hidden
     while IFS= read -r line; do
@@ -119,10 +132,15 @@ outside() {
         esac
     done < <(sed -n 's/^# with: //p' "$BODY_FILE")
     need_numbers TIMEOUT
-    for name in SETTINGS STATE DATA; do
-        [ -z "${!name:-}" ] || need_ours "${!name}"
-    done
+    need_paths
     command -v bwrap >/dev/null || { echo "bwrap is missing: run make deps-test" >&2; exit 1; }
+    # One test at a time: they share the window rule below, and the first to end would turn it off for the others,
+    # whose windows would then show on the screen. Held until this script ends.
+    local lock
+    exec {lock}>"$RUNTIME/hyprdora-nested-test.lock" || exit 1
+    flock -n "$lock" || { echo "waiting for another nested test to end" >&2; flock "$lock"; }
+    # Again, as they may have changed during the wait.
+    need_paths
     rm -rf "$T"
     mkdir -p "$T/config/hypr" "$T/config/hyprdora" "$T/shots" "$T/cache"
     [ -n "${SETTINGS:-}" ] && cp "$SETTINGS" "$T/config/hyprdora/settings.json"
@@ -470,13 +488,40 @@ q() {
     esac
     return "$status"
 }
-answers=""
-for _ in $(seq 1 40); do
-    q panel current >/dev/null 2>&1 && answers=1 && break
-    sleep 0.25
-done
-[ -n "$answers" ] || { echo "the shell did not answer; see $T/hyprland.out"; exit 1; }
-sleep 1
+shell_answers() {
+    for _ in $(seq 1 40); do
+        q panel current >/dev/null 2>&1 && sleep 1 && return
+        sleep 0.25
+    done
+    echo "the shell did not answer; see $T/hyprland.out"
+    return 1
+}
+# Fails the test for errors in the running shell's log. There is no sound and no network in the sandbox, which it reports.
+shell_errors() {
+    local errors
+    errors=$(XDG_CONFIG_HOME=$T/config qs -p "$SH" log 2>/dev/null | grep -E 'ERROR|TypeError|ReferenceError' |
+        grep -vE 'quickshell\.(service\.pipewire|network)' | head -5)
+    [ -z "$errors" ] || failed "the shell's log has errors:
+$errors"
+}
+relaunch() {
+    local pid environment
+    pid=$(XDG_CONFIG_HOME=$T/config qs -p "$SH" list | sed -n 's/^ *Process ID: //p')
+    [[ "$pid" =~ ^[0-9]+$ ]] || { echo "not one shell to end: \"$pid\""; exit 1; }
+    # Each start has a log of its own.
+    shell_errors
+    # As Hyprland gave it to the shell.
+    mapfile -d '' environment <"/proc/$pid/environ"
+    kill "$pid"
+    for _ in $(seq 1 40); do
+        kill -0 "$pid" 2>/dev/null || break
+        sleep 0.25
+    done
+    ! kill -0 "$pid" 2>/dev/null || { echo "the shell did not end"; exit 1; }
+    env -i "${environment[@]}" "$R/configs/systemd/shell-start.sh" -p "$SH" >>"$T/hyprland.out" 2>&1 &
+    shell_answers || exit 1
+}
+shell_answers || exit 1
 
 W() { if command -v wtype >/dev/null; then command wtype "$@"; else "$R/build/wtype/usr/bin/wtype" "$@"; fi; }
 
@@ -509,10 +554,7 @@ finished=1
 
 kill -0 "$TPID" 2>/dev/null || failed "the nested Hyprland ended before the test did, after ${TIMEOUT:-120} s at most; see TIMEOUT"
 
-# There is no sound and no network in the sandbox, which the shell reports.
-errors=$(XDG_CONFIG_HOME=$T/config qs -p "$SH" log 2>/dev/null | grep -E 'ERROR|TypeError|ReferenceError' |
-    grep -vE 'quickshell\.(service\.pipewire|network)' | head -5)
-[ -z "$errors" ] || failed "the shell's log has errors:
-$errors"
+shell_errors
 hyprctl dispatch 'hl.dsp.exit()' >/dev/null 2>&1
+echo "$(wc -l <"$T/checks") checks"
 [ ! -s "$T/failed" ]
