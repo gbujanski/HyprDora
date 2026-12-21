@@ -27,9 +27,8 @@ import edited_files
 
 REPO = Path(__file__).resolve().parent.parent
 HOME = Path.home()
-# Where an agent may write: the repository, Claude's own notes, its scratchpad and the author's report files.
+# Where an agent may write: the repository, its .tmp/ for short-lived work included, Claude's own notes and its scratchpad.
 WRITABLE = (REPO, HOME / ".claude" / "projects", Path(f"/tmp/claude-{os.getuid()}"))  # noqa: S108
-REPORTS = re.compile(re.escape(str(HOME / "repos")) + r"/HyprDora-[^/]+\.md")
 # What sets the sandbox up, or git, which runs the programs its configuration names: only the author changes it.
 SETUP = (REPO / ".codex", REPO / ".claude" / "settings.json", REPO / ".claude" / "settings.local.json", REPO / ".git")
 # What runs outside the sandbox, with all it loads: whole folders, as Python would also load a new file there in place of
@@ -92,7 +91,7 @@ def refusal(call):
         path = Path(name).resolve()
         if any(path == setup or setup in path.parents for setup in SETUP):
             return f"{path} sets up the sandbox or git, which only the author changes"
-        if not (any(root in path.parents for root in WRITABLE) or REPORTS.fullmatch(str(path))):
+        if not any(root in path.parents for root in WRITABLE):
             return f"{path} is outside the repository and the scratchpad"
     return None
 
@@ -130,7 +129,7 @@ def main() -> int:
         answer("deny", f"Refused: {reason}. Do not look for a way around; ask the author if it is needed.")
     elif asked and call["tool_name"] == "apply_patch":
         # Codex takes no question from a hook, and goes on with the call.
-        answer("deny", f"Refused: {asked}. Write the change to a file in build/ and give the author the command to apply it.")
+        answer("deny", f"Refused: {asked}. Write the change to a file in .tmp/ and give the author the command to apply it.")
     elif asked:
         answer("ask", asked)
     return 0

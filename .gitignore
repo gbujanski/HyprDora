@@ -2,6 +2,7 @@
 .qmlls.ini
 __pycache__/
 /build/
+/.tmp/
 *.rpm
 *.iso
 .claude/settings.local.json
