@@ -24,7 +24,7 @@ tools/nested-test.sh sound "$SCRATCH/sound.sh"
 - `q ARGS` is the nested shell's IPC (`q panel open sound`, `q panel settings displays`, `q panel launcher clipboard`), `W ARGS` is `wtype` (`W -k Escape`, `W "text"`), `hyprctl` talks to the nested Hyprland. `$T` is the result folder, `$R` the repository, `$SH` the shell's folder.
 - Check state as text first: most services answer `q <target> describe`, and `q eventsources describe` lists the running sources. A service the test needs but lacks a `describe` gets one in its `IpcHandler`. A screenshot (`grim "$T/shots/name.png"`) only where the look changes, and one rather than several.
 - What the shell would do outside is only noted, and printed since the last time by `opened` (files and addresses opened) and `power` (restarts, power offs, suspends).
-
+- `relaunch` ends the shell and starts it again, to see what it kept. Tests started at once wait for each other, so nothing is won by it.
 - `is WHAT EXPECTED COMMAND` checks, and waits up to 5 s for it, in place of a `sleep` and a `printf`. The runner exits with 1 when a check failed, the shell logged an error or anything did not start.
 
 ## A test that is kept
