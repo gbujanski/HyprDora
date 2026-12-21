@@ -69,6 +69,8 @@ KIND=$1 COMMAND=$2
 shift 2
 R=$(cd "$(dirname "$0")/.." && pwd)
 W=$R/build/vm/$KIND
+# shellcheck source=tools/confine.sh
+. "$R/tools/confine.sh"
 KEY=$R/build/vm/id_ed25519
 case "$KIND" in
 copr) PORT=2226 CID=3 ;;
@@ -76,7 +78,13 @@ iso) PORT=2225 CID=4 ;;
 enc) PORT=2224 CID=5 ;;
 *) echo "unknown kind: $KIND" >&2; exit 2 ;;
 esac
+need_numbers MEMORY CPUS
+# What is written to the machine's folder stays there.
+need_no_link "build/vm/$KIND"
+need_no_link build/vm/id_ed25519
+need_no_link build/vm/id_ed25519.pub
 mkdir -p "$W"
+[ -z "$(find "$W" -type l -print -quit)" ] || { echo "$W holds a link, which could lead out of it" >&2; exit 1; }
 
 need() {
     command -v "$1" >/dev/null || { echo "$1 is missing: sudo dnf install $2" >&2; exit 1; }
@@ -147,6 +155,7 @@ as_root() {
 
 push() {
     local file
+    need_ours "$@"
     for file in "$@"; do
         tar -C "$(dirname "$file")" -cf - -- "$(basename "$file")" | guest 'tar -C /var/tmp -xf -' || return 1
     done
@@ -238,6 +247,7 @@ source_iso() {
 # The kickstart: the copr one from tools/, or HyprDora's own with its questions answered.
 kickstart() {
     local key
+    need_ours "$R/tools/vm-copr.ks" "$R/kickstart/hyprdora.ks"
     key=$(cat "$KEY.pub")
     if [ "$KIND" = copr ]; then
         sed "s|@SSHKEY@|$key|" "$R/tools/vm-copr.ks"
@@ -298,11 +308,14 @@ qemu() {
     fi
     # QEMU writes to the machine's folder alone, and reaches neither the session's sockets nor the devices: its
     # monitor could otherwise write files, run commands and take a device over.
-    local sandbox=(--ro-bind / / --bind "$W" "$W" --dev /dev --dev-bind /dev/kvm /dev/kvm
+    local sandbox=(--ro-bind / / --dev /dev --dev-bind /dev/kvm /dev/kvm
         --dev-bind-try /dev/vhost-vsock /dev/vhost-vsock --proc /proc --tmpfs /run --tmpfs /tmp --clearenv --setenv PATH /usr/bin
         --ro-bind-try /run/systemd/resolve/stub-resolv.conf /run/systemd/resolve/stub-resolv.conf --unshare-pid --unshare-ipc --die-with-parent)
+    local hidden
+    hide_home
+    sandbox+=("${hidden[@]}" --bind "$W" "$W")
     [ -z "${GL:-}" ] || sandbox+=(--dev-bind /dev/dri /dev/dri)
-    [[ "${iso:-}" != /tmp/* ]] || sandbox+=(--ro-bind "$iso" "$iso")
+    [ -z "${iso:-}" ] || sandbox+=(--ro-bind "$iso" "$iso")
     [ -z "${USB:-}" ] || sandbox+=(--dev-bind /dev/bus/usb /dev/bus/usb --ro-bind /run/udev /run/udev)
     systemd-run --user --scope --quiet -p MemoryMax="$((MEMORY + 512))M" -p MemorySwapMax=0 \
         bwrap "${sandbox[@]}" qemu-system-x86_64 -sandbox on,obsolete=deny,elevateprivileges=deny,spawn=deny "${args[@]}" "$@"
@@ -312,8 +325,10 @@ qemu() {
 case "$COMMAND" in
 install)
     need xorriso xorriso
-    iso=$(source_iso)
+    iso=$(realpath -e -- "$(source_iso)" 2>/dev/null)
     [ -f "$iso" ] || { echo "no ISO for $KIND: see the header" >&2; exit 1; }
+    # The machine can read the whole file, so it has to be an ISO and not, through ISO or a link, a file of the author's.
+    [ "$(dd if="$iso" bs=1 skip=32769 count=5 status=none | tr -d '\0')" = CD001 ] || { echo "$iso is not an ISO" >&2; exit 1; }
     [ -f "$KEY" ] || ssh-keygen -q -t ed25519 -N "" -C hyprdora-vm -f "$KEY"
     need_off
     rm -f "$W/disk.qcow2" "$W/vars.qcow2" "$W/password" "$W/disk-password" "$W/recovery-key"
@@ -334,7 +349,11 @@ old-dbx)
     need_off
     need virt-fw-vars python3-virt-firmware
     raw=$W/vars.raw
-    qemu-img convert -O raw "$W/vars.qcow2" "$raw"
+    # In a sandbox, as an image can name any other file as a part of it.
+    need bwrap bubblewrap
+    hide_home
+    bwrap --ro-bind / / --dev /dev --proc /proc --unshare-all "${hidden[@]}" --bind "$W" "$W" \
+        qemu-img convert -O raw "$W/vars.qcow2" "$raw" || exit 1
     virt-fw-vars --input "$raw" --output-json "$W/vars.json" >/dev/null 2>&1
     python3 -I - "$W/vars.json" <(zcat /usr/share/fwupd/quirks.d/builtin.quirk.gz) <<'PY' || { rm -f "$raw" "$W/vars.json"; exit 1; }
 import json, re, struct, sys

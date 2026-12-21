@@ -130,13 +130,15 @@ lint-i18n:
 	@python3 -I tools/check-i18n.py shell/i18n/*.json
 
 # Every target in make help is documented, and every make target the documentation names exists.
+# Claude Code's sandbox puts an empty file that cannot be read where a file it protects is missing; the size leaves
+# it out.
 lint-make:
 	@python3 -I tools/check-make-docs.py Makefile docs/development.md AGENTS.md -- \
-		$$(find docs .claude .agents -name '*.md') README.md
+		$$(find docs .claude .agents -name '*.md' -size +0) README.md
 
 # Every link between the pages, and every page they name, leads somewhere.
 lint-links:
-	@python3 -I tools/check-links.py $$(find docs .claude .agents -name '*.md') *.md
+	@python3 -I tools/check-links.py $$(find docs .claude .agents -name '*.md' -size +0) *.md
 
 # Every workaround of another program's fault named in the code has an entry in docs/workarounds.md, and
 # every entry a workaround.
@@ -149,9 +151,11 @@ lint-workarounds:
 	@git ls-files -co --exclude-standard -z shell hypr configs packaging kickstart tools | \
 		python3 -I tools/check-workarounds.py docs/workarounds.md
 
-# The hook that keeps Claude's commands off the running system still refuses and allows what it should.
+# The hook for what the coding agents' sandbox leaves open, and the scripts that run outside it, still refuse and
+# allow what they should.
 lint-guard:
-	@python3 -I tools/test-host-guard.py
+	@python3 -I tools/test-sandbox-guard.py
+	@python3 -I tools/test-confine.py
 
 # Every test is named with the files it covers, all of them there.
 lint-tests:
@@ -205,10 +209,11 @@ emoji:
 	python3 -I tools/emoji-data.py --unicode $(UNICODE) --languages "$$(basename -s .json shell/i18n/*.json | paste -sd,)" build/data/emoji.json
 
 # The source archive of the files in the repository, its path from the repository as the last line, as
-# Packit expects.
+# Packit expects. A file deleted but still in git is left out, and so is what is no file, as Claude Code's sandbox
+# puts devices where a file it protects is missing.
 archive:
 	@mkdir -p $(RPM_DIR)/SOURCES
-	@git ls-files -co --exclude-standard | xargs -d '\n' ls -d 2>/dev/null | \
+	@git ls-files -co --exclude-standard | while IFS= read -r f; do if [ -f "$$f" ] || [ -L "$$f" ]; then echo "$$f"; fi; done | \
 		tar -czf $(RPM_DIR)/SOURCES/hyprdora-$(VERSION).tar.gz --transform 's,^,hyprdora-$(VERSION)/,' -T -
 	@echo build/rpm/SOURCES/hyprdora-$(VERSION).tar.gz
 

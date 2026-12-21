@@ -1,0 +1,19 @@
+# The sandbox Codex's commands run in, as in .claude/settings.json: writes only to the repository and temporary
+# folders, no network and no socket of the system or the session. What has to run outside it is in rules/.
+default_permissions = "hyprdora"
+approval_policy = "on-request"
+
+[permissions.hyprdora]
+extends = ":workspace"
+
+# The author's keys and passwords.
+[permissions.hyprdora.filesystem]
+"~/.ssh" = "deny"
+"~/.gnupg" = "deny"
+"~/.local/share/keyrings" = "deny"
+
+# What sets up either agent's sandbox.
+[permissions.hyprdora.filesystem.":workspace_roots"]
+".claude/settings.json" = "read"
+".claude/settings.local.json" = "read"
+".codex" = "read"

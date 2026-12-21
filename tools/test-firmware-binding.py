@@ -332,6 +332,8 @@ def main():
                 f"  rm -r build/vm/enc/backup/{COPY} build/vm/enc/backup/{BASE}"
             )
             return 1
+    # Anew, so a link in its place is not written through.
+    PROGRESS.unlink(missing_ok=True)
     PROGRESS.write_text("")
     note(f"scenarios: {' '.join(name for name in SCENARIOS if name in chosen)}")
     if vm("stop") != 0 or vm("backup", COPY) != 0:

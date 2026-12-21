@@ -1,0 +1,34 @@
+# shellcheck shell=bash
+# What keeps tools/nested-test.sh and tools/vm.sh off the author's files and keys, for them to source. Coding agents run
+# both outside their own sandbox, so neither trusts the paths and numbers it is given. R is the repository.
+
+# Stops unless the paths, any links in them followed, are in the repository or /tmp, or are the shell's settings.
+need_ours() {
+    local path real
+    for path in "$@"; do
+        real=$(realpath -e -- "$path") || exit 2
+        case $real in
+        "$(realpath "$R")" | "$(realpath "$R")"/* | /tmp/* | "$HOME/.config/hyprdora/settings.json") ;;
+        *) echo "$path is outside the repository and /tmp" >&2; exit 2 ;;
+        esac
+    done
+}
+
+# Stops when a result folder, FOLDER in the repository, would lead out of it through a link.
+need_no_link() {
+    [ "$(realpath -m -- "$R/$1")" = "$(realpath "$R")/$1" ] || { echo "$1 leads elsewhere through a link" >&2; exit 2; }
+}
+
+# Stops unless the variables named, where set, are whole numbers: bash runs commands in what it calculates with.
+need_numbers() {
+    local name
+    for name in "$@"; do
+        [[ "${!name:-1}" =~ ^[1-9][0-9]{0,6}$ ]] || { echo "$name takes a whole number" >&2; exit 2; }
+    done
+}
+
+# Puts into the array `hidden` what empties the author's home folder for bwrap, but for the repository.
+hide_home() {
+    # shellcheck disable=SC2034
+    hidden=(--tmpfs "$HOME" --ro-bind "$R" "$R")
+}
