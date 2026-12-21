@@ -60,7 +60,18 @@ def main():
             ("a file that is a link", "through a link", run("bash", "-c", no_link, "bash", REPO, folder)),
             ("a command in MEMORY", "takes a whole number", run(vm, "iso", "log", MEMORY=f"PPID[$(touch {ran}; echo 0)]")),
         ]
+        need_key = '. "$1/tools/confine.sh"; need_key "$2"'
+        for name, key in {
+            "a command after the key": f"ssh-ed25519 AAAA|\n1e touch {ran} #",
+            "a second line in the key": "ssh-ed25519 AAAA\nx",
+            "no key": "",
+        }.items():
+            cases.append((name, "public key is none", run("bash", "-c", need_key, "bash", REPO, key)))
         out.unlink()
+        status, output = run("bash", "-c", need_key, "bash", REPO, "ssh-ed25519 AAAAC3+/= hyprdora-vm")
+        if status != 0:
+            failed += 1
+            print(f"a key was refused: {output.strip()}")
         for name, said, (status, output) in cases:
             if status == 0 or said not in output:
                 failed += 1

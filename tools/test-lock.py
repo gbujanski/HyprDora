@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3 -I
 """Tests the lock screen as a whole system has it: passwords typed at it, the limit on wrong ones it shares with sudo
 and polkit, and the session's end when the shell stops behind it.
 

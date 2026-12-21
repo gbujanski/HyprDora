@@ -249,6 +249,7 @@ kickstart() {
     local key
     need_ours "$R/tools/vm-copr.ks" "$R/kickstart/hyprdora.ks"
     key=$(cat "$KEY.pub")
+    need_key "$key"
     if [ "$KIND" = copr ]; then
         sed "s|@SSHKEY@|$key|" "$R/tools/vm-copr.ks"
         return
@@ -324,11 +325,11 @@ qemu() {
 
 case "$COMMAND" in
 install)
-    need xorriso xorriso
     iso=$(realpath -e -- "$(source_iso)" 2>/dev/null)
     [ -f "$iso" ] || { echo "no ISO for $KIND: see the header" >&2; exit 1; }
     # The machine can read the whole file, so it has to be an ISO and not, through ISO or a link, a file of the author's.
     [ "$(dd if="$iso" bs=1 skip=32769 count=5 status=none | tr -d '\0')" = CD001 ] || { echo "$iso is not an ISO" >&2; exit 1; }
+    need xorriso xorriso
     [ -f "$KEY" ] || ssh-keygen -q -t ed25519 -N "" -C hyprdora-vm -f "$KEY"
     need_off
     rm -f "$W/disk.qcow2" "$W/vars.qcow2" "$W/password" "$W/disk-password" "$W/recovery-key"
@@ -338,7 +339,8 @@ install)
     xorriso -osirrox on -indev "$iso" -extract /images/pxeboot/vmlinuz "$W/vmlinuz" \
         -extract /images/pxeboot/initrd.img "$W/initrd.img" 2>/dev/null
     label=$(blkid -o value -s LABEL "$iso")
-    (cd "$W/serve" && exec python3 -m http.server 8089 --bind 127.0.0.1 >"$W/http.log" 2>&1) &
+    # Not from the folder itself, where Python would load a module an agent put there.
+    python3 -I -m http.server 8089 --bind 127.0.0.1 --directory "$W/serve" >"$W/http.log" 2>&1 &
     http=$!
     echo "installing, about 10 to 20 minutes; progress in $W/install.log"
     qemu -cdrom "$iso" -kernel "$W/vmlinuz" -initrd "$W/initrd.img" \

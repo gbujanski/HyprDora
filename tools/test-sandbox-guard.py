@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import tomllib
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -34,6 +35,7 @@ COMMANDS = {
     "USB=1 timeout -s KILL 5 tools/vm.sh x y": False,
     "USB=$(echo 1) tools/vm.sh enc run": False,
     "USB=1 >/dev/null tools/vm.sh enc run": False,
+    "BASH_ENV=build/x &>/dev/null tools/vm.sh iso log": False,
     "USB=1 bash tools/vm.sh enc run": False,
     "{ USB=1 tools/vm.sh enc run; }": False,
     "if USB=1 tools/vm.sh enc run; then true; fi": False,
@@ -43,7 +45,6 @@ COMMANDS = {
     "cd build/e && tools/vm.sh x": False,
     "cd build/e\ntools/vm.sh x": False,
     "cd build/e && make lint": True,
-    "USB=1 make test-system": False,
     "BASH_ENV=build/x tools/nested-test.sh x body.sh": False,
     "PATH=build:$PATH tools/run-tests.py": False,
     "QT_BIN=build/q tools/run-tests.py unit": False,
@@ -71,9 +72,18 @@ WRITES = {
     ".claude/settings.json": False,
     ".claude/settings.local.json": False,
     "docs/../.codex/rules/more.rules": False,
+    ".git/config": False,
+    ".git/commondir": False,
+    "tools/vm.sh": "ask",
+    "docs/../tools/argparse.py": "ask",
+    "tools/test-bin/new": "ask",
+    ".githooks/pre-commit": "ask",
+    "tools-other/x": True,
 }
 PATCHES = {
     "*** Begin Patch\n*** Update File: README.md\n@@\n-a\n+USB=1 tools/vm.sh\n*** End Patch": True,
+    # Codex takes no question.
+    "*** Begin Patch\n*** Update File: README.md\n@@\n-a\n+b\n*** Add File: tools/x.py\n+a\n*** End Patch": False,
     "*** Begin Patch\n*** Update File: /etc/fstab\n@@\n-a\n+b\n*** End Patch": False,
     "*** Begin Patch\n*** Update File: .claude/settings.json\n@@\n-a\n+b\n*** End Patch": False,
     "*** Begin Patch\n*** Update File: README.md\n@@\n-a\n+b\n*** Delete File: ../other/x\n*** End Patch": False,
@@ -83,20 +93,32 @@ PATCHES = {
 
 
 def allowed(text):
-    """Runs the hook as the agent does and says whether it lets the call through."""
+    """Runs the hook as the agent does and says whether it lets the call through, or "ask"."""
     result = subprocess.run([sys.executable, "-I", GUARD], input=text, capture_output=True, text=True, check=True)
     if not result.stdout:
         return True
-    return json.loads(result.stdout)["hookSpecificOutput"]["permissionDecision"] != "deny"
+    decision = json.loads(result.stdout)["hookSpecificOutput"]["permissionDecision"]
+    return decision if decision == "ask" else False
+
+
+def writable():
+    """The folders the hook asks about that a sandbox leaves open to shell commands, by the file that sets it up."""
+    folders = re.findall(r'REPO / "([^"]+)"', re.search(r"^TRUSTED = .*", GUARD.read_text(), re.MULTILINE)[0])
+    denied = json.loads((REPO / ".claude/settings.json").read_text())["sandbox"].get("filesystem", {}).get("denyWrite", [])
+    codex = tomllib.loads((REPO / ".codex/config.toml").read_text())
+    read = codex["permissions"]["hyprdora"]["filesystem"][":workspace_roots"]
+    return [(".claude/settings.json", name) for name in folders if f"./{name}" not in denied] + [
+        (".codex/config.toml", name) for name in folders if read.get(name) != "read"
+    ]
 
 
 def lists():
-    """What runs outside the sandbox by each of the three lists: the scripts in tools/, by name."""
+    """What runs outside the sandbox by each of the three lists: scripts in tools/ by name, anything else in full."""
     settings = json.loads((REPO / ".claude/settings.json").read_text())["sandbox"]["excludedCommands"]
     rules = (REPO / ".codex/rules/sandbox.rules").read_text()
     script = r"tools/[\w-]+\.(?:sh|py)"
     return {
-        ".claude/settings.json": {m[0] for name in settings if (m := re.match(script, name))},
+        ".claude/settings.json": {m[0] if (m := re.match(script, name)) else name for name in settings},
         ".codex/rules/sandbox.rules": set(re.findall(rf'^\s*"({script})",$', rules, re.MULTILINE)),
         "tools/sandbox-guard.py": set(re.findall(rf'"({script})"', GUARD.read_text())),
     }
@@ -126,7 +148,10 @@ def main():
         print("sandbox guard: the lists of what runs outside the sandbox differ:")
         for file, names in found.items():
             print(f"  {file}: {', '.join(sorted(names))}")
-    return 1 if wrong or differ else 0
+    left_open = writable()
+    for file, name in left_open:
+        print(f"sandbox guard: {file} lets shell commands write to {name}/")
+    return 1 if wrong or differ or left_open else 0
 
 
 if __name__ == "__main__":

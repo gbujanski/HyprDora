@@ -17,3 +17,6 @@ extends = ":workspace"
 ".claude/settings.json" = "read"
 ".claude/settings.local.json" = "read"
 ".codex" = "read"
+# What runs outside the sandbox, with all it loads.
+"tools" = "read"
+".githooks" = "read"

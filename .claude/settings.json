@@ -3,6 +3,7 @@
     "enabled": true,
     "failIfUnavailable": true,
     "allowUnsandboxedCommands": false,
+    "filesystem": {"denyWrite": ["./tools", "./.githooks"]},
     "excludedCommands": [
       "tools/nested-test.sh *",
       "tools/vm.sh *",
@@ -14,9 +15,7 @@
       "tools/test-boot-unlock.py *",
       "tools/test-firmware-binding.py",
       "tools/test-firmware-binding.py *",
-      "tools/test-hotspot.py",
-      "make test-integration",
-      "make test-system"
+      "tools/test-hotspot.py"
     ]
   },
   "permissions": {

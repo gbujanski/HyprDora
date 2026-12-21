@@ -21,6 +21,7 @@ from pathlib import Path, PurePosixPath
 
 # Python run with -I leaves the script's own folder out.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import confine
 import workarounds
 
 REPO = Path(__file__).resolve().parent.parent
@@ -49,16 +50,17 @@ def rule_paths(rule):
     return [line.strip()[2:].strip("\"'") for line in head.splitlines() if line.strip().startswith("- ")]
 
 
+def listed(repo, *command):
+    """The files a git command lists, given -z."""
+    sandbox = confine.confined(*confine.readable(repo))
+    result = subprocess.run([*sandbox, "git", "-C", repo, *command], stdout=subprocess.PIPE, text=True, check=True)
+    return [name for name in result.stdout.split("\0") if name]
+
+
 def changed(repo=REPO):
     """The files changed since the last commit, with new and deleted ones and both names of a renamed one."""
-    found = set()
-    for command in (
-        ["diff", "--name-only", "--no-renames", "-z", "HEAD"],
-        ["ls-files", "--others", "--exclude-standard", "-z"],
-    ):
-        result = subprocess.run(["git", "-C", repo, *command], stdout=subprocess.PIPE, text=True, check=True)
-        found.update(name for name in result.stdout.split("\0") if name)
-    return sorted(found)
+    found = listed(repo, "diff", "--name-only", "--no-renames", "-z", "HEAD")
+    return sorted({*found, *listed(repo, "ls-files", "--others", "--exclude-standard", "-z")})
 
 
 def report(files):
