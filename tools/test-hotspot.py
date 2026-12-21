@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3 -I
 """Tests what shell/scripts/nm-connect.py does to a saved hotspot profile before it turns it on: one that is
 open, has WEP or allows WPA1 or TKIP must come out with WPA2 and AES only, and the rest of it unchanged.
 

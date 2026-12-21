@@ -76,7 +76,7 @@ def main():
     tests = {layer: {str(path.relative_to(REPO)) for path in find()} for layer, find in runner.LAYERS.items()}
     same("tests to run", sorted(run), sorted(tests["unit"] | tests["integration"] | tests["script"]))
     same("tests missing from by-hand", sorted(tests["system"] - set(by_hand)), [])
-    there = [f for f in git(REPO, "ls-files", "-co", "--exclude-standard", "-z").split("\0") if (REPO / f).is_file()]
+    there = [f for f in change.listed(REPO, "ls-files", "-co", "--exclude-standard", "-z") if (REPO / f).is_file()]
     rules = {rule.name: change.rule_paths(rule) for rule in (REPO / change.RULES).glob("*.md")}
     for name, patterns in (run | by_hand | rules).items():
         if not patterns:

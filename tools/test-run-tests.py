@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3 -I
 """Tests that tools/run-tests.py, and with it tools/nested-test.sh, reports a test that fails, checks nothing or
 cannot start, and not only one that passes.
 
@@ -15,6 +15,7 @@ import tempfile
 
 # Python run with -I leaves the script's own folder out.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import confine
 from test_git import apart, git
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
@@ -60,7 +61,7 @@ def for_change():
         repo = pathlib.Path(folder)
         (repo / "tools").mkdir()
         (repo / "tests/unit").mkdir(parents=True)
-        for name in ("run-tests.py", "for-change.py", "workarounds.py"):
+        for name in ("run-tests.py", "for-change.py", "confine.py", "workarounds.py"):
             shutil.copy(REPO / "tools" / name, repo / "tools")
         (repo / "tests/covers.toml").write_text(
             '[run]\n"tests/unit/tst_a.qml" = ["a.js"]\n"tests/unit/tst_b.qml" = ["b.js"]\n'
@@ -72,6 +73,12 @@ def for_change():
         git(repo, "init", "-q")
         git(repo, "add", ".")
         git(repo, "commit", "-qm", "first")
+        # A program git runs by its configuration: it must neither write outside its sandbox nor see the home folder.
+        ran = repo / ".git/ran"
+        program = repo / ".git/program"
+        program.write_text(f"#!/bin/sh\ntouch '{ran}'\n[ -z \"$(ls -A \"$HOME\")\" ] || echo home seen >&2\n")
+        program.chmod(0o755)
+        git(repo, "config", "core.fsmonitor", program)
         for changed, status, said in (
             (None, 0, "tests: none run, nothing changed since the last commit\n"),
             ("c.js", 0, "tests: none run, none covers the change\n"),
@@ -82,11 +89,35 @@ def for_change():
                 (repo / changed).touch()
             command = [sys.executable, "-I", repo / "tools/run-tests.py"]
             result = subprocess.run(command, capture_output=True, text=True, check=False)
-            if result.returncode != status or not result.stdout.endswith(said):
+            seen = "home seen" in result.stderr and confine.confined()
+            if result.returncode != status or not result.stdout.endswith(said) or seen:
                 bad += 1
                 output = result.stdout + result.stderr
                 print(f"{changed} changed: exit status {result.returncode}, not {status} with {said!r}:\n{output}")
+        if ran.exists() and confine.confined():
+            bad += 1
+            print("a program named in git's configuration ran outside the sandbox")
     return bad
+
+
+def confined():
+    """Runs a unit test that reads a file beside it, outside the repository: its own sandbox hides that file, unless
+    another one confines it already.
+
+    Returns:
+        How many went wrong.
+    """
+    with tempfile.TemporaryDirectory() as folder:
+        path = pathlib.Path(folder) / "runner-reads.qml"
+        path.write_text(HEAD + 'import "beside.js" as B\nTestCase { name: "T"; function test_a() { compare(B.one, 1) } }\n')
+        (path.parent / "beside.js").write_text("var one = 1\n")
+        command = [sys.executable, "-I", REPO / "tools/run-tests.py", path]
+        result = subprocess.run(command, capture_output=True, text=True, check=False)
+    status, said = (1, "beside.js") if confine.confined() else (0, "tests: ok (1 unit)")
+    if result.returncode == status and said in result.stdout:
+        return 0
+    print(f"{path.name}: exit status {result.returncode}, not {status} with {said!r}:\n{result.stdout}{result.stderr}")
+    return 1
 
 
 def main():
@@ -97,7 +128,7 @@ def main():
     elif sys.argv[1:]:
         sys.exit(__doc__)
     apart()
-    bad = for_change()
+    bad = for_change() + confined()
     with tempfile.TemporaryDirectory() as folder:
         for tests, suffix in suites:
             for name, (text, status, said) in tests.items():

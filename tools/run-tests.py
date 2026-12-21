@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3 -I
 """Runs HyprDora's automated tests and says what failed.
 
 Usage: tools/run-tests.py [LAYER|FILE...]
@@ -24,6 +24,10 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
+# Python run with -I leaves the script's own folder out.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import confine
+
 REPO = pathlib.Path(__file__).resolve().parent.parent
 RUNNER = pathlib.Path(os.environ.get("QT_BIN") or "/usr/lib64/qt6/bin") / "qmltestrunner"
 UNIT_TIMEOUT = 60
@@ -43,19 +47,27 @@ LAYERS = {
 
 
 def unit(path):
-    """Runs a Qt Quick Test file.
+    """Runs a Qt Quick Test file, which sees no home folder and no file outside the repository but itself.
 
     Returns:
         What went wrong, a line each; nothing when it passed.
     """
+    if not RUNNER.is_file():
+        return [f"{RUNNER} is missing: run make deps"]
     with tempfile.TemporaryDirectory() as folder:
         report = pathlib.Path(folder) / "report.xml"
-        command = [RUNNER, "-input", path, "-o", f"{report},junitxml"]
+        qt = RUNNER.parent.parent
+        sandbox = confine.confined(
+            *(["--ro-bind", qt, qt] if confine.HOME in qt.parents else []),
+            *confine.readable(REPO), "--ro-bind", path, path, "--bind", folder, folder,
+            "--setenv", "QT_QPA_PLATFORM", "offscreen",
+        )  # fmt: skip
+        command = [*sandbox, RUNNER, "-input", path, "-o", f"{report},junitxml"]
         env = os.environ | {"QT_QPA_PLATFORM": "offscreen"}
         try:
             result = subprocess.run(command, env=env, capture_output=True, text=True, timeout=UNIT_TIMEOUT, check=False)
         except FileNotFoundError:
-            return [f"{RUNNER} is missing: run make deps"]
+            return [f"{confine.BWRAP} is missing: run make deps-test"]
         except subprocess.TimeoutExpired:
             return [f"not finished after {UNIT_TIMEOUT} s"]
         try:

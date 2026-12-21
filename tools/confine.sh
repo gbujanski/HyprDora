@@ -27,6 +27,11 @@ need_numbers() {
     done
 }
 
+# Stops unless the text is one public key: sed, which writes it into the kickstart, runs commands that it finds there.
+need_key() {
+    [[ "$1" =~ ^ssh-ed25519\ [A-Za-z0-9+/=]+(\ [A-Za-z0-9._@-]+)?$ ]] || { echo "the machines' public key is none" >&2; exit 2; }
+}
+
 # Puts into the array `hidden` what empties the author's home folder for bwrap, but for the repository.
 hide_home() {
     # shellcheck disable=SC2034
