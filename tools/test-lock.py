@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -I
-"""Tests the lock screen as a whole system has it: passwords typed at it, the limit on wrong ones it shares with sudo
-and polkit, and the session's end when the shell stops or crashes behind it.
+"""Tests the lock screen and the administrator prompt as a whole system has them: passwords typed at them, the limit
+on wrong ones they share with sudo, polkit's rules, and the session's end when the shell stops or crashes behind a lock.
 
 Usage: tools/test-lock.py, after make rpm, with the enc machine of tools/vm.sh installed and off and one password at
        start turned on in it, which logs in by itself; a few minutes.
@@ -19,6 +19,11 @@ What it checks, in order:
     a full folder of the marker: an unlock takes it away all the same
     a second lock and a stop behind it ends the session, and the login screen comes back
 Then, after a restart that logs in again:
+    the rules     which administrator actions go through without a password and which ask, as polkit answers for a
+                  program of the session
+    the prompt    Escape gives up and counts nothing; a wrong password counts and asks again
+    a kept one    the password for an install lets the same program install again without asking, but not install a
+                  Flatpak or import a key, nor another program install; a request given up keeps nothing
     a crash       of the shell without a lock: it is back within seconds, unlocked, in the same session
     a crash behind a lock ends the session as a stop does; the shell never comes back unlocked in between, which
                   its restart after a crash would do
@@ -29,6 +34,7 @@ import os
 import pathlib
 import pwd
 import shlex
+import signal
 import subprocess
 import sys
 import time
@@ -41,6 +47,23 @@ LIMIT = {"deny": "10", "unlock_time": "300"}
 SHORT_LOCK = 45
 # Each ends the session, so each runs in a login of its own.
 PARTS = ("lock", "crash")
+# pkcheck's exit codes.
+ALLOWED, ASKS, GIVEN_UP = 0, 2, 3
+INSTALL = "org.freedesktop.packagekit.package-install"
+RULES = {
+    # HyprDora's own rules.
+    "org.freedesktop.timedate1.set-timezone": ALLOWED,
+    "org.hyprdora.boot-unlock.change-password": ALLOWED,
+    INSTALL: ASKS,
+    "org.freedesktop.packagekit.system-update": ASKS,
+    "org.freedesktop.Flatpak.app-install": ASKS,
+    "org.rpm.dnf.v0.rpm.Repo.confirm_key": ASKS,
+    # Fedora's, which they leave as they are.
+    "org.freedesktop.packagekit.system-sources-refresh": ALLOWED,
+    "org.freedesktop.Flatpak.app-update": ALLOWED,
+    "org.freedesktop.policykit.exec": ASKS,
+    "org.freedesktop.timedate1.set-time": ASKS,
+}
 
 
 class Session:
@@ -72,6 +95,28 @@ class Session:
         command = ["runuser", "-u", USER, "--", "env", *env, *command]
         return subprocess.run(command, capture_output=True, text=True, check=False, **options)
 
+    def started(self, command, stays=False):
+        """Starts a shell command in the session, as a program of it, and gives a prompt time to take the keyboard.
+
+        Args:
+            command: the command, its process id in $$.
+            stays: whether its process lives on after it, as the subject of what it asked polkit.
+
+        Returns:
+            a function that reads its exit code, None before it ends, and its process id, empty if it did not start.
+        """
+        pid, answer = self.runtime / "test-lock-pid", self.runtime / "test-lock-answer"
+        pid.unlink(missing_ok=True)
+        answer.unlink(missing_ok=True)
+        # Renamed into place, so that it is never read half written.
+        script = f"echo $$ >{pid}; {command}; echo $? >{answer}.new; mv {answer}.new {answer}"
+        script += "; exec sleep 600" if stays else ""
+        self.run("hyprctl", "dispatch", f"hl.dsp.exec_cmd([[sh -c '{script}']])")
+        time.sleep(3)
+        until(True, pid.exists)
+        started = pid.read_text().strip() if pid.exists() else ""
+        return (lambda: answer.read_text().strip() if answer.exists() else None), started
+
     def pid(self):
         """The shell's process id, empty when it does not run."""
         return self.run("pgrep", "-u", USER, "-x", "hyprdora-shell").stdout.strip()
@@ -89,6 +134,10 @@ class Session:
     def locked(self):
         """Whether the shell says the screen is locked: "true", "false" or nothing."""
         return self.ipc("lock", "isLocked")
+
+    def prompt(self):
+        """Whether the administrator prompt is on the screen."""
+        return '"hyprdora-polkit"' in self.run("hyprctl", "layers", "-j").stdout
 
 
 def until(expected, read, seconds=15):
@@ -121,6 +170,17 @@ def screen_sessions():
     return [s["class"] for s in json.loads(listed.stdout) if s["seat"] == "seat0"]
 
 
+def end(pid):
+    """Ends a program started to stay, if it started."""
+    if pid:
+        os.kill(int(pid), signal.SIGTERM)
+
+
+def polkit_answer(action, pid):
+    """What polkit answers for an action asked by a process, without asking anyone: one of pkcheck's exit codes."""
+    return subprocess.run(["pkcheck", "-a", action, "-p", pid], capture_output=True, check=False).returncode
+
+
 class Test:
     """The checks, in the order of the description above."""
 
@@ -149,19 +209,14 @@ class Test:
 
     def polkit(self, password):
         """Whether the shell's administrator prompt takes a password for pkexec, run from the session."""
-        answer = self.session.runtime / "test-lock-pkexec"
-        answer.unlink(missing_ok=True)
-        command = f"pkexec true; echo $? >{answer}"
-        self.session.run("hyprctl", "dispatch", f"hl.dsp.exec_cmd([[sh -c '{command}']])")
-        time.sleep(3)
+        answer, _ = self.session.started("pkexec true")
         self.session.type(password)
         # A refusal asks again; Escape gives up.
-        if until(True, answer.exists, 6) is not True:
+        if until(True, lambda: answer() is not None, 6) is not True:
             self.session.run("wtype", "-k", "Escape")
-        if until(True, answer.exists) is not True:
+        if until(True, lambda: answer() is not None) is not True:
             return None
-        time.sleep(0.2)
-        return answer.read_text().strip() == "0"
+        return answer() == "0"
 
     def count(self):
         """The count after wrong passwords and the right one."""
@@ -226,6 +281,52 @@ class Test:
         self.session.run(*service, "stop", "hyprdora-shell.service")
         self.check("the session after a stop behind the second lock", ["greeter"], screen_sessions, 30)
 
+    def rules(self):
+        """Polkit's answers for a program of the session."""
+        _, pid = self.session.started("true", stays=True)
+        for action, expected in RULES.items():
+            self.check(f"polkit's answer to {action}", expected, lambda action=action: polkit_answer(action, pid), 0)
+        end(pid)
+
+    def prompt(self):
+        """The administrator prompt given up, and after a wrong password."""
+        answer, _ = self.session.started("pkexec true")
+        self.check("the prompt for pkexec", True, self.session.prompt, 0)
+        self.session.run("wtype", "-k", "Escape")
+        self.check("pkexec after Escape", "126", answer)
+        self.check("the prompt after Escape", False, self.session.prompt)
+        self.check("the count after Escape", 0, wrong_passwords)
+        answer, _ = self.session.started("pkexec true")
+        self.session.type(WRONG)
+        self.check("the count after a wrong password", 1, wrong_passwords)
+        time.sleep(3)
+        self.check("pkexec after a wrong password", None, answer, 0)
+        self.check("the prompt after a wrong password", True, self.session.prompt, 0)
+        self.session.run("wtype", "-k", "Escape")
+        self.check("pkexec after the wrong password and Escape", "126", answer)
+        self.check("the prompt after that Escape", False, self.session.prompt)
+
+    def kept(self):
+        """The password for an install kept for its program, and a request given up."""
+        answer, program = self.session.started(f"pkcheck -u -a {INSTALL} -p $$", stays=True)
+        self.check("the prompt for an install", True, self.session.prompt, 0)
+        self.session.type(self.password)
+        self.check("the install with the password", str(ALLOWED), answer)
+        self.check("the same program's second install", ALLOWED, lambda: polkit_answer(INSTALL, program), 0)
+        for action in ("org.freedesktop.Flatpak.app-install", "org.rpm.dnf.v0.rpm.Repo.confirm_key"):
+            self.check(f"the same program's {action}", ASKS, lambda action=action: polkit_answer(action, program), 0)
+        _, other = self.session.started("true", stays=True)
+        self.check("another program's install", ASKS, lambda: polkit_answer(INSTALL, other), 0)
+        end(other)
+        end(program)
+        uninstall = "org.freedesktop.Flatpak.app-uninstall"
+        answer, program = self.session.started(f"pkcheck -u -a {uninstall} -p $$", stays=True)
+        self.check("the prompt for a Flatpak removal", True, self.session.prompt, 0)
+        self.session.run("wtype", "-k", "Escape")
+        self.check("a Flatpak removal given up", str(GIVEN_UP), answer)
+        self.check("the program's removal after that", ASKS, lambda: polkit_answer(uninstall, program), 0)
+        end(program)
+
     def crash(self):
         """The shell crashing, unlocked and then behind a lock."""
         before = self.session.pid()
@@ -258,6 +359,9 @@ def in_machine(part):
         test.limit()
         test.stop()
     else:
+        test.rules()
+        test.prompt()
+        test.kept()
         test.crash()
     print(f"{part}: {test.failed} checks failed" if test.failed else f"{part}: ok")
     return 1 if test.failed else 0
