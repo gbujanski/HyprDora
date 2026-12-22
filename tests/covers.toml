@@ -63,6 +63,13 @@
     "tests/integration/brightness.json",
     "tools/test-screens/**",
 ]
+"tests/integration/battery.sh" = [
+    "shell/services/Power.qml",
+    "shell/services/Notifications.qml",
+    "shell/modules/battery/**",
+    "tests/integration/battery.json",
+    "tools/test-upower.py",
+]
 "tests/integration/keys.sh" = ["tools/confine.sh", "tools/nested-test.sh"]
 "tools/test-confine.py" = ["tools/confine.sh", "tools/nested-test.sh", "tools/vm.sh"]
 "tools/test-for-change.py" = ["tools/for-change.py", "tools/confine.py", "tools/workarounds.py", "tools/test_git.py", ".claude/rules/**", "tests/**"]
