@@ -70,6 +70,23 @@
     "tests/integration/battery.json",
     "tools/test-upower.py",
 ]
+"tests/integration/weather.sh" = [
+    "shell/config/Settings.qml",
+    "shell/services/ScheduledTask.qml",
+    "shell/services/Weather.qml",
+    "shell/modules/calendar/CalendarPanel.qml",
+    "tests/integration/weather.json",
+    "tools/test-openmeteo.py",
+]
+"tests/integration/timezone.sh" = [
+    "shell/config/Settings.qml",
+    "shell/services/DateTime.qml",
+    "shell/services/Location.qml",
+    "shell/services/ScheduledTask.qml",
+    "tests/integration/timezone.json",
+    "tools/test-bin/timedatectl",
+    "tools/test-openmeteo.py",
+]
 "tests/integration/keys.sh" = ["tools/confine.sh", "tools/nested-test.sh"]
 "tools/test-confine.py" = ["tools/confine.sh", "tools/nested-test.sh", "tools/vm.sh"]
 "tools/test-for-change.py" = ["tools/for-change.py", "tools/confine.py", "tools/workarounds.py", "tools/test_git.py", ".claude/rules/**", "tests/**"]
