@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -I
 """Tests the lock screen as a whole system has it: passwords typed at it, the limit on wrong ones it shares with sudo
-and polkit, and the session's end when the shell stops behind it.
+and polkit, and the session's end when the shell stops or crashes behind it.
 
 Usage: tools/test-lock.py, after make rpm, with the enc machine of tools/vm.sh installed and off and one password at
        start turned on in it, which logs in by itself; a few minutes.
@@ -18,6 +18,10 @@ What it checks, in order:
     a stop        of the shell leaves an unlocked session running
     a full folder of the marker: an unlock takes it away all the same
     a second lock and a stop behind it ends the session, and the login screen comes back
+Then, after a restart that logs in again:
+    a crash       of the shell without a lock: it is back within seconds, unlocked, in the same session
+    a crash behind a lock ends the session as a stop does; the shell never comes back unlocked in between, which
+                  its restart after a crash would do
 """
 
 import json
@@ -35,6 +39,8 @@ FAILLOCK = pathlib.Path("/etc/security/faillock.conf")
 LIMIT = {"deny": "10", "unlock_time": "300"}
 # Long enough for the refusals at the limit, each a few seconds with PAM's delay after a wrong password.
 SHORT_LOCK = 45
+# Each ends the session, so each runs in a login of its own.
+PARTS = ("lock", "crash")
 
 
 class Session:
@@ -66,9 +72,13 @@ class Session:
         command = ["runuser", "-u", USER, "--", "env", *env, *command]
         return subprocess.run(command, capture_output=True, text=True, check=False, **options)
 
+    def pid(self):
+        """The shell's process id, empty when it does not run."""
+        return self.run("pgrep", "-u", USER, "-x", "hyprdora-shell").stdout.strip()
+
     def ipc(self, *call):
         """Calls the shell and returns its answer, empty when it does not run."""
-        pid = self.run("pgrep", "-u", USER, "-x", "hyprdora-shell").stdout.strip()
+        pid = self.pid()
         return self.run("qs", "ipc", "--pid", pid, "call", *call).stdout.strip() if pid else ""
 
     def type(self, text):
@@ -216,18 +226,40 @@ class Test:
         self.session.run(*service, "stop", "hyprdora-shell.service")
         self.check("the session after a stop behind the second lock", ["greeter"], screen_sessions, 30)
 
+    def crash(self):
+        """The shell crashing, unlocked and then behind a lock."""
+        before = self.session.pid()
+        self.session.run("kill", "-SEGV", before)
+        self.check("a new shell after a crash without a lock", True, lambda: self.session.pid() not in {"", before}, 30)
+        self.check("the lock after it", "false", self.session.locked, 30)
+        self.check("the session after it", ["user"], screen_sessions, 0)
+        self.lock()
+        self.check("the marker of a lock", True, self.session.marker)
+        answers = set()
 
-def in_machine():
-    """Runs the checks, the account's password on standard input, and returns an exit code."""
+        def ended():
+            answers.add(self.session.locked())
+            return screen_sessions()
+
+        self.session.run("kill", "-SEGV", self.session.pid())
+        self.check("the session after a crash behind a lock", ["greeter"], ended, 30)
+        self.check("the shell unlocked after that crash", False, lambda: "false" in answers, 0)
+
+
+def in_machine(part):
+    """Runs the checks of a part, the account's password on standard input, and returns an exit code."""
     if os.geteuid() != 0 or subprocess.run(["systemd-detect-virt", "--quiet", "--vm"], check=False).returncode != 0:
         print("only as root in a test machine; see the usage above", file=sys.stderr)
         return 2
     test = Test(sys.stdin.readline().rstrip("\n"))
     test.check("the shell after its start", "false", test.session.locked, 60)
-    test.count()
-    test.limit()
-    test.stop()
-    print(f"lock: {test.failed} checks failed" if test.failed else "lock: ok")
+    if part == "lock":
+        test.count()
+        test.limit()
+        test.stop()
+    else:
+        test.crash()
+    print(f"{part}: {test.failed} checks failed" if test.failed else f"{part}: ok")
     return 1 if test.failed else 0
 
 
@@ -237,8 +269,8 @@ COUNTED = f"for _ in {{1..60}}; do [ ! -e /run/faillock/{USER} ] || exit 0; slee
 
 def main():
     """Copies the machine, tests in it and puts it back; returns an exit code."""
-    if sys.argv[1:] == ["--in-machine"]:
-        return in_machine()
+    if len(sys.argv) == 3 and sys.argv[1] == "--in-machine" and sys.argv[2] in PARTS:
+        return in_machine(sys.argv[2])
     if sys.argv[1:]:
         print(__doc__)
         return 2
@@ -255,10 +287,14 @@ def main():
         if not counted:
             print("BAD the file of wrong passwords after the login by itself: missing", flush=True)
         script = f"/var/tmp/{pathlib.Path(__file__).name}"  # noqa: S108
-        # On standard input, so it is in no command's arguments.
-        command = f"printf '%s\\n' {shlex.quote(password)} | python3 -I {script} --in-machine\n"
-        passed = vm("root", input=command, text=True) == 0
-        return 0 if counted and passed else 1
+        passed = counted
+        for part in PARTS:
+            if part != PARTS[0] and vm("reboot") != 0:
+                return 1
+            # On standard input, so it is in no command's arguments.
+            command = f"printf '%s\\n' {shlex.quote(password)} | python3 -I {script} --in-machine {part}\n"
+            passed = vm("root", input=command, text=True) == 0 and passed
+        return 0 if passed else 1
 
 
 if __name__ == "__main__":
