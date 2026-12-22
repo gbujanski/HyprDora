@@ -20,6 +20,8 @@ import Quickshell.Io
             else
                 editor.text = text;
         }
+        // Copies the secret on the screen as its copy button does.
+        function copy(): void { content.copySelection(content.secretText); }
         function hide(): void { content.hide(); }
         function save(): void { content.save(); }
         function cancel(): void { content.cancel(); }

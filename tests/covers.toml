@@ -93,6 +93,11 @@
     "tools/test-bin/secret-tool",
     "tools/test-hooks/notes/**",
 ]
+"tests/integration/clipboard.sh" = [
+    "shell/services/Clipboard.qml",
+    "shell/modules/calendar/NotesView.qml",
+    "tools/test-hooks/notes/**",
+]
 "tests/integration/keys.sh" =["tools/confine.sh", "tools/nested-test.sh"]
 "tools/test-confine.py" = ["tools/confine.sh", "tools/nested-test.sh", "tools/vm.sh"]
 "tools/test-for-change.py" = ["tools/for-change.py", "tools/confine.py", "tools/workarounds.py", "tools/test_git.py", ".claude/rules/**", "tests/**"]
