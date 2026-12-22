@@ -7,6 +7,9 @@
 #                   W ARGS     wtype, to type or press keys, as in `W -k Escape`
 #                   is WHAT EXPECTED COMMAND…  a check: COMMAND succeeds and prints EXPECTED, now or within 5 s, as
 #                              in `is "Escape closes it" "" q panel current`; otherwise it says what it got
+#                   nothing WHAT COMMAND…  a check that COMMAND prints nothing, read once, for notes emptied as
+#                              they are read (`opened`, `power`, `openmeteo asked`), where `is` would read them
+#                              again and find them empty: `sleep 1; nothing "no restart" power`
 #                   relaunch   ends the shell and starts it again, with what it saved
 #                   T R SH     the result folder, the repository, the shell folder
 #                   TPID       the nested Hyprland's process
@@ -542,6 +545,18 @@ is() {
     done
     failed "$what: expected \"$expected\", got \"$got\"$([ "$status" -eq 0 ] || echo ", exit status $status")"
     return 1
+}
+nothing() {
+    local what=$1 got status
+    shift
+    got=$("$@" 2>&1)
+    status=$?
+    if [ "$status" -ne 0 ]; then
+        echo "$what" >>"$T/checks"
+        failed "$what: got \"$got\", exit status $status"
+        return 1
+    fi
+    is "$what" "" printf %s "$got"
 }
 command_not_found_handle() {
     failed "no command $1" >&2

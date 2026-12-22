@@ -8,13 +8,6 @@ located() { q location located "$@"; }
 # The requests since the last time: the answer given and the place.
 asked() { openmeteo asked | sed 's/&timezone=.*//'; }
 notices() { q notifications describe | jq -c '[.history[] | .summary | sub(" \\(.*"; "")]'; }
-# Checks that there are no notes. They are read once: reading empties them, so a second try would always pass.
-nothing() {
-    local what=$1 got
-    shift
-    got=$("$@")
-    is "$what" "" printf %s "$got"
-}
 automatic() {
     jq ".automaticTimezone = $1" "$T/config/hyprdora/settings.json" >"$T/settings.new"
     cp "$T/settings.new" "$T/config/hyprdora/settings.json"

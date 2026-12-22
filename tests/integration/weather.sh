@@ -8,13 +8,6 @@ weather() { q weather describe | jq -c "$1"; }
 state() { weather '[.available, .current.temp, .error]'; }
 # The requests since the last time: the answer given and the place.
 asked() { openmeteo asked | sed 's/&current=.*//'; }
-# Checks that there are no notes. They are read once: reading empties them, so a second try would always pass.
-nothing() {
-    local what=$1 got
-    shift
-    got=$("$@")
-    is "$what" "" printf %s "$got"
-}
 # Changes the settings, as a save from the settings menu does.
 settings() {
     jq "$1" "$T/config/hyprdora/settings.json" >"$T/settings.new"
