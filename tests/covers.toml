@@ -113,8 +113,10 @@
 "tools/test-lock.py" = [
     "shell/services/Lock.qml",
     "shell/modules/lock/**",
+    "shell/modules/polkit/**",
     "configs/boot-unlock/boot-unlock.py",
     "configs/pam/**",
+    "configs/polkit/**",
     "configs/systemd/hyprdora-shell.service",
     "configs/systemd/shell-stopped.sh",
     "tools/test_vm.py",
