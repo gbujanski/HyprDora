@@ -35,7 +35,7 @@
 #                 part of the shell gets a folder of its own; no function is named show, which `qs ipc` takes for its own.
 #                 With notes, `q notes make TEXT true` (true for a secret one, with KEYRING), `q notes list` and
 #                 `q notes held`; with the notes open (`q panel calendar notes`) `q notesview open ID`, `unveil`,
-#                 `type TEXT`, `hide`, `save` and `state`
+#                 `type TEXT`, `copy`, `hide`, `save` and `state`
 #                 With restart, `q restarttest ask` asks for the shell's own restart, and `restarted` in the
 #                 body says yes or no, then forgets it; the real service is never restarted
 #                 (tools/test-bin/systemctl)
