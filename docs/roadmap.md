@@ -23,6 +23,8 @@ The author's decision of 2026-12-19, in place of the earlier one against automat
 - [ ] `tests/integration/restart.sh` fails since 2026-12-22, twice in a row, at "the magnifier stays": after `relaunch` Hyprland's `cursor:zoom_factor` is 2, not the 3 chosen. It passed when committed (9547be3) the same day; whether the shell loses the factor at its restart or the test reads it too early is not known yet. Until fixed, `tools/run-tests.py` fails on every change to `tools/nested-test.sh`, which runs it
 - [ ] `make lint-changed` fails on `tools/nested-test.sh` with shellcheck's SC1091 (`tools/confine.sh` not followed), as it passes the changed file alone; `make lint` passes the same file
 - [ ] The nested session keeps a clipboard history as the real one does: `tools/nested-test.sh` starts `wl-paste --type text --watch cliphist store` (`hypr/autostart.lua`) for every test, so `tests/integration/clipboard.sh` no longer starts it in its body
+- [ ] `make rpm` fails in an agent's sandbox: `rpmbuild` writes its temporary files to `/var/tmp`, which is read-only there. The Makefile passes `--define "_tmppath …"` from `TMPDIR` when it is set; until then an agent runs the Makefile's `rpmbuild` line with that define by hand
+- [ ] `tools/vm.sh` runs a local script in the machine in one step, as the tester or root: a command given to it with `;`, `|` or `&&`, even inside quotes, stays in the agent's sandbox and never reaches the machine, so each step now goes into a script copied in with `push` and started by `ssh` or `root`
 
 ### Security and privacy
 
