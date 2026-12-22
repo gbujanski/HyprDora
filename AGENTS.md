@@ -36,6 +36,7 @@ This file holds what every task needs. Read the rest when its turn comes, if you
 ## Review
 
 - Before its commit a change is reviewed for bugs (`/code-review` in Claude Code, `/review` in Codex): at the low level for a small fix in one place, at the usual one for a larger change and for anything that touches secrets, root, polkit or the disk.
+- A review reads what `git diff` shows, and a file git does not track yet is not there: the change's new files, from `git status --short`, are reviewed as well, named to the review as its target or in its request, and its answer shows that it read them.
 - A change to what `.claude/rules/security.md` names, or to how a secret is stored, shown, copied or removed, also gets a security review. Whoever wrote a change does not review its security: a separate agent does, by `.claude/agents/security-reviewer.md`.
 
 ## Documentation
