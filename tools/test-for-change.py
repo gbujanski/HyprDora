@@ -16,14 +16,18 @@ REPO = Path(__file__).resolve().parent.parent
 SETTINGS = "tests/integration/settings.sh"
 QML = ".claude/rules/qml.md"
 SECURITY = ".claude/rules/security.md"
+TESTS = ".claude/rules/tests.md"
+SANDBOX = ".claude/rules/sandbox.md"
 # A file, and the lines for it.
 CASES = {
     "shell/scripts/nm-connect.py": f"rules: {QML}, {SECURITY}\n"
     "workarounds: quickshell-wifi-password (shell/scripts/nm-connect.py)\n"
     f"tests: {SETTINGS}\nby hand: tools/test-hotspot.py, tools/test-secrets.py",
     "shell/components/Exclusive.js": f"rules: {QML}\ntests: tests/unit/tst_Exclusive.qml, {SETTINGS}",
-    "tests/unit/tst_Levels.qml": "tests: tests/unit/tst_Levels.qml, tools/test-for-change.py",
-    "tools/test-hotspot.py": f"rules: {SECURITY}\nby hand: tools/test-hotspot.py",
+    "tests/unit/tst_Levels.qml": f"rules: {TESTS}\ntests: tests/unit/tst_Levels.qml, tools/test-for-change.py",
+    "tools/test-hotspot.py": f"rules: {TESTS}\nby hand: tools/test-hotspot.py",
+    "tools/edited_files.py": f"rules: {SANDBOX}\ntests: tools/test-sandbox-guard.py",
+    "tools/portal-protocols.sh": f"rules: {SECURITY}\nno test: tools/portal-protocols.sh",
     "kickstart/gone.ks": f"rules: {SECURITY}\nno test: kickstart/gone.ks",
     "docs/testing.md": "",
 }
