@@ -10,7 +10,8 @@
 #                   nothing WHAT COMMAND…  a check that COMMAND prints nothing, read once, for notes emptied as
 #                              they are read (`opened`, `power`, `openmeteo asked`), where `is` would read them
 #                              again and find them empty: `sleep 1; nothing "no restart" power`
-#                   relaunch   ends the shell and starts it again, with what it saved
+#                   relaunch [NAME=VALUE…]  ends the shell and starts it again, with what it saved, and with these
+#                              in its environment, such as a PATH with a stand-in of the test's own first
 #                   T R SH     the result folder, the repository, the shell folder
 #                   TPID       the nested Hyprland's process
 #                 screenshots: `grim "$T/shots/name.png"`, run inside the body
@@ -526,7 +527,7 @@ relaunch() {
         sleep 0.25
     done
     ! kill -0 "$pid" 2>/dev/null || { echo "the shell did not end"; exit 1; }
-    env -i "${environment[@]}" "$R/configs/systemd/shell-start.sh" -p "$SH" >>"$T/hyprland.out" 2>&1 &
+    env -i "${environment[@]}" "$@" "$R/configs/systemd/shell-start.sh" -p "$SH" >>"$T/hyprland.out" 2>&1 &
     shell_answers || exit 1
 }
 shell_answers || exit 1

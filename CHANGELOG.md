@@ -23,6 +23,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - Available updates could be missing from the list, HyprDora's own and security ones too, when `dnf` had once been used without `sudo`: the list came from that user's older package data
 - Updates no longer lists a package that only replaces an installed one, which installing updates leaves as it is, such as ONLYOFFICE's paid edition beside the free one; the count no longer stays after everything is installed
 - The right password at the lock screen, or for a secret note, clears the count of wrong ones, so only ten in a row lock the account; before, mistakes made between unlocks added up
+- The magnifier keeps the magnification chosen when the shell starts and after quick steps with its shortcuts; before, it could end up at another one, and it went off for a moment at the start
 - When the shell stops behind a lock screen that is not the session's first, the login screen comes back as it should, rather than Hyprland's message about a dead lock screen
 
 ### Security
