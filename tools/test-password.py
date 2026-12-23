@@ -21,7 +21,7 @@ Then, after a start that types the old password, which the TPM still takes:
                   and the keyring opens with the same secret
 After each part:
     leaks         none of the passwords made up for the test, nor the secret, is in the journal of this start or in a
-                  file under /tmp, /var/tmp, /run, /var/log, /home or /root
+                  file under /tmp, /var, /run, /home or /root
 """
 
 import json
