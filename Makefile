@@ -181,12 +181,12 @@ ifneq ($(LUA_FILES),)
 endif
 
 # The tests by what they need; tools/run-tests.py takes a single file too. With the first, that a failure is
-# reported as one,
-# and that the hook before a commit stops one.
+# reported as one, that the hook before a commit stops one, and where make rpm puts its temporary files.
 test:
 	$(call need,$(QT_BIN)/qmltestrunner)
 	@python3 -I tools/test-run-tests.py
 	@python3 -I tools/test-pre-commit.py
+	@python3 -I tools/test-make-rpm.py
 	@QT_BIN=$(QT_BIN) python3 -I tools/run-tests.py unit
 
 test-integration:
@@ -232,12 +232,14 @@ archive:
 
 # Only this build's packages stay, as make iso takes every package here.
 # The spec's build requirements are checked first, as rpmbuild names what is missing but not how to get it.
+# rpmbuild does not heed TMPDIR by itself, and its own /var/tmp is read-only in a coding agent's sandbox.
 rpm: archive
 	$(call need,rpmbuild)
 	@rpmspec -q --buildrequires packaging/hyprdora.spec | xargs -r -d '\n' rpm -q --quiet --whatprovides || \
 		{ echo "The package's build requirements are missing: run make deps" >&2; exit 1; }
 	rm -f $(RPM_DIR)/RPMS/noarch/hyprdora*.rpm
-	rpmbuild -bb --define "_topdir $(RPM_DIR)" --define "fedora $(FEDORA)" --define "snapshot $(SNAPSHOT)" packaging/hyprdora.spec
+	rpmbuild -bb --define "_topdir $(RPM_DIR)" --define "fedora $(FEDORA)" --define "snapshot $(SNAPSHOT)" \
+		$(if $(TMPDIR),--define "_tmppath $(TMPDIR)") packaging/hyprdora.spec
 	@echo "Packages are in $(RPM_DIR)/RPMS/noarch"
 
 # Neither Hyprland nor the shell takes in a package update by itself: Hyprland misses replaced files, and a

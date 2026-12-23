@@ -20,7 +20,7 @@ Its config files live in `build/dev/config`, so saving monitors or a wallpaper d
 
 ## Packages
 
-`make rpm` builds the packages of a release ([what they are](installation.md#what-the-packages-are)) from the repository, numbered as a snapshot after the last release, such as `0.1.0^20261124.153000.git045dbd0`, so the next release from COPR replaces them. They land in `build/rpm/RPMS/noarch` and install from their files as those from COPR do.
+`make rpm` builds the packages of a release ([what they are](installation.md#what-the-packages-are)) from the repository, numbered as a snapshot after the last release, such as `0.1.0^20261124.153000.git045dbd0`, so the next release from COPR replaces them. They land in `build/rpm/RPMS/noarch` and install from their files as those from COPR do. Its temporary files go to `TMPDIR` when that is set, otherwise to `/var/tmp`.
 
 Upgrading to a new Fedora release needs `hyprdora-release` built for it, since it replaces the package that names the release: `packaging/release/refresh.sh 45` takes the files that come from Fedora 45, and `make rpm FEDORA=45` builds the package as `hyprdora-release-45`.
 
