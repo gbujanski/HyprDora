@@ -65,11 +65,12 @@ W "2*(3+4)"
 is "the sum is the first row" "0/1 calc " selected
 W -k Return
 is "Enter copies the result" 14 wl-paste -n
+is "which goes into the clipboard's history" 14 sh -c 'cliphist list | cut -f2-'
 
 for text in "zq first" "zq second" "other"; do printf %s "$text" | cliphist store; done
 clip() { cliphist list | grep -F "$1"; }
 q panel launcher clipboard
-is "the clipboard shows the newest first" "0/3 clip $(clip other)" selected
+is "the clipboard shows the newest first" "0/4 clip $(clip other)" selected
 W zq
 is "the clipboard's newest match is selected" "0/2 clip $(clip "zq second")" selected
 W -k Down
