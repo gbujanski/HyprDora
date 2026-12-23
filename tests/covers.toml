@@ -119,6 +119,18 @@
     "configs/polkit/**",
     "configs/systemd/hyprdora-shell.service",
     "configs/systemd/shell-stopped.sh",
+    "tools/test_session.py",
+    "tools/test_vm.py",
+]
+"tools/test-password.py" = [
+    "shell/scripts/change-password.py",
+    "shell/services/UserAccount.qml",
+    "shell/services/BootUnlock.qml",
+    "shell/modules/actioncenter/settings/UserSettings.qml",
+    "configs/boot-unlock/boot-unlock.py",
+    "configs/pam/**",
+    "configs/sddm/**",
+    "tools/test_session.py",
     "tools/test_vm.py",
 ]
 "tools/test-boot-unlock.py" = ["configs/boot-unlock/boot-unlock.py"]

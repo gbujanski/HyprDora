@@ -6,6 +6,7 @@ prefix_rule(
         "tools/vm.sh",
         "tools/run-tests.py",
         "tools/test-lock.py",
+        "tools/test-password.py",
         "tools/test-boot-unlock.py",
         "tools/test-firmware-binding.py",
         "tools/test-hotspot.py",

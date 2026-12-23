@@ -10,6 +10,7 @@
       "tools/run-tests.py",
       "tools/run-tests.py *",
       "tools/test-lock.py",
+      "tools/test-password.py",
       "tools/test-run-tests.py integration",
       "tools/test-boot-unlock.py",
       "tools/test-boot-unlock.py *",
