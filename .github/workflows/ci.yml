@@ -74,6 +74,15 @@ jobs:
             sudo apt-get install -y "linux-modules-extra-$(uname -r)"
             sudo modprobe vkms
           } || { echo "::error::This machine's kernel has no vkms, so the nested tests cannot run"; exit 1; }
+          # The machine's own screen, which no one sees, is let go: tools/headless-session.sh refuses to run beside one.
+          for card in /sys/class/drm/card*; do
+            case ${card##*/}:$(readlink -f "$card") in
+            *-*:* | *:*/vkms/drm/*) continue ;;
+            esac
+            device=$(readlink -f "$card/device")
+            echo "letting go of ${card##*/}, $(basename "$(readlink -f "$device/driver")") at $device"
+            basename "$device" | sudo tee "$device/driver/unbind" >/dev/null
+          done
           ls -l /dev/dri
           # Ubuntu keeps users from making the namespaces a sandbox is made of.
           sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0
