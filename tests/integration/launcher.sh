@@ -5,6 +5,8 @@
 selected() { q launcherlist selected; }
 # The selected row's number alone, where the rows depend on the applications installed.
 place() { selected | cut -d/ -f1; }
+# Opened again while it still fades out, it keeps its text.
+gone() { is "the launcher is gone from the screen" closed selected; }
 clear_text() { W -M ctrl -k a -m ctrl -k BackSpace; }
 
 touch -d "3 days ago" "$HOME/zqplan.txt"
@@ -46,6 +48,7 @@ is "the file is found" "0/2 file $HOME/zqplan-b.txt" selected
 W -k Return
 is "Enter opens the selected file" "open $HOME/zqplan-b.txt" opened
 is "and closes the launcher" "" q panel current
+gone
 
 q panel launcher apps
 is "it opens again with no text left" 0 place
@@ -54,6 +57,7 @@ is "the file is found again" "0/2 file $HOME/zqplan-b.txt" selected
 W -M ctrl -k Return -m ctrl
 is "Ctrl+Enter shows it in its folder" "show file://$HOME/zqplan-b.txt" opened
 is "and closes the launcher too" "" q panel current
+gone
 
 q panel launcher apps
 is "the launcher opens for a sum" 0 place

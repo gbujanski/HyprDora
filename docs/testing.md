@@ -44,6 +44,8 @@ A fix comes with a test that fails before it and passes after, a feature with te
 
 `tools/run-tests.py` runs the tests that cover the files changed since the last commit, or the layers and files it is given. Which test covers which files stands in `tests/covers.toml`, where a new test is added; those that take long are only named, to be run by hand. `tools/for-change.py` says the same without running anything, with the rules for the files and the workarounds in them, also for files not changed yet. `tools/run-tests.py` prints one line when all passed, otherwise each test that failed and why. A test that could not start, took too long or checked nothing counts as failed.
 
+CI runs the unit and integration tests on every push. Its machines have no graphics card, so `tools/headless-session.sh` starts a bare Hyprland there on the kernel's virtual screen (`vkms`), in which the nested sessions open their window. The tests of a whole system need a test machine, so CI leaves them out.
+
 An integration test is a body for `tools/nested-test.sh` in which `is WHAT EXPECTED COMMAND` makes a check, waiting up to 5 seconds for the command to print what is expected. `nothing WHAT COMMAND` checks that a command prints nothing, reading it once: notes such as `opened` are emptied as they are read, so `is` would find them empty on its second try. An error in the shell's log fails the test as well.
 
 ```bash

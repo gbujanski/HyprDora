@@ -186,8 +186,13 @@ outside() {
         --unshare-pid --unshare-net --unshare-ipc --die-with-parent --new-session --clearenv)
     hide_home
     args+=("${hidden[@]}")
-    # The graphics card for drawing alone, not the screens.
-    for name in /dev/dri/renderD*; do args+=(--dev-bind "$name" "$name"); done
+    # The graphics card for drawing alone, not the screens; without one, the virtual screen, which no one sees.
+    local screen
+    if screen=$(virtual_screen); then
+        args+=(--dev-bind "$screen" "$screen")
+    else
+        for name in /dev/dri/renderD*; do args+=(--dev-bind "$name" "$name"); done
+    fi
     # Only what a test needs to know, so no variable leads to the session.
     for name in HOME USER LOGNAME LANG LC_ALL LC_TIME PATH TIMEOUT HOOKS KEYRING OPENMETEO SCREENS UPOWER LAYOUT; do
         [ -z "${!name:-}" ] || args+=(--setenv "$name" "${!name}")
