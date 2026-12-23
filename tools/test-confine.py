@@ -72,6 +72,30 @@ def main():
         if status != 0:
             failed += 1
             print(f"a key was refused: {output.strip()}")
+        # The screens a nested test gets: the kernel's virtual one alone, never a real one, also beside it.
+        dev, drivers = folder / "dri", folder / "drm"
+        dev.mkdir()
+        drivers.mkdir()
+        for name, driver in {"card0": "vkms", "card1": "0000:00:02.0", "renderD128": "0000:00:02.0"}.items():
+            device = folder / "devices" / driver / "drm" / name
+            device.mkdir(parents=True)
+            (drivers / name).symlink_to(device)
+        screen = 'R=$1; . "$1/tools/confine.sh"; virtual_screen "$2" "$3"'
+        for present, given in {
+            (): "",
+            ("card0",): f"{dev}/card0\n",
+            ("card1",): "",
+            ("card0", "card1"): "",
+            ("card0", "renderD128"): "",
+        }.items():
+            for name in ("card0", "card1", "renderD128"):
+                (dev / name).unlink(missing_ok=True)
+            for name in present:
+                (dev / name).touch()
+            status, output = run("bash", "-c", screen, "bash", REPO, dev, drivers)
+            if output != given or (status == 0) != bool(given):
+                failed += 1
+                print(f"the virtual screen of {present or 'no device'}: exit status {status}, {output.strip()!r}")
         for name, said, (status, output) in cases:
             if status == 0 or said not in output:
                 failed += 1

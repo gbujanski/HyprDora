@@ -20,6 +20,9 @@ DEPS_RPM := git-core make rpm-build tar gzip findutils sed
 DEPS_ISO := lorax createrepo_c cpio curl gnupg2 gnupg2-verify
 # What the nested tests need beside the installed package.
 DEPS_TEST := bubblewrap wtype
+# What the nested tests need where the package is not installed, as in CI: a session to run in, jq, and what the package
+# requires, read from its spec.
+DEPS_NESTED := make rpm-build findutils seatd jq
 DEPS_SECRETS := git-core gitleaks
 SUDO := $(if $(filter 0,$(shell id -u)),,sudo)
 DNF := $(SUDO) dnf -y --setopt=install_weak_deps=False
@@ -30,15 +33,16 @@ need = $(if $(shell command -v $(1) 2>/dev/null),,$(error $(1) is missing: run m
 QML_FILES := $(shell find shell tests -name '*.qml' 2>/dev/null)
 SHELL_FILES := $(shell find kickstart configs packaging tools tests -name '*.sh' 2>/dev/null) bin/hyprdora tools/test-bin/secret-tool tools/test-bin/systemctl tools/test-bin/timedatectl tools/test-bin/xdg-open tools/test-bin/busctl $(wildcard tools/test-screens/*) .githooks/pre-commit
 PYTHON_FILES := $(shell find shell/scripts configs/nautilus configs/boot-unlock configs/portal configs/calendar configs/extras packaging/logo tools -name '*.py' 2>/dev/null)
-LUA_FILES := $(shell find hypr configs/nvim -name '*.lua' 2>/dev/null)
+LUA_FILES := $(shell find hypr configs/nvim tools -name '*.lua' 2>/dev/null)
 
 .DEFAULT_GOAL := help
-.PHONY: help deps deps-lint deps-unit deps-rpm deps-test deps-secrets deps-iso hooks dev emoji lint lint-changed lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make lint-links lint-roadmap lint-guard lint-tests test test-integration test-system secrets archive rpm install iso
+.PHONY: help deps deps-lint deps-unit deps-rpm deps-test deps-nested deps-secrets deps-iso hooks dev emoji lint lint-changed lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n lint-make lint-links lint-roadmap lint-guard lint-tests test test-integration test-system secrets archive rpm install iso
 
 help:
 	@echo "make deps   install what lint, test, rpm and install need"
 	@echo "make deps-iso  install what iso needs"
 	@echo "make deps-secrets  install what secrets needs"
+	@echo "make deps-nested  install what test-integration needs in a container, repositories included"
 	@echo "make hooks  check every commit with lint and test before it is made"
 	@echo "make dev    run the shell in a nested Hyprland"
 	@echo "make emoji  write the emoji picker's data (needs unicode-emoji and cldr-emoji-annotation)"
@@ -68,6 +72,12 @@ deps-rpm:
 
 deps-test:
 	$(DNF) install $(DEPS_TEST)
+
+# It adds the package's repositories to the system, so it is not a part of deps.
+deps-nested:
+	$(DNF) install $(DEPS_NESTED) $(DEPS_TEST)
+	$(SUDO) install -m 644 packaging/hyprdora-copr.repo /etc/yum.repos.d/
+	rpmspec -q --requires packaging/hyprdora.spec | sort -u | $(SUDO) xargs -d '\n' dnf -y --setopt=install_weak_deps=False install
 
 deps-secrets:
 	$(DNF) install $(DEPS_SECRETS)
