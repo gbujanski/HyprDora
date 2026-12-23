@@ -103,6 +103,7 @@
 "tools/test-for-change.py" = ["tools/for-change.py", "tools/confine.py", "tools/workarounds.py", "tools/test_git.py", ".claude/rules/**", "tests/**"]
 "tools/test-make-rpm.py" = ["Makefile"]
 "tools/test-pre-commit.py" = [".githooks/pre-commit", "tools/test_git.py"]
+"tools/test-vm-script.py" = ["tools/vm.sh", "tools/confine.py"]
 "tools/test-run-tests.py" = ["tools/run-tests.py", "tools/confine.py", "tools/for-change.py", "tools/test_git.py"]
 "tools/test-sandbox-guard.py" = ["tools/sandbox-guard.py", "tools/edited_files.py", ".claude/settings.json", ".codex/**"]
 

@@ -29,6 +29,7 @@ tools/vm.sh iso install     # after make iso
 tools/vm.sh iso start       # returns once it answers
 tools/vm.sh iso packages    # after make rpm: the repository's version in it
 tools/vm.sh iso shot wifi   # its screen, in build/vm/iso/shots
+tools/vm.sh iso script root x.sh   # a script of this computer, run in it
 tools/vm.sh iso stop
 ```
 
@@ -65,6 +66,7 @@ The tests that are scripts of their own:
 | `tools/test-for-change.py` | what `tools/for-change.py` names for a change, and that `tests/covers.toml` is complete; part of `make lint` |
 | `tools/test-pre-commit.py` | that the hook before a commit checks what is committed and stops what fails; part of `make test` |
 | `tools/test-make-rpm.py` | that `make rpm` keeps its temporary files in `TMPDIR` when that is set; part of `make test` |
+| `tools/test-vm-script.py` | that `tools/vm.sh KIND script` runs a script with its arguments, as the right user, and gives back its exit status; no machine is started; part of `make test` |
 | `tools/test-run-tests.py` | that `tools/run-tests.py` reports a failure as one, and keeps unit tests in a sandbox; part of `make test`, with `integration` for nested tests too |
 | `tools/test-boot-unlock.py` | one password at start: each step of turning it on, off and changing it fails in turn, and the disk must still open; in the `enc` machine |
 | `tools/test-firmware-binding.py` | the same through a real Secure Boot update; in the `enc` machine with one password at start turned on, as its header says |
