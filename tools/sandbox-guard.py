@@ -37,7 +37,7 @@ TRUSTED = (REPO / "tools", REPO / ".githooks")
 # What runs outside the sandbox, as .claude/settings.json and .codex/rules/sandbox.rules list it.
 OUTSIDE = (
     "tools/nested-test.sh", "tools/vm.sh", "tools/run-tests.py", "tools/test-lock.py", "tools/test-boot-unlock.py",
-    "tools/test-firmware-binding.py", "tools/test-hotspot.py", "tools/test-run-tests.py",
+    "tools/test-firmware-binding.py", "tools/test-hotspot.py", "tools/test-password.py", "tools/test-run-tests.py",
 )
 # The variables their headers name, but USB, which is the author's.
 VARIABLES = {

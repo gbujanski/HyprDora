@@ -66,6 +66,7 @@ The tests that are scripts of their own:
 | `tools/test-boot-unlock.py` | one password at start: each step of turning it on, off and changing it fails in turn, and the disk must still open; in the `enc` machine |
 | `tools/test-firmware-binding.py` | the same through a real Secure Boot update; in the `enc` machine with one password at start turned on, as its header says |
 | `tools/test-lock.py` | the lock screen and the administrator prompt: the count of wrong passwords they share with `sudo`, the limit and its end, which administrator actions ask for the password and for how long it is kept, Esc giving up, and the login screen coming back when the shell stops or crashes behind a lock, and the shell coming back after a crash without one; in the `enc` machine, after `make rpm` |
+| `tools/test-password.py` | a changed password: the form in the settings refusing a wrong current one and a weak new one, then the new one reaching the lock screen, `sudo`, the keyring and one password at start across a restart; a password changed with `passwd` bringing back the login screen and the notice to set one password at start up again; and none of the made-up passwords left in the journal or in files; in the `enc` machine, after `make rpm` |
 | `tools/test-hotspot.py` | a saved hotspot that is open or has old ciphers comes out with WPA2; in the `enc` machine, or any that runs |
 
 ## Measuring
