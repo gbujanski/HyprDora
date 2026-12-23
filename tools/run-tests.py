@@ -40,7 +40,7 @@ SCRIPT = (
 )
 SYSTEM = (
     "tools/test-hotspot.py", "tools/test-lock.py", "tools/test-password.py", "tools/test-boot-unlock.py",
-    "tools/test-firmware-binding.py",
+    "tools/test-firmware-binding.py", "tools/test-restart.py",
 )
 LAYERS = {
     "unit": lambda: sorted((REPO / "tests/unit").glob("tst_*.qml")),

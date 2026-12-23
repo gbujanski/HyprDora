@@ -133,6 +133,21 @@
     "tools/test_session.py",
     "tools/test_vm.py",
 ]
+"tools/test-restart.py" = [
+    "shell/config/Settings.qml",
+    "shell/services/Audio.qml",
+    "shell/services/DateTime.qml",
+    "shell/services/Input.qml",
+    "shell/services/Notes.qml",
+    "shell/services/Notifications.qml",
+    "shell/services/Shortcuts.qml",
+    "configs/polkit/**",
+    "hypr/autostart.lua",
+    "hypr/env.lua",
+    "tools/test-hooks/notes/**",
+    "tools/test_session.py",
+    "tools/test_vm.py",
+]
 "tools/test-boot-unlock.py" = ["configs/boot-unlock/boot-unlock.py"]
 "tools/test-firmware-binding.py" = [
     "configs/boot-unlock/**",

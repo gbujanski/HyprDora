@@ -43,7 +43,6 @@ CHANGER = "/usr/share/hyprdora/shell/scripts/change-password.py"
 I18N = pathlib.Path("/usr/share/hyprdora/shell/i18n")
 MESSAGE_ID = "742a13f111d145a0ba21c36352987ea6"
 SECRET = ("hyprdora-test", "password")
-SEARCHED = ("/tmp", "/var/tmp", "/run", "/var/log", "/home", "/root")  # noqa: S108
 # QEMU's names for the keys of a made-up password that are not their own.
 KEYS = {"-": "minus", "\n": "ret"}
 
@@ -163,20 +162,6 @@ class Test(Checks):
         history = json.loads(self.session.ipc("notifications", "describe") or "{}").get("history", [])
         return any(n["summary"] in texts and "show" in n["actions"] for n in history)
 
-    def leaks(self):
-        """Looks for what was made up in this start's journal and in files, and names it by what it is for."""
-        made_up = {role: value.encode() for role, value in self.values["made_up"].items()}
-        journal = subprocess.run(["journalctl", "--boot", "--output=export"], capture_output=True, check=True).stdout
-        entries = journal.split(b"\n\n")
-        found = {role: [] for role in made_up}
-        for path in files():
-            for role in contained(path, made_up):
-                found[role].append(path)
-        for role, value in made_up.items():
-            sources = sorted({source(entry) for entry in entries if value in entry})
-            self.check(f"programs with {role} in the journal", [], lambda sources=sources: sources, 0)
-            self.check(f"files with {role}", [], lambda role=role: found[role], 0)
-
 
 def refused(answer):
     """Whether the form's answer is a refusal with its reason."""
@@ -192,32 +177,6 @@ def shadow():
     """The account's password as /etc/shadow keeps it."""
     lines = pathlib.Path("/etc/shadow").read_text().splitlines()
     return next(line.split(":")[1] for line in lines if line.split(":")[0] == USER)
-
-
-def files():
-    """The regular files searched for leaks, but for the one root's script is in, which holds them while it runs."""
-    script = pathlib.Path(f"/proc/{os.getppid()}/cmdline").read_bytes().split(b"\0")[-2].decode()
-    for top in SEARCHED:
-        for folder, _, names in os.walk(top):
-            for name in names:
-                path = os.path.join(folder, name)
-                if path != script and os.path.isfile(path) and not os.path.islink(path):
-                    yield path
-
-
-def contained(path, needles):
-    """The names of the needles a file holds; one that cannot be read holds none."""
-    try:
-        data = pathlib.Path(path).read_bytes()
-    except OSError:
-        return []
-    return [name for name, needle in needles.items() if needle in data]
-
-
-def source(entry):
-    """The program a journal entry, in journalctl's export format, comes from."""
-    fields = dict(line.partition(b"=")[::2] for line in entry.splitlines() if b"=" in line)
-    return (fields.get(b"SYSLOG_IDENTIFIER") or fields.get(b"_COMM") or b"?").decode(errors="replace")
 
 
 def in_machine(part):
@@ -242,7 +201,7 @@ def in_machine(part):
             test.changed_by_passwd()
         else:
             test.logged_in()
-        test.leaks()
+        test.leaks(values["made_up"])
         failed = test.failed
     print(f"{part}: {failed} checks failed" if failed else f"{part}: ok")
     return 1 if failed else 0
