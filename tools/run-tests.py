@@ -36,7 +36,7 @@ UNIT_TIMEOUT = 60
 AROUND = ("::initTestCase", "::cleanupTestCase")
 SCRIPT = (
     "tools/test-confine.py", "tools/test-for-change.py", "tools/test-make-rpm.py", "tools/test-pre-commit.py",
-    "tools/test-run-tests.py", "tools/test-sandbox-guard.py", "tools/test-vm-script.py",
+    "tools/test-run-tests.py", "tools/test-sandbox-guard.py", "tools/test-vm-log.py", "tools/test-vm-script.py",
 )
 SYSTEM = (
     "tools/test-hotspot.py", "tools/test-lock.py", "tools/test-password.py", "tools/test-boot-unlock.py",

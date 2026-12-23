@@ -34,10 +34,6 @@ import subprocess
 import sys
 import time
 
-REPO = pathlib.Path(__file__).resolve().parent.parent
-MACHINE = REPO / "build/vm/enc"
-COPY = "test-boot-unlock"
-
 # In the machine.
 WORK = pathlib.Path("/root/test-boot-unlock")
 HELPER = "/var/tmp/boot-unlock.py"  # noqa: S108
@@ -558,16 +554,8 @@ def in_machine(password, disk, *scenarios):
     return 1 if Test(password, disk).run(scenarios) else 0
 
 
-def vm(*arguments, **options):
-    """Runs a command of tools/vm.sh on the encrypted machine and returns its exit code."""
-    return subprocess.run(
-        [REPO / "tools/vm.sh", "enc", *arguments], check=False, **options
-    ).returncode
-
-
-def secret(name, default):
+def secret(path, default):
     """Returns a password of the machine, from where tools/vm.sh reads it."""
-    path = MACHINE / name
     return path.read_text().strip() if path.exists() else default
 
 
@@ -586,38 +574,32 @@ def main():
         )
     # In their own order, with start last, as the restart follows it.
     chosen = [name for name in SCENARIOS if name in chosen]
-    if (MACHINE / "backup" / COPY).exists():
-        print(
-            "An earlier run ended before it put the machine back. Do that first:\n"
-            f"  tools/vm.sh enc stop; tools/vm.sh enc restore {COPY}\n"
-            f"  rm -r build/vm/enc/backup/{COPY}"
-        )
-        return 1
-    if vm("backup", COPY) != 0:
-        return 1
-    try:
+    # Beside this file, where Python's isolated mode does not look; not in the machine, which gets only this file.
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from test_vm import MACHINE, REPO, copied, note, vm
+
+    with copied("test-boot-unlock"):
         files = [REPO / "configs/boot-unlock/boot-unlock.py", __file__]
         if vm("start") != 0 or vm("push", *files) != 0:
             return 1
-        secrets = [secret("password", "tester"), secret("disk-password", "tester-disk")]
+        secrets = [
+            secret(MACHINE / "password", "tester"),
+            secret(MACHINE / "disk-password", "tester-disk"),
+        ]
         script = f"/var/tmp/{pathlib.Path(__file__).name}"  # noqa: S108
         command = ["python3", "-I", script, "--in-machine", *secrets, *chosen]
-        bad = vm("root", shlex.join(command), stdin=subprocess.DEVNULL) != 0
+        bad = vm("root", shlex.join(command), what=" ".join(chosen)) != 0
         if "start" in chosen:
             # SSH may answer before the login that writes the entry.
             check = (
                 "for _ in {1..60}; do journalctl -b -t boot-unlock -o cat | "
                 "grep -q 'at start: tpm' && exit; sleep 1; done; exit 1"
             )
-            started = vm("reboot") == 0 and vm("root", check) == 0
-            print(f"the restart: {'ok' if started else 'BAD'}", flush=True)
+            started = vm("reboot") == 0 and vm("root", check, what="how it started") == 0
+            note(f"the restart: {'ok' if started else 'BAD'}")
             bad = bad or not started
-        print("something is BAD" if bad else "all good", flush=True)
+        note("something is BAD" if bad else "all good")
         return 1 if bad else 0
-    finally:
-        vm("stop")
-        if vm("restore", COPY) == 0:
-            shutil.rmtree(MACHINE / "backup" / COPY)
 
 
 if __name__ == "__main__":

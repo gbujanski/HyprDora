@@ -45,6 +45,8 @@ A fix comes with a test that fails before it and passes after, a feature with te
 
 `tools/run-tests.py` runs the tests that cover the files changed since the last commit, or the layers and files it is given. Which test covers which files stands in `tests/covers.toml`, where a new test is added; those that take long are only named, to be run by hand. `tools/for-change.py` says the same without running anything, with the rules for the files and the workarounds in them, also for files not changed yet. `tools/run-tests.py` prints one line when all passed, otherwise each test that failed and why. A test that could not start, took too long or checked nothing counts as failed.
 
+A test of a whole system keeps its log in `.log/`, one file for each test, written anew at each run: every step and what it printed, with the time. A step that prints nothing for 15 minutes is noted there as stuck and left running, so that the machine can be looked at.
+
 CI runs the unit and integration tests on every push. Its machines have no graphics card, so `tools/headless-session.sh` starts a bare Hyprland there on the kernel's virtual screen (`vkms`), in which the nested sessions open their window. The tests of a whole system need a test machine, so CI leaves them out.
 
 An integration test is a body for `tools/nested-test.sh` in which `is WHAT EXPECTED COMMAND` makes a check, waiting up to 5 seconds for the command to print what is expected. `nothing WHAT COMMAND` checks that a command prints nothing, reading it once: notes such as `opened` are emptied as they are read, so `is` would find them empty on its second try. An error in the shell's log fails the test as well.
@@ -67,6 +69,7 @@ The tests that are scripts of their own:
 | `tools/test-pre-commit.py` | that the hook before a commit checks what is committed and stops what fails; part of `make test` |
 | `tools/test-make-rpm.py` | that `make rpm` keeps its temporary files in `TMPDIR` when that is set; part of `make test` |
 | `tools/test-vm-script.py` | that `tools/vm.sh KIND script` runs a script with its arguments, as the right user, and gives back its exit status, and that a restart gives `sudo` the account's password and types the one for the start; no machine is started; part of `make test` |
+| `tools/test-vm-log.py` | the log that the tests in the `enc` machine keep: each step with its time, a stuck one noted, and no link followed out of its folder; no machine is started; part of `make test` |
 | `tools/test-run-tests.py` | that `tools/run-tests.py` reports a failure as one, and keeps unit tests in a sandbox; part of `make test`, with `integration` for nested tests too |
 | `tools/test-boot-unlock.py` | one password at start: each step of turning it on, off and changing it fails in turn, and the disk must still open; in the `enc` machine |
 | `tools/test-firmware-binding.py` | the same through a real Secure Boot update; in the `enc` machine with one password at start turned on, as its header says |

@@ -19,9 +19,6 @@ build/vm/enc/password and build/vm/enc/recovery-key.
                   bindings take the new one
 Without a SCENARIO all of them run, about four minutes each.
 
-Each step is noted with its time in build/test-firmware-binding.log as well. A step that takes over 15
-minutes is noted as stuck, once, and left running: the machine stays as it is, to be looked at.
-
 The machine gets the last make rpm and an older Secure Boot revocation list (tools/vm.sh old-dbx), so fwupd
 offers a real update from LVFS, and the TPM is bound to it; each scenario starts from that copy. A stand-in
 for the shell starts the update and answers it, as the shell would after the firmware warning. It prints a line for
@@ -34,19 +31,17 @@ import json
 import pathlib
 import re
 import shlex
-import shutil
-import signal
 import subprocess
 import sys
-import threading
 import time
 
-REPO = pathlib.Path(__file__).resolve().parent.parent
-MACHINE = REPO / "build/vm/enc"
+# Beside this file, here and in the machine, where Python's isolated mode does not look.
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import test_vm
+from test_vm import MACHINE, REPO, copied, note, vm, watched
+
 COPY, BASE = "test-firmware-binding", "test-firmware-binding-base"
 SCENARIOS = re.findall(r"^    ([a-z-]+)  ", __doc__, re.MULTILINE)
-PROGRESS = REPO / "build/test-firmware-binding.log"
-STUCK = 15 * 60
 
 # In the machine.
 SCRIPT = f"/var/tmp/{pathlib.Path(__file__).name}"  # noqa: S108
@@ -108,34 +103,18 @@ def drive(choice):
             update.stdin.flush()
 
 
-def note(text):
-    """Prints a line with the time, and adds it to PROGRESS."""
-    line = f"{time.strftime('%H:%M:%S')} {text}"
-    print(line, flush=True)
-    with open(PROGRESS, "a") as f:
-        f.write(line + "\n")
-
-
-def watched(what, arguments, **options):
-    """Runs tools/vm.sh, noting it as stuck once it takes longer than STUCK, without stopping it."""
-    timer = threading.Timer(STUCK, note, [f"stuck: {what} for {STUCK // 60} min; the machine is left as it is"])
-    timer.daemon = True
-    timer.start()
-    try:
-        return subprocess.run([REPO / "tools/vm.sh", "enc", *arguments], check=False, **options)
-    finally:
-        timer.cancel()
-
-
-def vm(*arguments, **options):
-    """Runs a command of tools/vm.sh on the encrypted machine and returns its exit code."""
-    return watched(" ".join(str(a) for a in arguments[:1]), arguments, **options).returncode
-
-
-def root(command):
-    """Runs a command in the machine as root and returns its output, or None when it fails."""
-    result = watched(f"root {command[:60]}", ["root", command], capture_output=True, text=True, stdin=subprocess.DEVNULL)
-    return result.stdout if result.returncode == 0 else None
+def root(what, command):
+    """Runs a command in the machine as root, noted as what it does, and returns its output, or None when it fails."""
+    note(what)
+    with watched(what):
+        result = subprocess.run(
+            [REPO / "tools/vm.sh", "enc", "root", command],
+            stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False,
+        )  # fmt: skip
+    if result.returncode == 0:
+        return result.stdout
+    note(f"{what}: exit status {result.returncode}: {result.stderr.strip()}")
+    return None
 
 
 def secret(name):
@@ -158,6 +137,7 @@ class Test:
         tries, the firmware updates offered and the stand-in's log, from the machine."""
         disk = "$(blkid -t TYPE=crypto_LUKS -o device | head -1)"
         out = root(
+            "how it started",
             # SSH may answer before the login that notes the start.
             "for _ in {1..60}; do journalctl -b -t boot-unlock -o cat | grep -q 'at start:' && break; sleep 1; done; "
             "journalctl -b -o cat -t boot-unlock | grep -o 'at start: .*' | tail -1; "
@@ -199,8 +179,9 @@ else:
 state = {{"boot": "", "old": [fake], "oldPcr": "ab" * 32, "new": real[0], "newPcr": now}}
 b.write_file(b.FIRMWARE_STATE, [json.dumps(state)], 0o600)
 """
-            ok = root(f"python3 -I - <<'PY'\n{script}PY") is not None and vm("reboot") == 0
-            self.check(ok, f"binding beside {'after' if first else 'before'} the real one")
+            what = f"binding beside {'after' if first else 'before'} the real one"
+            ok = root(what, f"python3 -I - <<'PY'\n{script}PY") is not None and vm("reboot") == 0
+            self.check(ok, what)
             state = self.state()
             self.opened_by_password(state)
             self.check(state["tokens"] == 1, f"{state['tokens']} TPM bindings left")
@@ -242,7 +223,7 @@ b.write_file(b.FIRMWARE_STATE, [json.dumps(state)], 0o600)
             f"cp {HELPER} /var/tmp/boot-unlock.real && "
             f"install -m 755 /dev/stdin {FAILING} <<'SH' && mount --bind {FAILING} {HELPER}\n{helper}SH"
         )
-        self.check(root(prepare) is not None, "the failing helper")
+        self.check(root("the failing helper", prepare) is not None, "the failing helper")
 
     # The TPM refuses the PIN at these starts, which then take the recovery key.
     def unpredictable(self):
@@ -275,7 +256,7 @@ tpm = [slot for slot in b.key_slots(device).items() if slot[1][0] == b.TPM_SLOT]
 b.check_pin(device, new)
 print(json.dumps({{"answer": answer.strip(), "tpm": len(tpm), "ahead": state["newPcr"] == "ab" * 32 and state["new"] in tpm}}))
 """
-        out = root(f"python3 -I - <<'PY'\n{script}PY")
+        out = root("the password change", f"python3 -I - <<'PY'\n{script}PY")
         result = json.loads(out.splitlines()[-1]) if out else {}
         self.check(result.get("answer", "").endswith('"done"}'), f"change-password: {result.get('answer') or out}")
         self.check(result.get("tpm") == 2 and result.get("ahead"), f"the bindings after it: {result}")
@@ -284,7 +265,8 @@ print(json.dumps({{"answer": answer.strip(), "tpm": len(tpm), "ahead": state["ne
         for name in scenarios:
             before = len(self.wrong)
             note(f"{name}: begins")
-            if vm("stop") != 0 or vm("restore", BASE) != 0 or vm("start") != 0 or vm("push", __file__) != 0:
+            pushed = (__file__, test_vm.__file__)
+            if vm("stop") != 0 or vm("restore", BASE) != 0 or vm("start") != 0 or vm("push", *pushed) != 0:
                 self.wrong.append(f"{name}: the machine did not start")
                 continue
             getattr(self, name.replace("-", "_"))()
@@ -303,9 +285,9 @@ def prepare():
     request = json.dumps({"recoveryKey": secret("recovery-key"), "password": secret("password")})
     rebind = f"PKEXEC_UID=$(id -u tester) {HELPER} rebind <<< {shlex.quote(request)}"
     mark = f"install -m 600 /dev/stdin {PASSWORD} <<< {shlex.quote(secret('password'))}"
-    if root(mark) is None:
+    if root("the stand-in's password", mark) is None:
         return False
-    return '"done"' in (root(rebind) or "") and vm("stop") == 0 and vm("backup", BASE) == 0
+    return '"done"' in (root("binding the TPM again", rebind) or "") and vm("stop") == 0 and vm("backup", BASE) == 0
 
 
 def main():
@@ -324,34 +306,15 @@ def main():
                 "account's password and the recovery key to build/vm/enc/password and build/vm/enc/recovery-key."
             )
             return 1
-    for name in (COPY, BASE):
-        if (MACHINE / "backup" / name).exists():
-            print(
-                "An earlier run ended before it put the machine back. Do that first:\n"
-                f"  tools/vm.sh enc stop; tools/vm.sh enc restore {COPY}\n"
-                f"  rm -r build/vm/enc/backup/{COPY} build/vm/enc/backup/{BASE}"
-            )
-            return 1
-    # Anew, so a link in its place is not written through.
-    PROGRESS.unlink(missing_ok=True)
-    PROGRESS.write_text("")
-    note(f"scenarios: {' '.join(name for name in SCENARIOS if name in chosen)}")
-    if vm("stop") != 0 or vm("backup", COPY) != 0:
-        return 1
-    # Stopped, it still puts the machine back, rather than leave it running beside the next run.
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
-    try:
+    chosen = [name for name in SCENARIOS if name in chosen]
+    with copied(COPY, BASE):
+        note(f"scenarios: {' '.join(chosen)}")
         if not prepare():
             note("the machine could not be prepared")
             return 1
-        bad = Test().run([name for name in SCENARIOS if name in chosen])
+        bad = Test().run(chosen)
         note("something is BAD" if bad else "all good")
         return 1 if bad else 0
-    finally:
-        vm("stop")
-        if vm("restore", COPY) == 0:
-            shutil.rmtree(MACHINE / "backup" / COPY)
-            shutil.rmtree(MACHINE / "backup" / BASE, ignore_errors=True)
 
 
 if __name__ == "__main__":

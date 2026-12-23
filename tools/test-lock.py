@@ -278,16 +278,16 @@ def main():
         return 2
     # Here, but not in the machine, which gets only this file and test_session.py.
     import test_session
-    from test_vm import MACHINE, copied, vm
+    from test_vm import MACHINE, copied, note, vm
 
     saved = MACHINE / "password"
     password = saved.read_text().strip() if saved.exists() else USER
     with copied("test-lock"):
         if vm("start") != 0 or vm("packages") != 0 or vm("push", __file__, test_session.__file__) != 0 or vm("reboot") != 0:
             return 1
-        counted = vm("ssh", COUNTED) == 0
+        counted = vm("ssh", COUNTED, what="the file of wrong passwords") == 0
         if not counted:
-            print("BAD the file of wrong passwords after the login by itself: missing", flush=True)
+            note("BAD the file of wrong passwords after the login by itself: missing")
         script = f"/var/tmp/{pathlib.Path(__file__).name}"  # noqa: S108
         passed = counted
         for part in PARTS:
@@ -295,7 +295,7 @@ def main():
                 return 1
             # On standard input, so it is in no command's arguments.
             command = f"printf '%s\\n' {shlex.quote(password)} | python3 -I {script} --in-machine {part}\n"
-            passed = vm("root", input=command, text=True) == 0 and passed
+            passed = vm("root", text=command, what=f"part {part}") == 0 and passed
         return 0 if passed else 1
 
 
