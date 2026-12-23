@@ -18,7 +18,7 @@ What it checks before the restart, and that it stays after it:
                    memory alone
 Before and after the restart:
     leaks          neither the secret note's text nor the text copied is in the journal of that start or in a file
-                   under /tmp, /var/tmp, /run, /var/log, /home or /root, but for the clipboard's history in memory
+                   under /tmp, /var, /run, /home or /root, but for the clipboard's history in memory
 """
 
 import json
@@ -32,10 +32,9 @@ import sys
 
 # Beside this file, here and in the machine, where Python's isolated mode does not look.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from test_session import USER, Checks, until
+from test_session import USER, Checks, splice, until
 
 PARTS = ("hooks", "before", "after")
-SHELL = pathlib.Path("/usr/share/hyprdora/shell")
 # Where tools/vm.sh push puts the hooks, and what the test keeps between its parts: no made-up text.
 HOOKS = pathlib.Path("/var/tmp/notes")  # noqa: S108
 STATE = pathlib.Path("/var/tmp/test-restart.json")  # noqa: S108
@@ -178,17 +177,6 @@ class Test(Checks):
         self.check("the text copied in the history", False, lambda: self.values["copied"] in self.history(), 0)
 
 
-def spliced(hook, file):
-    """A file of the shell with a hook's handlers before its root item's end and its imports at the top, as
-    tools/nested-test.sh puts them."""
-    lines, added = file.read_text().splitlines(), hook.read_text().splitlines()
-    joined = [line for line in added if line.startswith("import ")] + lines[:-1]
-    joined += [line for line in added if not line.startswith("import ")] + ["}"]
-    # A pragma comes before any import.
-    pragmas = [line for line in joined if line.startswith("pragma ")]
-    return "\n".join(pragmas + [line for line in joined if not line.startswith("pragma ")]) + "\n"
-
-
 def in_machine(part):
     """Runs the checks of a part, its values on standard input, and returns an exit code."""
     if os.geteuid() != 0 or subprocess.run(["systemd-detect-virt", "--quiet", "--vm"], check=False).returncode != 0:
@@ -196,9 +184,7 @@ def in_machine(part):
         return 2
     values = json.loads(sys.stdin.readline())
     if part == "hooks":
-        for hook in HOOKS.rglob("*.qml.in"):
-            file = SHELL / hook.relative_to(HOOKS).with_suffix("")
-            file.write_text(spliced(hook, file))
+        splice(HOOKS)
         return 0
     test = Test(values)
     test.check("the shell after its start", "false", test.session.locked, 60)

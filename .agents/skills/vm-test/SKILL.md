@@ -47,4 +47,5 @@ Each lists its scenarios in its header; after a small change run those it touche
 | the lock screen, its marker, `configs/pam/`, the administrator prompt and `configs/polkit/` | `tools/test-lock.py`, in `enc` with one password at start turned on, after `make rpm`; about 9 minutes |
 | changing the password, the form in the user's settings, `configs/pam/`, `configs/sddm/`, the keyring | `tools/test-password.py`, in `enc` with one password at start turned on, after `make rpm`; about 10 minutes |
 | what is saved and read at start: settings, the sound, the time zone, shortcuts, notes, the clipboard's history | `tools/test-restart.py`, in `enc` with one password at start turned on, after `make rpm`; about 6 minutes |
+| how the shell takes or passes on a password or key: Wi-Fi, the hotspot, VPN, drives, online accounts, the recovery key, the lock screen, the administrator prompt | `tools/test-secrets.py`, in `enc` with one password at start turned on, after `make rpm`; about 7 minutes |
 | `shell/scripts/nm-connect.py` | `tools/test-hotspot.py`, in `enc`, or in any that runs; under a minute |

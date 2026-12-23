@@ -38,7 +38,7 @@ TRUSTED = (REPO / "tools", REPO / ".githooks")
 OUTSIDE = (
     "tools/nested-test.sh", "tools/vm.sh", "tools/run-tests.py", "tools/test-lock.py", "tools/test-boot-unlock.py",
     "tools/test-firmware-binding.py", "tools/test-hotspot.py", "tools/test-password.py", "tools/test-run-tests.py",
-    "tools/test-restart.py",
+    "tools/test-restart.py", "tools/test-secrets.py",
 )
 # The variables their headers name, but USB, which is the author's.
 VARIABLES = {

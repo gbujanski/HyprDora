@@ -12,7 +12,8 @@ import sys
 import time
 
 USER = "tester"
-SEARCHED = ("/tmp", "/var/tmp", "/run", "/var/log", "/home", "/root")  # noqa: S108
+SHELL = pathlib.Path("/usr/share/hyprdora/shell")
+SEARCHED = ("/tmp", "/var", "/run", "/home", "/root")  # noqa: S108
 
 
 class Session:
@@ -122,7 +123,7 @@ class Checks:
             made_up: each made-up text by what it is for.
             allowed: files that may hold them, such as one kept in memory.
         """
-        needles = {role: value.encode() for role, value in made_up.items()}
+        needles = {role: forms(value) for role, value in made_up.items()}
         journal = subprocess.run(["journalctl", "--boot", "--output=export"], capture_output=True, check=True).stdout
         entries = journal.split(b"\n\n")
         found = {role: [] for role in needles}
@@ -130,8 +131,8 @@ class Checks:
             if path not in allowed:
                 for role in contained(path, needles):
                     found[role].append(path)
-        for role, value in needles.items():
-            sources = sorted({source(entry) for entry in entries if value in entry})
+        for role, written in needles.items():
+            sources = sorted({source(entry) for entry in entries if any(form in entry for form in written)})
             self.check(f"programs with {role} in the journal", [], lambda sources=sources: sources, 0)
             self.check(f"files with {role}", [], lambda role=role: found[role], 0)
 
@@ -150,6 +151,29 @@ def screen_sessions():
     return [s["class"] for s in json.loads(listed.stdout) if s["seat"] == "seat0"]
 
 
+def spliced(hook, file):
+    """A file of the shell with a hook's handlers before its root item's end and its imports at the top, as
+    tools/nested-test.sh puts them."""
+    lines, added = file.read_text().splitlines(), hook.read_text().splitlines()
+    joined = [line for line in added if line.startswith("import ")] + lines[:-1]
+    joined += [line for line in added if not line.startswith("import ")] + ["}"]
+    # A pragma comes before any import.
+    pragmas = [line for line in joined if line.startswith("pragma ")]
+    return "\n".join(pragmas + [line for line in joined if not line.startswith("pragma ")]) + "\n"
+
+
+def splice(hooks):
+    """Puts a folder of tools/test-hooks, pushed into the machine, into its shell, which has them from its next start."""
+    for hook in hooks.rglob("*.qml.in"):
+        file = SHELL / hook.relative_to(hooks).with_suffix("")
+        file.write_text(spliced(hook, file))
+
+
+def forms(text):
+    """A text as files and the journal may hold it: as it is, as Qt keeps it in memory, and in the audit log's hex."""
+    return text.encode(), text.encode("utf-16-le"), text.encode().hex().upper().encode()
+
+
 def files():
     """The regular files searched for leaks, but for the one root's script is in, which holds them while it runs."""
     script = pathlib.Path(f"/proc/{os.getppid()}/cmdline").read_bytes().split(b"\0")[-2].decode()
@@ -162,12 +186,12 @@ def files():
 
 
 def contained(path, needles):
-    """The names of the needles a file holds; one that cannot be read holds none."""
+    """The names of the needles a file holds in any of their forms; one that cannot be read holds none."""
     try:
         data = pathlib.Path(path).read_bytes()
     except OSError:
         return []
-    return [name for name, needle in needles.items() if needle in data]
+    return [name for name, written in needles.items() if any(form in data for form in written)]
 
 
 def source(entry):

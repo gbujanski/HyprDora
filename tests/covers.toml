@@ -148,6 +148,23 @@
     "tools/test_session.py",
     "tools/test_vm.py",
 ]
+"tools/test-secrets.py" = [
+    "shell/services/BootUnlock.qml",
+    "shell/services/Drives.qml",
+    "shell/services/Hotspot.qml",
+    "shell/services/Lock.qml",
+    "shell/services/Network.qml",
+    "shell/services/OnlineAccounts.qml",
+    "shell/services/Vpn.qml",
+    "shell/modules/actioncenter/pages/Wifi*.qml",
+    "shell/modules/polkit/**",
+    "shell/scripts/nm-connect.py",
+    "configs/boot-unlock/boot-unlock.py",
+    "configs/calendar/hyprdora_calendar/nextcloud.py",
+    "tools/test-hooks/secrets/**",
+    "tools/test_session.py",
+    "tools/test_vm.py",
+]
 "tools/test-boot-unlock.py" = ["configs/boot-unlock/boot-unlock.py"]
 "tools/test-firmware-binding.py" = [
     "configs/boot-unlock/**",
