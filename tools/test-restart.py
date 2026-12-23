@@ -216,7 +216,7 @@ def main():
     def part(name):
         # On standard input, so they are in no command's arguments.
         command = f"printf '%s\\n' {shlex.quote(json.dumps(values))} | python3 -I {script} --in-machine {name}\n"
-        return vm("root", input=command, text=True) == 0
+        return vm("root", text=command, what=f"part {name}") == 0
 
     with copied("test-restart"):
         pushed = (__file__, test_session.__file__, REPO / "tools/test-hooks/notes")

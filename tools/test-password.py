@@ -127,7 +127,7 @@ class Test(Checks):
         self.check("the form with a wrong current password", True, lambda: refused(answer), 0)
         answer = self.form(current, self.values["weak"])
         self.check("the form with a weak new password", True, lambda: refused(answer), 0)
-        self.check("the account's password after both", before, shadow, 0)
+        self.check("the account's password kept after both", True, lambda: shadow() == before, 0)
         self.check("the form with a good one", "changed", lambda: self.form(current, new), 0)
         self.check("the account's password after it", True, lambda: shadow() != before, 0)
         self.check("the TPM bound anew", True, lambda: self.tokens() != bound and not helper_runs(), 60)
@@ -221,7 +221,7 @@ def main():
         return 2
     # Here, but not in the machine, which gets only this file and test_session.py.
     import test_session
-    from test_vm import MACHINE, copied, vm
+    from test_vm import MACHINE, copied, note, vm
 
     saved = MACHINE / "password"
     first = saved.read_text().strip() if saved.exists() else USER
@@ -235,12 +235,13 @@ def main():
         # On standard input, so they are in no command's arguments.
         request = shlex.quote(json.dumps({**values, "made_up": made}))
         command = f"printf '%s\\n' {request} | python3 -I {script} --in-machine {name}\n"
-        return vm("root", input=command, text=True) == 0
+        return vm("root", text=command, what=f"part {name}") == 0
 
     def typed(*lines):
         # The login screen's compositor has no virtual keyboard: QEMU's own types it, each line ended with Enter.
         keys = [KEYS.get(c) or (f"shift-{c.lower()}" if c.isupper() else c) for c in "\n".join([*lines, ""])]
-        return all(vm("mon", f"sendkey {key}", stdout=subprocess.DEVNULL) == 0 for key in keys)
+        note("typing at the login screen")
+        return all(vm("mon", f"sendkey {key}", quiet=True) == 0 for key in keys)
 
     with copied("test-password"):
         if vm("start") != 0 or vm("packages") != 0 or vm("push", __file__, test_session.__file__) != 0:

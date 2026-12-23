@@ -13,15 +13,12 @@ Usage: tools/test-hotspot.py, with the enc machine of tools/vm.sh installed and 
 
 import importlib.util
 import pathlib
-import shutil
 import subprocess
 import sys
 import uuid
 
 from gi.repository import GLib
 
-REPO = pathlib.Path(__file__).resolve().parent.parent
-COPY = "test-hotspot"
 NAME = "hyprdora-test"
 NEW_NAME = "hyprdora-new"
 PSK = "oldpass123"
@@ -118,31 +115,17 @@ def faults(helper, profile, ssid, password):
     return found
 
 
-def vm(*arguments):
-    """Run a command of tools/vm.sh on the encrypted machine and return its exit code."""
-    return subprocess.run([REPO / "tools/vm.sh", "enc", *arguments], check=False, stdin=subprocess.DEVNULL).returncode
-
-
 def in_enc():
     """Start the encrypted machine, run this test in it, put the machine back and return an exit code."""
-    backup = REPO / "build/vm/enc/backup" / COPY
-    if backup.exists():
-        print(
-            "An earlier run ended before it put the machine back. Do that first:\n"
-            f"  tools/vm.sh enc stop; tools/vm.sh enc restore {COPY}\n"
-            f"  rm -r {backup.relative_to(REPO)}"
-        )
-        return 1
-    if vm("backup", COPY) != 0:
-        return 1
-    try:
+    # Beside this file, where Python's isolated mode does not look; not in the machine, which gets only this file.
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from test_vm import REPO, copied, vm
+
+    with copied("test-hotspot"):
         if vm("start") != 0 or vm("push", __file__, REPO / "shell/scripts/nm-connect.py") != 0:
             return 1
-        return 1 if vm("root", f"python3 /var/tmp/{pathlib.Path(__file__).name} /var/tmp/nm-connect.py") != 0 else 0
-    finally:
-        vm("stop")
-        if vm("restore", COPY) == 0:
-            shutil.rmtree(backup)
+        command = f"python3 /var/tmp/{pathlib.Path(__file__).name} /var/tmp/nm-connect.py"
+        return 1 if vm("root", command, what="the profiles") != 0 else 0
 
 
 def main():

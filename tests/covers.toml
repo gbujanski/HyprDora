@@ -104,6 +104,7 @@
 "tools/test-make-rpm.py" = ["Makefile"]
 "tools/test-pre-commit.py" = [".githooks/pre-commit", "tools/test_git.py"]
 "tools/test-vm-script.py" = ["tools/vm.sh", "tools/confine.py"]
+"tools/test-vm-log.py" = ["tools/test_vm.py"]
 "tools/test-run-tests.py" = ["tools/run-tests.py", "tools/confine.py", "tools/for-change.py", "tools/test_git.py"]
 "tools/test-sandbox-guard.py" = ["tools/sandbox-guard.py", "tools/edited_files.py", ".claude/settings.json", ".codex/**"]
 
@@ -111,7 +112,7 @@
 [by-hand]
 "Hyprland --verify-config --config hypr/init.lua" = ["hypr/**"]
 "tools/test-run-tests.py integration" = ["tools/nested-test.sh"]
-"tools/test-hotspot.py" = ["shell/scripts/nm-connect.py", "tools/vm.sh"]
+"tools/test-hotspot.py" = ["shell/scripts/nm-connect.py", "tools/test_vm.py", "tools/vm.sh"]
 "tools/test-lock.py" = [
     "shell/services/Lock.qml",
     "shell/modules/lock/**",
@@ -167,9 +168,10 @@
     "tools/test_session.py",
     "tools/test_vm.py",
 ]
-"tools/test-boot-unlock.py" = ["configs/boot-unlock/boot-unlock.py"]
+"tools/test-boot-unlock.py" = ["configs/boot-unlock/boot-unlock.py", "tools/test_vm.py"]
 "tools/test-firmware-binding.py" = [
     "configs/boot-unlock/**",
     "configs/update/firmware-updates.py",
     "configs/update/offline-update.sh",
+    "tools/test_vm.py",
 ]

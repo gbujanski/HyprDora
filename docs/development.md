@@ -99,7 +99,7 @@ What runs outside the sandbox must not be an agent's to rewrite unseen. So `tool
 
 The hooks for coding agents are in `.claude/settings.json` and `.codex/hooks.json`, which run the same scripts from `tools/`; a change to one goes into the other. Codex runs them only once they are approved with `/hooks`, and again after each change to `.codex/hooks.json`.
 
-`build/` holds what scripts make and can make again: packages, the ISO, test machines and test results. Short-lived work, such as an agent's plans and notes, goes into `.tmp/`. Both are ignored by git, so `git clean -fdx` removes them.
+`build/` holds what scripts make and can make again: packages, the ISO, test machines and test results. Short-lived work, such as an agent's plans and notes, goes into `.tmp/`. `.log/` keeps the last log of each test of a test machine, as a failed run's cannot be made again. All three are ignored by git, so `git clean -fdx` removes them.
 
 `make hooks`, once in each clone, turns on the git hook in `.githooks/`: every commit is then checked with `make lint` and `make test` first, about 20 s, on the files as they are committed, whatever else is changed in the folder.
 

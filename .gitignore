@@ -3,6 +3,7 @@
 __pycache__/
 /build/
 /.tmp/
+/.log/
 *.rpm
 *.iso
 .claude/settings.local.json
