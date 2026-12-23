@@ -59,6 +59,7 @@
 #            click X Y     a left click at X Y
 # A test that changes the account's password writes the new one to build/vm/KIND/password, the disk's
 # to build/vm/KIND/disk-password, and a recovery key to build/vm/KIND/recovery-key, where root and start read them.
+# While the password typed at start, the TPM's PIN, is not the account's, it goes to build/vm/KIND/start-password.
 # A command for the machine goes nowhere else: it is refused unless the machine runs and answers as another system than
 # this computer. QEMU runs in a sandbox (bwrap) where it can write to build/vm/KIND alone and sees no device of the
 # computer, but for USB=1, which is the author's; the network is the computer's, which the machine reaches as 10.0.2.2.
@@ -149,6 +150,11 @@ secret() {
     if [ -s "$W/$1" ]; then printf '%s\n' "$(<"$W/$1")"; else echo "$2"; fi
 }
 
+# The TPM's PIN: the account's password, unless a test keeps another one for the start.
+start_password() {
+    secret start-password "$(secret password tester)"
+}
+
 # In the machine: keeps the script on standard input in the file $f, so its commands cannot read the rest of it, and
 # puts into `run` what starts it, bash unless its first line names another program.
 # shellcheck disable=SC2016
@@ -222,7 +228,7 @@ wait_up() {
             case "$question" in
             passphrase) type_keys "${3:-$(secret disk-password tester-disk)}" ;;
             "recovery key") type_keys "${3:-$(secret recovery-key "")}" ;;
-            *) type_keys "$(secret password tester)" ;;
+            *) type_keys "$(start_password)" ;;
             esac
         done
         id=$(boot_id)
@@ -250,7 +256,7 @@ wait_off() {
 }
 
 # What makes up a machine, for a copy of it.
-PARTS=(disk.qcow2 vars.qcow2 tpm password disk-password recovery-key)
+PARTS=(disk.qcow2 vars.qcow2 tpm password start-password disk-password recovery-key)
 
 # The guest's session: its runtime folder and Hyprland instance, for commands run over SSH; expanded there.
 # shellcheck disable=SC2016
@@ -352,7 +358,7 @@ install)
     need xorriso xorriso
     [ -f "$KEY" ] || ssh-keygen -q -t ed25519 -N "" -C hyprdora-vm -f "$KEY"
     need_off
-    rm -f "$W/disk.qcow2" "$W/vars.qcow2" "$W/password" "$W/disk-password" "$W/recovery-key"
+    rm -f "$W/disk.qcow2" "$W/vars.qcow2" "$W/password" "$W/start-password" "$W/disk-password" "$W/recovery-key"
     rm -rf "$W/tpm" "$W/serve"
     mkdir -p "$W/serve"
     kickstart >"$W/serve/ks.cfg"
@@ -603,8 +609,8 @@ record)
     [[ "$seconds" =~ ^[1-9][0-9]*$ ]] || { echo "record takes the seconds first, then the texts" >&2; exit 2; }
     [ -n "$(boot_id)" ] || { echo "$KIND does not answer: tools/vm.sh $KIND start" >&2; exit 1; }
     if [ "$KIND" = enc ] && [ $# -eq 0 ]; then
-        # With one password at start, which leaves a recovery key, the disk asks for the account's.
-        if [ -s "$W/recovery-key" ]; then set -- "$(secret password tester)"; else set -- "$(secret disk-password tester-disk)"; fi
+        # With one password at start, which leaves a recovery key, the disk asks for the TPM's PIN.
+        if [ -s "$W/recovery-key" ]; then set -- "$(start_password)"; else set -- "$(secret disk-password tester-disk)"; fi
     fi
     # Checked before the restart, as a disk left asking is out of reach of the commands here.
     [[ "$*" != *[!A-Za-z0-9._!\ -]* ]] || { echo "record types only letters, digits, spaces and . _ ! -" >&2; exit 2; }

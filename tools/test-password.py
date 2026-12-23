@@ -256,12 +256,8 @@ def main():
             return 1
         # The account's for root, but the TPM's for the start.
         saved.write_text(f"{third}\n")
-        if vm("stop") != 0:
-            return 1
-        saved.write_text(f"{second}\n")
-        started = vm("start") == 0
-        saved.write_text(f"{third}\n")
-        if not started or not part("greeter"):
+        (MACHINE / "start-password").write_text(f"{second}\n")
+        if vm("reboot") != 0 or not part("greeter"):
             return 1
         # The login screen asks for the user's name first.
         if not typed(USER, third):
