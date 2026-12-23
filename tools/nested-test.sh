@@ -86,7 +86,8 @@
 #   In the body, `power` prints the restarts, power offs and suspends the shell asked for since the last time, one
 #   a line: tools/test-bin/systemctl notes them and does nothing. `opened` prints, the same way, the files and
 #   addresses the shell would open ("open PATH") or show in their folder ("show URI"), which tools/test-bin/xdg-open
-#   and busctl only note. The body's cliphist uses the shell's history.
+#   and busctl only note. Text copied in the test goes into a clipboard history of
+#   its own, as in a real session, which the shell and the body's cliphist read.
 # It exits with 1 when a check failed, the shell logged an error, the body has a command that does not exist or
 # ended early, or anything did not start; its last line says how many checks were made. Tests that are kept are in
 # tests/integration, run by tools/run-tests.py.
@@ -485,6 +486,8 @@ read -r sig socket <<<"$nested"
 export HYPRLAND_INSTANCE_SIGNATURE=$sig WAYLAND_DISPLAY=$socket
 hyprctl output create headless HYPRDORA-TEST >/dev/null
 hyprctl dispatch 'hl.dsp.focus({ workspace = 1 })' >/dev/null
+# As in a real session; hypr/autostart.lua leaves it out of a nested one, as make dev's would write to the real history.
+wl-paste --type text --watch cliphist store >>"$T/hyprland.out" 2>&1 &
 
 # The shell's IPC. A call it could not make, which qs prints but counts as a success, fails.
 q() {

@@ -59,7 +59,7 @@ What a test needs of these, it gets from a variable before the command. Each is 
 - A singleton exists only once something uses it: open the panel that uses a service before calling its IPC, or `q` says "Target not found".
 - No hover: `hyprctl dispatch 'hl.dsp.cursor.move({x=700,y=724})'` moves the pointer, but the shell gets no motion from it, so whatever hovering opens or closes is left to `make dev`.
 - No click tool: what a later test needs again gets `HOOKS`; to click an item once, copy `shell/` to the scratchpad, add a one-shot `Timer` that calls the item's `clicked()`, and pass the copy as SHELL_DIR.
-- Programs the shell asks, such as `flatpak` or `dnf`, can be stood in for by scripts in a folder beside the body, put first in `PATH`. `cliphist` is the nested session's: `printf x | cliphist store` fills it.
+- Programs the shell asks, such as `flatpak` or `dnf`, can be stood in for by scripts in a folder beside the body, put first in `PATH`. `cliphist` is the nested session's, which keeps text copied there as a real one does; `printf x | cliphist store` adds to it without copying.
 - A package the system lacks: `dnf download` it and unpack it with `rpm2cpio | cpio` into `build/test/<name>-pkg`, then run it with `LD_LIBRARY_PATH`; installing is the author's decision.
 - The emoji picker needs `make emoji` first (`UNICODE=build/emoji-src/usr/share/unicode` for an unpacked copy).
 - The Neovim config is tried headless, with the `XDG_*` folders in the scratchpad and `HYPRDORA_NVIM=$PWD/configs/nvim`; load a file with `+"lua dofile(...)"`, not `+luafile`.

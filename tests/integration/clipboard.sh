@@ -10,10 +10,6 @@ history() { cliphist list | cut -f2- | paste -sd,; }
 # Waits until SECONDS reaches the given one, at once if it has.
 until_second() { [ "$1" -le "$SECONDS" ] || sleep $(($1 - SECONDS)); }
 
-# The session's history, which the nested one does not start, as hypr/autostart.lua does.
-wl-paste --type text --watch cliphist store &
-watcher=$!
-sleep 1
 wl-copy plain
 is "an ordinary copy goes into the history" plain history
 
@@ -41,4 +37,3 @@ is "the shell's restart leaves it" "second|" pasted
 until_second $((second + 31))
 is "its own time up, it is cleared all the same" "|" pasted
 is "and the history has none of them" plain history
-kill "$watcher"
