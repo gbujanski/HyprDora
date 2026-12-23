@@ -117,10 +117,11 @@ ifneq ($(QML_FILES),)
 	@python3 -I tools/check-quoting.py $(QML_FILES)
 endif
 
+# With -x a script that reads in another passes by itself too, as lint-changed gives it.
 lint-shell:
 ifneq ($(SHELL_FILES),)
 	$(call need,shellcheck)
-	@shellcheck $(SHELL_FILES)
+	@shellcheck -x $(SHELL_FILES)
 endif
 
 lint-python:
@@ -167,9 +168,11 @@ lint-guard:
 	@python3 -I tools/test-sandbox-guard.py
 	@python3 -I tools/test-confine.py
 
-# Every test is named with the files it covers, all of them there.
+# Every test is named with the files it covers, all of them there; and lint-shell takes a script without the one
+# it reads in.
 lint-tests:
 	@python3 -I tools/test-for-change.py
+	@$(MAKE) --no-print-directory lint-shell SHELL_FILES=tools/headless-session.sh
 
 lint-lua:
 ifneq ($(LUA_FILES),)
