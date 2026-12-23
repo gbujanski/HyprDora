@@ -20,7 +20,8 @@ tools/vm.sh iso backups           # what copies there are; the machine may be in
 tools/vm.sh iso backup before     # turned off, before a test that could break it
 tools/vm.sh iso start             # returns once it answers
 make rpm && tools/vm.sh iso packages   # the repository's version in it
-tools/vm.sh iso root 'journalctl -b -p err | tail -20'
+tools/vm.sh iso root journalctl -b -p err -n 20
+tools/vm.sh iso script tester SCRATCHPAD/look.sh   # or root; arguments may follow
 tools/vm.sh iso ipc panel open wifi
 tools/vm.sh iso shot wifi
 tools/vm.sh iso stop
@@ -31,6 +32,7 @@ The header of `tools/vm.sh` lists every command: `grep -A4 '^#  *update-record' 
 
 ## Rules
 
+- **More than one command goes into a script** in the scratchpad, started with `script`: a line with `;`, `|` or `&&`, even inside quotes, stays in your sandbox and never reaches the machine.
 - **A copy is not overwritten by mistake:** look at `backups` first and give a new one a name of its own. A copy the author keeps stays as it is.
 - **Leave the machine as it was:** put back, and turned off.
 - **Memory:** it takes a quarter of the computer's, at least 2.5 GB. On a computer with 8 GB ask the author to close the browser first. Its disk stays in `build/vm`, never in `/tmp`, which is in memory.

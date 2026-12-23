@@ -181,12 +181,14 @@ ifneq ($(LUA_FILES),)
 endif
 
 # The tests by what they need; tools/run-tests.py takes a single file too. With the first, that a failure is
-# reported as one, that the hook before a commit stops one, and where make rpm puts its temporary files.
+# reported as one, that the hook before a commit stops one, where make rpm puts its temporary files, and how
+# a script is run in a test machine.
 test:
 	$(call need,$(QT_BIN)/qmltestrunner)
 	@python3 -I tools/test-run-tests.py
 	@python3 -I tools/test-pre-commit.py
 	@python3 -I tools/test-make-rpm.py
+	@python3 -I tools/test-vm-script.py
 	@QT_BIN=$(QT_BIN) python3 -I tools/run-tests.py unit
 
 test-integration:

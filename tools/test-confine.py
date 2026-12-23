@@ -56,6 +56,8 @@ def main():
             ("a result folder that is a link", "through a link", run(nested, out.name, body)),
             ("push from outside", OUTSIDE, run(vm, "iso", "push", "/etc/hostname")),
             ("push through a link", OUTSIDE, run(vm, "iso", "push", link)),
+            ("a script outside", OUTSIDE, run(vm, "iso", "script", "tester", "/etc/hostname")),
+            ("a script through a link", OUTSIDE, run(vm, "iso", "script", "root", link / "hostname")),
             ("an ISO that is none", "is not an ISO", run(vm, "iso", "install", ISO="/etc/hostname")),
             ("a file that is a link", "through a link", run("bash", "-c", no_link, "bash", REPO, folder)),
             ("a command in MEMORY", "takes a whole number", run(vm, "iso", "log", MEMORY=f"PPID[$(touch {ran}; echo 0)]")),

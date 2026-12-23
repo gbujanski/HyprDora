@@ -17,6 +17,9 @@
 #                          passes a USB device of the host through and `mon device_del NAME` gives it back
 #            ssh [CMD]     a command in it as tester, or a shell
 #            root [CMD]    a command in it as root, or the script on standard input
+#            script tester|root FILE [ARG…]  runs a script of this computer in it, with bash or what its first line
+#                          names, and ends with its exit status; for more than one command, as an agent's line
+#                          with `;`, `|` or `&&`, even in quotes, does not leave the agent's sandbox
 #            push FILE…    copies files or folders into its /var/tmp
 #            packages      installs the packages of the last make rpm in it, as make install does here
 #            wifi [RADIOS] adds virtual Wi-Fi cards, 1 at first, until it restarts, for a hotspot or, with 2, one
@@ -146,11 +149,28 @@ secret() {
     if [ -s "$W/$1" ]; then printf '%s\n' "$(<"$W/$1")"; else echo "$2"; fi
 }
 
-# The script on standard input, run as root from a file, so its commands cannot read the rest of it.
+# In the machine: keeps the script on standard input in the file $f, so its commands cannot read the rest of it, and
+# puts into `run` what starts it, bash unless its first line names another program.
 # shellcheck disable=SC2016
+KEEP='f=$(mktemp) && cat >"$f" && chmod 700 "$f" || exit 1
+    run=(bash "$f"); [ "$(head -c 2 "$f" | tr -d "\0")" != "#!" ] || run=("$f")'
+
+# The script on standard input, run as USER, tester or root, with the arguments after it.
+# shellcheck disable=SC2016
+run_script() {
+    local user=$1
+    shift
+    if [ "$user" = root ]; then
+        { secret password tester; cat; } | guest "IFS= read -r pw; set -- ${*@Q}; $KEEP"'
+            printf "%s\n" "$pw" | sudo -k -S -p "" "${run[@]}" "$@"; rc=$?; rm -f "$f"; exit $rc'
+    else
+        guest "set -- ${*@Q}; $KEEP"'
+            "${run[@]}" "$@"; rc=$?; rm -f "$f"; exit $rc'
+    fi
+}
+
 as_root() {
-    { secret password tester; cat; } | guest 'IFS= read -r pw; f=$(mktemp) && cat >"$f" || exit 1
-        printf "%s\n" "$pw" | sudo -k -S -p "" bash "$f"; rc=$?; rm -f "$f"; exit $rc'
+    run_script root
 }
 
 push() {
@@ -436,6 +456,13 @@ bare)
         -serial chardev:ser0 ;;
 ssh) guest "$@" ;;
 root) if [ $# -gt 0 ]; then as_root <<<"$*"; else as_root; fi ;;
+script)
+    user=${1:-} file=${2:-}
+    [[ "$user" =~ ^(tester|root)$ ]] && [ -n "$file" ] || { echo "script takes tester or root, then a file" >&2; exit 2; }
+    need_ours "$file"
+    [ -f "$file" ] || { echo "$file is not a file" >&2; exit 2; }
+    shift 2
+    run_script "$user" "$@" <"$file" ;;
 push) push "$@" ;;
 packages)
     rpms=("$R"/build/rpm/RPMS/noarch/hyprdora*.rpm)
