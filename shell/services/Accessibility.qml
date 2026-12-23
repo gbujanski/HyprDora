@@ -50,9 +50,18 @@ Singleton {
         Settings.set("magnifierFactor", factors[Math.min(next, factors.length - 1)]);
     }
 
-    /** Writes accessibility.lua when it differs from the settings, and applies the zoom now. */
+    /** Gives Hyprland the zoom now, or once it has taken the one before: the last command to end would win. */
+    function applyZoom() {
+        if (!Settings.fileReady || zoomer.running)
+            return;
+        zoomer.sent = zoom;
+        zoomer.command = ["hyprctl", "eval", `hl.config({ cursor = { zoom_factor = ${zoom} } })`];
+        zoomer.running = true;
+    }
+
+    /** Writes accessibility.lua when it differs from the settings. */
     function write() {
-        if (!configFile.loadedOnce || configFile.text() === config)
+        if (!Settings.fileReady || !configFile.loadedOnce || configFile.text() === config)
             return;
         configFile.setText(config);
     }
@@ -75,14 +84,30 @@ Singleton {
         function onTextScaleChanged() {
             root.applyGtk();
         }
+        // Until the settings are read the zoom is its default, which would turn a magnifier in use off.
+        function onFileReadyChanged() {
+            Qt.callLater(root.applyZoom);
+            Qt.callLater(root.write);
+        }
     }
 
     Component.onCompleted: applyGtk()
 
     onZoomChanged: {
-        Quickshell.execDetached(["hyprctl", "eval", `hl.config({ cursor = { zoom_factor = ${zoom} } })`]);
-        // Once config has followed the new zoom.
+        // Once both settings are read, as they change one after the other, and config has followed the new zoom.
+        Qt.callLater(applyZoom);
         Qt.callLater(write);
+    }
+
+    Process {
+        id: zoomer
+
+        property real sent: 1
+
+        onExited: {
+            if (sent !== root.zoom)
+                root.applyZoom();
+        }
     }
 
     // In a nested session it is the nested Hyprland's, in its own config folder.
