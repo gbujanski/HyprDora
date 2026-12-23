@@ -4,6 +4,7 @@ Pushed into the machine beside the test that imports it.
 """
 
 import json
+import os
 import pathlib
 import pwd
 import subprocess
@@ -11,6 +12,7 @@ import sys
 import time
 
 USER = "tester"
+SEARCHED = ("/tmp", "/var/tmp", "/run", "/var/log", "/home", "/root")  # noqa: S108
 
 
 class Session:
@@ -113,6 +115,26 @@ class Checks:
         self.check("the lock", "true", self.session.locked)
         time.sleep(1)
 
+    def leaks(self, made_up, allowed=()):
+        """Looks for what was made up in this start's journal and in files, and names it by what it is for.
+
+        Args:
+            made_up: each made-up text by what it is for.
+            allowed: files that may hold them, such as one kept in memory.
+        """
+        needles = {role: value.encode() for role, value in made_up.items()}
+        journal = subprocess.run(["journalctl", "--boot", "--output=export"], capture_output=True, check=True).stdout
+        entries = journal.split(b"\n\n")
+        found = {role: [] for role in needles}
+        for path in files():
+            if path not in allowed:
+                for role in contained(path, needles):
+                    found[role].append(path)
+        for role, value in needles.items():
+            sources = sorted({source(entry) for entry in entries if value in entry})
+            self.check(f"programs with {role} in the journal", [], lambda sources=sources: sources, 0)
+            self.check(f"files with {role}", [], lambda role=role: found[role], 0)
+
 
 def until(expected, read, seconds=15):
     """Reads a value until it is the one expected, and returns the last one read."""
@@ -126,3 +148,29 @@ def screen_sessions():
     """The classes of the sessions at the screen, such as user or greeter."""
     listed = subprocess.run(["loginctl", "list-sessions", "--json=short"], capture_output=True, text=True, check=True)
     return [s["class"] for s in json.loads(listed.stdout) if s["seat"] == "seat0"]
+
+
+def files():
+    """The regular files searched for leaks, but for the one root's script is in, which holds them while it runs."""
+    script = pathlib.Path(f"/proc/{os.getppid()}/cmdline").read_bytes().split(b"\0")[-2].decode()
+    for top in SEARCHED:
+        for folder, _, names in os.walk(top):
+            for name in names:
+                path = os.path.join(folder, name)
+                if path != script and os.path.isfile(path) and not os.path.islink(path):
+                    yield path
+
+
+def contained(path, needles):
+    """The names of the needles a file holds; one that cannot be read holds none."""
+    try:
+        data = pathlib.Path(path).read_bytes()
+    except OSError:
+        return []
+    return [name for name, needle in needles.items() if needle in data]
+
+
+def source(entry):
+    """The program a journal entry, in journalctl's export format, comes from."""
+    fields = dict(line.partition(b"=")[::2] for line in entry.splitlines() if b"=" in line)
+    return (fields.get(b"SYSLOG_IDENTIFIER") or fields.get(b"_COMM") or b"?").decode(errors="replace")
