@@ -10,7 +10,7 @@ How `dev` reaches `main` is in `docs/development.md`, section Branches and relea
 
 1. **When.** At most about once a month, not on a Friday, a weekend or late at night; a fix that cannot wait is a patch release. Outside that window, say so and stop.
 2. **Where.** On `dev`, up to date with what is to be released; never on `main`. The working tree is clean and `make lint` passes.
-3. **Waiting for others.** Run `tools/check-upstream.py`, and for each workaround in `docs/workarounds.md` do what its entry says to tell whether it is still needed, whatever the script says. Bring to the author what now works or is no longer needed (the `fix` skill); it waits for no release, but is not left out of one.
+3. **Waiting for others.** Run `python3 tools/check-upstream.py`, and for each workaround in `docs/workarounds.md` do what its entry says to tell whether it is still needed, whatever the script says. Bring to the author what now works or is no longer needed (the `fix` skill); it waits for no release, but is not left out of one.
 4. **Version.** Raise `base_version` in `packaging/hyprdora.spec`: a feature release raises the minor number, fixes alone the patch number.
 5. **Changelog.** Unreleased in `CHANGELOG.md` was filled in with each change. Check it against `git log --oneline v<last>..dev` for anything a user would notice that is missing, then:
    - rename it to `## <version> (<date>)`, add one sentence on the release under the heading, and set its link to `compare/v<last>...v<version>`;

@@ -35,7 +35,7 @@ What a later change could break, or what is run a second time, goes into `tests/
 
 No system bus, network, sound or devices, so no Wi-Fi, Bluetooth, sound, drives or NetworkManager: those are tried in a test machine (the `vm-test` skill). The body writes only to `$T` and `/tmp`. The author's session cannot be reached from it, and no test may be changed so that it can.
 
-What a test needs of these, it gets from a variable before the command. Each is described in the runner's header alone: `grep -A14 '^#   KEYRING ' tools/nested-test.sh`.
+What a test needs of these, it gets from a variable, which stands in the body on a line of its own: `# with: KEYRING=1`. Before the command it would keep the runner in the agent's sandbox, where it fails. The files of `SETTINGS`, `STATE` and `DATA` are named there from the repository's folder. Each is described in the runner's header alone: `grep -A14 '^#   KEYRING ' tools/nested-test.sh`.
 
 | Variable | For |
 |---|---|

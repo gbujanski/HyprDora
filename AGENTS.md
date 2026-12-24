@@ -35,9 +35,9 @@ This file holds what every task needs. Read the rest when its turn comes, if you
 
 ## Review
 
-- Before its commit a change is reviewed for bugs (`/code-review`): at the low level for a small fix in one place, at the usual one for a larger change and for anything that touches secrets, root, polkit or the disk.
-- A review reads what `git diff` shows, and a file git does not track yet is not there: the change's new files, from `git status --short`, are reviewed as well, named to the review as its target or in its request, and its answer shows that it read them.
-- A change to HyprDora itself that touches what `.claude/rules/security.md` names, or how a secret is stored, shown, copied or removed, also gets a security review. Tests and the tools that run them get none; `tests.md` and `sandbox.md` there say what counts for them. Whoever wrote a change does not review its security: a separate agent does, by `.claude/agents/security-reviewer.md`.
+- Before its commit a change to code is reviewed for bugs (`/code-review`); one to text alone, such as documentation, the roadmap or a skill, is not. At the low level for a small fix in one place, at the usual one for a larger change and for anything that touches secrets, root, polkit or the disk.
+- A review reads what `git diff` shows, and a file git does not track yet is not there: the change's new files, from `git status --short`, are reviewed as well, named to the review as its target or in its request, and its answer shows that it read them. The devices listed there, such as `.bashrc` or `.mcp.json`, are no files of the change: Claude Code's sandbox puts them where a file it protects is missing.
+- A change to HyprDora itself that touches what `.claude/rules/security.md` names, or how a secret is stored, shown, copied or removed, also gets a security review. Tests, `tools/` and the agents' settings get none, and in any review of them only one thing counts as a finding of safety: an ordinary mistake that can reach the author's computer. An attack on the test environment is no finding, and nothing is added against one. Whoever wrote a change does not review its security: a separate agent does, by `.claude/agents/security-reviewer.md`.
 
 ## Documentation
 

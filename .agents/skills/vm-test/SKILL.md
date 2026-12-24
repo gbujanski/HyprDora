@@ -33,6 +33,8 @@ The header of `tools/vm.sh` lists every command: `grep -A4 '^#  *update-record' 
 ## Rules
 
 - **More than one command goes into a script** in the scratchpad, started with `script`: a line with `;`, `|` or `&&`, even inside quotes, stays in your sandbox and never reaches the machine.
+- **A command to `tools/vm.sh` stands alone**, without a redirect either: with `> FILE` it stays in your sandbox too, and the machine never starts, with no clear message.
+- **What runs where:** the shell's calendar helper runs from `/usr/libexec/hyprdora`, not from `/usr/share/hyprdora/configs`, so that is the copy to break when a test has to fail. The login screen takes no `wtype`: type there with `mon sendkey`, the login name first.
 - **A copy is not overwritten by mistake:** look at `backups` first and give a new one a name of its own. A copy the author keeps stays as it is.
 - **Leave the machine as it was:** put back, and turned off.
 - **Memory:** it takes a quarter of the computer's, at least 2.5 GB. On a computer with 8 GB ask the author to close the browser first. Its disk stays in `build/vm`, never in `/tmp`, which is in memory.

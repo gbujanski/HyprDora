@@ -7,7 +7,7 @@ description: The procedure for a fault in HyprDora, from reproducing it to a rev
 
 `docs/development.md`, section Faults of others, is the rule; this is how it is followed. Small faults of one area in the roadmap, such as the hotspot's, are fixed together in one session: the code read, tested and reviewed once, each fault its own commit where they can be told apart.
 
-1. **Reproduce it**, in a nested shell (the `nested-test` skill), a test machine (the `vm-test` skill) or on the author's hardware, and settle what exactly happens, from logs and the state as text before screenshots. `tools/doc.py -s WORD...` finds what is already known of it, in the documentation, the roadmap's history and the commit messages.
+1. **Reproduce it**, in a nested shell (the `nested-test` skill), a test machine (the `vm-test` skill) or, where neither shows it, on the author's hardware, where the author tries it: say what to do and which output to send back. Settle what exactly happens, from logs and the state as text before screenshots. `tools/doc.py -s WORD...` finds what is already known of it, in the documentation, the roadmap's history and the commit messages.
 2. **Find the cause, not the symptom.** Follow the events to where they first go wrong: a log line, a value printed at each step, a program's own log. Then strip it down: the smallest setup that still shows it, such as a bare `qs` config, a single command or another program in place of HyprDora's. Read the program's source or documentation rather than guessing at it.
 3. **Whose fault it is.** If it lies in HyprDora, fix the cause (step 5). If it lies in another program, library or driver, stop and tell the author, before writing anything:
    - whose fault it is, in which version, and how that was found (the stripped-down case);
@@ -22,8 +22,8 @@ description: The procedure for a fault in HyprDora, from reproducing it to a rev
 
 ## Code marked as a workaround
 
-A hook names the workarounds a file holds before it is edited. Before changing the code around one, do what its entry in `docs/workarounds.md` says to tell whether it is still needed, with the package's version now. If the fault is fixed, tell the author: the workaround and its entry go, in a commit of their own. If it is not, the entry's watch line takes the version checked.
+A hook names the workarounds a file holds when it is read. Before changing the code around one, do what its entry in `docs/workarounds.md` says to tell whether it is still needed, with the package's version now. If the fault is fixed, tell the author: the workaround and its entry go, in a commit of their own. If it is not, the entry's watch line takes the version checked.
 
 ## What waits for others
 
-Before a release (the `release` skill) `tools/check-upstream.py` lists the workarounds, the known issues of other programs and the roadmap's items under Waiting for others whose package Fedora now has in a newer version. Check each: the fault or the missing support, as the entry describes it, in the new version. Then update the watch line to the version checked, whatever the result, and bring what now works to the author as something that can be done.
+Before a release (the `release` skill) `python3 tools/check-upstream.py` lists the workarounds, the known issues of other programs and the roadmap's items under Waiting for others whose package Fedora now has in a newer version. Check each: the fault or the missing support, as the entry describes it, in the new version. Then update the watch line to the version checked, whatever the result, and bring what now works to the author as something that can be done.
