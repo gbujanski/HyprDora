@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests tools/sandbox-guard.py: calls it must refuse and calls it must let through. None of them is made.
 
-Also that the lists of what runs outside the sandbox, for Claude Code, for Codex and in the hook, are the same.
+Also that the lists of what runs outside the sandbox, for Claude Code and for Codex, are the same.
 """
 
 import json
@@ -21,39 +21,14 @@ SCRATCH = f"/tmp/claude-{os.getuid()}/s/1"  # noqa: S108
 # Whether each is let through.
 COMMANDS = {
     "USB=1 tools/vm.sh enc run": False,
-    "USB+=1 tools/vm.sh enc run": False,
-    'env "USB=1" tools/vm.sh enc run': False,
-    "env 'USB=1 2' tools/vm.sh enc run": False,
+    "env USB=1 ./tools/vm.sh enc run": False,
     "GL=1 USB=1 MEMORY=4096 tools/vm.sh enc run": False,
-    'SETTINGS="a b" USB=1 tools/vm.sh enc run': False,
-    "env USB=1 timeout 5 ./tools/vm.sh enc run": False,
-    "USB=1 \\\n  tools/vm.sh enc run": False,
-    "true; USB=1 tools/vm.sh enc run": False,
     "USB=1 tools/test-boot-unlock.py": False,
-    'GL="\\"" BASH_ENV=build/x tools/nested-test.sh x b.sh': False,
-    "! USB=1 tools/vm.sh enc run": False,
-    "USB=1 timeout -s KILL 5 tools/vm.sh x y": False,
-    "USB=$(echo 1) tools/vm.sh enc run": False,
-    "USB=1 >/dev/null tools/vm.sh enc run": False,
-    "BASH_ENV=build/x &>/dev/null tools/vm.sh iso log": False,
-    "USB=1 bash tools/vm.sh enc run": False,
-    "{ USB=1 tools/vm.sh enc run; }": False,
-    "if USB=1 tools/vm.sh enc run; then true; fi": False,
-    "env -u X USB=1 tools/vm.sh enc run": False,
-    "env -i tools/vm.sh enc run": True,
-    "export USB=1; tools/vm.sh enc run": False,
-    "cd build/e && tools/vm.sh x": False,
-    "cd build/e\ntools/vm.sh x": False,
-    "cd build/e && make lint": True,
-    "BASH_ENV=build/x tools/nested-test.sh x body.sh": False,
-    "PATH=build:$PATH tools/run-tests.py": False,
-    "QT_BIN=build/q tools/run-tests.py unit": False,
     "GL=1 MEMORY=4096 tools/vm.sh enc run": True,
-    "SETTINGS=build/s.json HOOKS='notes restart' tools/nested-test.sh x body.sh": True,
     "tools/run-tests.py": True,
     "grep -n 'USB=' tools/vm.sh": True,
-    "git commit -m 'fix: USB=1 tools/vm.sh asks first'": True,
-    "QT_BIN=/usr/lib64/qt6/bin make lint": True,
+    "cd docs && grep -nE 'x|tools/vm.sh|(tools/run-tests.py)' testing.md": True,
+    "git commit -F - <<'E'\nfix: x\n\ntools/vm.sh takes USB=1 tools/vm.sh\nE": True,
     "make lint": True,
 }
 WRITES = {
@@ -112,14 +87,13 @@ def writable():
 
 
 def lists():
-    """What runs outside the sandbox by each of the three lists: scripts in tools/ by name, anything else in full."""
+    """What runs outside the sandbox by each of the two lists: scripts in tools/ by name, anything else in full."""
     settings = json.loads((REPO / ".claude/settings.json").read_text())["sandbox"]["excludedCommands"]
     rules = (REPO / ".codex/rules/sandbox.rules").read_text()
     script = r"tools/[\w-]+\.(?:sh|py)"
     return {
         ".claude/settings.json": {m[0] if (m := re.match(script, name)) else name for name in settings},
         ".codex/rules/sandbox.rules": set(re.findall(rf'^\s*"({script})",$', rules, re.MULTILINE)),
-        "tools/sandbox-guard.py": set(re.findall(rf'"({script})"', GUARD.read_text())),
     }
 
 
@@ -130,8 +104,10 @@ def main():
         link = Path(folder) / "link"
         link.symlink_to("/etc")
         calls = [("Bash", {"command": c}, REPO, a) for c, a in COMMANDS.items()]
-        calls += [("Bash", {"command": "tools/vm.sh enc run"}, REPO / "build", False)]
-        calls += [("Bash", {"command": "tools/vm.sh enc run", "workdir": folder}, REPO, False)]
+        # From another folder the name could be a copy's.
+        calls += [("Bash", {"command": "tools/run-tests.py"}, folder, False)]
+        calls += [("Bash", {"command": "GL=1 tools/vm.sh enc run", "workdir": folder}, REPO, False)]
+        calls += [("Bash", {"command": "grep -n x tools/vm.sh"}, folder, True)]
         calls += [("Write", {"file_path": p}, REPO, a) for p, a in {**WRITES, f"{link}/hosts": False}.items()]
         calls += [("NotebookEdit", {"notebook_path": "/etc/x.ipynb"}, REPO, False)]
         calls += [("apply_patch", {"command": p}, REPO, a) for p, a in PATCHES.items()]

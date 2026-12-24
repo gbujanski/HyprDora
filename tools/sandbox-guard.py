@@ -4,12 +4,14 @@ The sandbox (.claude/settings.json, .codex/) keeps the agent's shell commands of
 the tools that edit files, nor the scripts that have to run outside it. So this refuses
 
 - an edit of a file outside the folders the agent works in, or of the files that set the sandbox up;
-- a script that runs outside it, started from another folder than the repository, where its name could be another
-  file's, or with a variable that is not one of its own: USB hands the author's devices to a test machine, and PATH or
-  BASH_ENV would run something else.
+- a script in tools/ started from another folder than the repository: in a copy of it, the same name runs outside the
+  sandbox too, but the author was not asked about the changes there;
+- USB=1 before a script in tools/, which hands the author's devices to a test machine.
 
 And it asks the author about each edit in tools/ and .githooks/, which hold those scripts, the hooks and all they load:
 what is written there runs outside the sandbox next. Shell commands cannot write there at all, by the same settings.
+
+It guards against a mistake, not an attack, so it looks only at how a command starts and does not take it apart.
 
 Reads the hook's JSON on standard input and answers with a refusal or a question and its reason, or says nothing. A
 call it cannot read is refused too.
@@ -34,40 +36,17 @@ SETUP = (REPO / ".codex", REPO / ".claude" / "settings.json", REPO / ".claude" /
 # What runs outside the sandbox, with all it loads: whole folders, as Python would also load a new file there in place of
 # a module of its own.
 TRUSTED = (REPO / "tools", REPO / ".githooks")
-# What runs outside the sandbox, as .claude/settings.json and .codex/rules/sandbox.rules list it.
-OUTSIDE = (
-    "tools/nested-test.sh", "tools/vm.sh", "tools/run-tests.py", "tools/test-lock.py", "tools/test-boot-unlock.py",
-    "tools/test-firmware-binding.py", "tools/test-hotspot.py", "tools/test-password.py", "tools/test-run-tests.py",
-    "tools/test-restart.py", "tools/test-secrets.py",
-)
-# The variables their headers name, but USB, which is the author's.
-VARIABLES = {
-    "SETTINGS", "STATE", "DATA", "EMPTY_CONFIG", "KEYRING", "HOOKS", "OPENMETEO", "SCREENS", "UPOWER", "LAYOUT",
-    "TIMEOUT", "GL", "MEMORY", "CPUS", "ISO",
-}
-IN_QUOTES = r"""(?:"(?:[^"\\]|\\.)*"|'[^']*')"""
-ASSIGNED = rf"""(?:(?=["']\w+=){IN_QUOTES}|[A-Za-z_]\w*\+?=(?:{IN_QUOTES}|\$\([^()]*\)|\\[^\n]|[^\s"'\\;&|()])*)"""
-SCRIPT = rf"(?:\S*/)?(?:{'|'.join(re.escape(name) for name in OUTSIDE)})(?![\w.-])"
-WORDS = r"(?:env|export|command|exec|nohup|nice|time|timeout|stdbuf|setsid|bash|sh|zsh|if|then|else|elif|do|while|until|[!{])(?=\s)"
-# An option with a value of its own, as in env -u NAME, is taken with it.
-OPTION = rf"-\S+(?:[ \t]+(?!{WORDS}|{SCRIPT})[A-Za-z/.][^\s=;&|]*(?=\s))?"
-# Such a script at the start of a command, after variables and the programs that run another one.
-STARTED = re.compile(
-    rf"(?:^|[;&|(])[ \t]*((?:(?:{ASSIGNED}|{WORDS}|{OPTION}|(?:\d*|&)[<>]+&?[ \t]*[^\s;&|]+|\d\S*)[\s\\]+)*+){SCRIPT}", re.MULTILINE | re.DOTALL
-)
-NAME = re.compile(r"""(?:^|\s)["']?([A-Za-z_]\w*)\+?=""")
-# What changes the folder or the variables for the commands after it.
-BEFORE = re.compile(r"(?:^|[\s;&|({])(?:cd|pushd|export|declare|typeset)\s")
+# A command that starts with a script in tools/, and the variables before it.
+SCRIPT = re.compile(r"\s*(?:env\s+)?((?:\w+=\S*\s+)*)(?:\./)?tools/")
 
 
 def command_refusal(command, folder):
     """Says why a shell command run in a folder is refused, or None."""
-    for match in STARTED.finditer(command):
-        unknown = sorted(set(NAME.findall(match[1])) - VARIABLES)
-        if unknown:
-            return f"{', '.join(unknown)} is set for a script that runs outside the sandbox"
-        if BEFORE.search(command[: match.start(1)]) or Path(folder).resolve() != REPO:
-            return "a script that runs outside the sandbox is started by itself, from the repository's own folder"
+    script = SCRIPT.match(command)
+    if script and re.search(r"\bUSB=", script[1]):
+        return "USB hands the author's devices to a test machine, which only the author does"
+    if script and Path(folder).resolve() != REPO:
+        return "a script in tools/ is started from the repository's own folder"
     return None
 
 

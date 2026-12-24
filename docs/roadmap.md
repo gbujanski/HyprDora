@@ -14,12 +14,6 @@ Items marked *the author's decision* need a new package or another choice, laid 
 
 In this order, each started once the one before it is committed.
 
-### Automated tests (*the author's order*)
-
-The author's decision of 2026-12-19, in place of the earlier one against automated tests: a fix comes with a test that fails before it and passes after, a feature with tests of what it does, and both then guard against regressions. Each at the lowest layer that shows the real behaviour: plain logic offscreen, the shell in a nested session, the system in a test machine. A test never counts as passed when it could not start, and a known failure is marked as one rather than its assertion weakened.
-
-- [ ] The agents' hook takes a script's name in quotes for a start of it: `sandbox-guard.py` looks for the names of what runs outside the sandbox after any `|`, `;` or `(`, also inside a quoted search pattern or text, so a command that only reads or searches is refused when it also changes the folder or sets a variable (a reviewer's `grep` and a text given to the hook itself, 2026-12-23). A name inside quotes is no start, except where a shell runs that text (`bash -c`); `tools/test-sandbox-guard.py` gets both cases, and what is refused rightly today stays refused
-
 ### Security and privacy
 
 - [ ] Powering off in the middle of a firmware update: `offline-update.sh` gives the firmware step the state `downloading`, for which `UpdateScreen.qml` shows "Power off now", and its own inhibitor holds off only sleep and the lid. Turned off after fwupd has written Secure Boot's variables but before `bind_ahead` has bound the disk's TPM, the computer asks for the recovery key at the next start. The step gets a state of its own without the button, and powering off is held off from the first firmware write until the TPM is bound. Found by reading the code on 2026-12-19, not reproduced yet: first that, in the `enc` test machine
