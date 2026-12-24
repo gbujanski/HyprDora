@@ -162,8 +162,7 @@ lint-workarounds:
 	@git ls-files -co --exclude-standard -z shell hypr configs packaging kickstart tools | \
 		python3 -I tools/check-workarounds.py docs/workarounds.md
 
-# The hook for what the coding agents' sandbox leaves open, and the scripts that run outside it, still refuse and
-# allow what they should.
+# What keeps coding agents and tests off the computer they run on is still there.
 lint-guard:
 	@python3 -I tools/test-sandbox-guard.py
 	@python3 -I tools/test-confine.py

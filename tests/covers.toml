@@ -106,7 +106,7 @@
 "tools/test-vm-script.py" = ["tools/vm.sh", "tools/confine.py"]
 "tools/test-vm-log.py" = ["tools/test_vm.py"]
 "tools/test-run-tests.py" = ["tools/run-tests.py", "tools/confine.py", "tools/for-change.py", "tools/test_git.py"]
-"tools/test-sandbox-guard.py" = ["tools/sandbox-guard.py", "tools/edited_files.py", ".claude/settings.json", ".codex/**"]
+"tools/test-sandbox-guard.py" = ["tools/sandbox-guard.py", ".claude/settings.json"]
 
 # What it leaves out, as commands: tests that take long, and checks by another program.
 [by-hand]

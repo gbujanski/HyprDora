@@ -1,7 +1,6 @@
 ---
 paths:
   - "tools/sandbox-guard.py"
-  - "tools/edited_files.py"
   - "tools/confine.py"
   - "tools/confine.sh"
   - "tools/headless-session.sh"
@@ -11,7 +10,6 @@ paths:
   - "tools/format-on-edit.sh"
   - "tools/workaround-guard.py"
   - ".claude/settings.json"
-  - ".codex/**"
 ---
 
 # What keeps tests and agents off the author's system

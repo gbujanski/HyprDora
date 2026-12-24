@@ -22,7 +22,10 @@
     ]
   },
   "permissions": {
+    "blockWritesOutsideWorkingDirectories": true,
     "ask": [
+      "Edit(/tools/**)",
+      "Edit(/.githooks/**)",
       "Bash(git push *)",
       "Bash(git push)"
     ],
@@ -37,23 +40,23 @@
       "Read(~/.local/share/keyrings/**)",
       "Edit(~/.claude/settings.json)",
       "Edit(/.claude/settings.json)",
-      "Edit(/.claude/settings.local.json)",
-      "Edit(/.codex/**)"
+      "Edit(/.claude/settings.local.json)"
     ]
   },
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|Monitor|Edit|Write|NotebookEdit",
+        "matcher": "Bash|Monitor",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"$CLAUDE_PROJECT_DIR\"/tools/sandbox-guard.py || exit 2"
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR\"/tools/sandbox-guard.py",
+            "onFailure": "block"
           }
         ]
       },
       {
-        "matcher": "Edit|Write",
+        "matcher": "Read|Edit|Write",
         "hooks": [
           {
             "type": "command",

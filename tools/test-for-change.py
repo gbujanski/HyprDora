@@ -26,7 +26,7 @@ CASES = {
     "shell/components/Exclusive.js": f"rules: {QML}\ntests: tests/unit/tst_Exclusive.qml, {SETTINGS}",
     "tests/unit/tst_Levels.qml": f"rules: {TESTS}\ntests: tests/unit/tst_Levels.qml, tools/test-for-change.py",
     "tools/test-hotspot.py": f"rules: {TESTS}\nby hand: tools/test-hotspot.py",
-    "tools/edited_files.py": f"rules: {SANDBOX}\ntests: tools/test-sandbox-guard.py",
+    "tools/sandbox-guard.py": f"rules: {SANDBOX}\ntests: tools/test-sandbox-guard.py",
     "tools/portal-protocols.sh": f"rules: {SECURITY}\nno test: tools/portal-protocols.sh",
     "kickstart/gone.ks": f"rules: {SECURITY}\nno test: kickstart/gone.ks",
     "docs/testing.md": "",

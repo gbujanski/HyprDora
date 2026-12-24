@@ -63,7 +63,7 @@ The tests that are scripts of their own:
 
 | Test | What it checks |
 |---|---|
-| `tools/test-sandbox-guard.py` | what the hook for coding agents refuses, asks about and lets through, that the lists of what runs outside their sandbox agree, and that shell commands cannot write to it; part of `make lint` |
+| `tools/test-sandbox-guard.py` | what keeps a coding agent off the computer: the commands its hook refuses and lets through, and that the settings still have the sandbox, the refusal of edits outside the repository and the question before those in `tools/`; part of `make lint` |
 | `tools/test-confine.py` | that the nested test and the test machine refuse paths outside the repository; part of `make lint` |
 | `tools/test-for-change.py` | what `tools/for-change.py` names for a change, and that `tests/covers.toml` is complete; part of `make lint` |
 | `tools/test-pre-commit.py` | that the hook before a commit checks what is committed and stops what fails; part of `make test` |
