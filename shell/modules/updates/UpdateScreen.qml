@@ -8,14 +8,20 @@ import qs.services
 // Full screen while updates download before an offline update, held as a session lock, so the desktop, its
 // shortcuts and applications are out of reach; only volume, brightness and the power button work. It shows
 // how many updates and megabytes have downloaded, and what firmware waits for a later update. Power
-// off now is the only way out while it downloads; after a failure, which changed nothing yet, as firmware
-// installs last and its own failures do not stop the update, it can also try again or return to the desktop. The progress is on the screen that had focus; other screens stay black.
+// off now is the only way out while it downloads, and there is none while firmware installs. A failed download
+// has changed nothing yet, as firmware installs last, so it can also try again or return to the desktop, and go
+// on without firmware when only that failed. The progress is on the screen that had focus; other screens stay
+// black.
 Scope {
     id: root
 
     property var mainScreen: null
     readonly property var progress: Updates.progress ?? ({})
     readonly property string phase: progress.state ?? "preparing"
+    readonly property bool failed: phase === "failed" || phase === "firmwareFailed"
+    // Not while firmware installs: turned off before the disk's TPM is bound to it, the computer would ask for the
+    // recovery key.
+    readonly property bool canPowerOff: phase === "preparing" || phase === "downloading"
 
     Connections {
         target: Updates
@@ -54,7 +60,7 @@ Scope {
                         width: Theme.px(18)
                         height: Theme.px(18)
                         color: Theme.accent
-                        running: root.phase !== "failed"
+                        running: !root.failed
                     }
 
                     Label {
@@ -67,8 +73,12 @@ Scope {
                             switch (root.phase) {
                             case "downloading":
                                 return I18n.t("updates.screen.downloading");
+                            case "firmware":
+                                return I18n.t("updates.screen.firmware");
                             case "restarting":
                                 return I18n.t(root.progress.mode === "poweroff" ? "updates.screen.poweringOff" : "updates.screen.restarting");
+                            case "firmwareFailed":
+                                return I18n.t("updates.screen.firmwareFailed");
                             case "failed":
                                 return I18n.t("updates.screen.failed");
                             default:
@@ -81,7 +91,7 @@ Scope {
                 Meter {
                     width: parent.width
                     implicitHeight: Theme.px(6)
-                    visible: root.phase !== "failed"
+                    visible: !root.failed
                     fillColor: Theme.accent
                     value: {
                         const p = root.progress;
@@ -108,12 +118,21 @@ Scope {
                     }
                 }
 
+                Label {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    visible: root.phase === "firmware"
+                    wrapMode: Text.Wrap
+                    color: Theme.muted
+                    text: I18n.t("updates.screen.keepOn")
+                }
+
                 // Firmware left for a later update: on battery, or after the disk's TPM, which the user was
                 // not warned of or chose not to install.
                 Label {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
-                    visible: root.phase !== "failed" && (root.progress.firmwareWaiting ?? 0) > 0
+                    visible: !root.failed && (root.progress.firmwareWaiting ?? 0) > 0
                     wrapMode: Text.Wrap
                     color: Theme.muted
                     text: I18n.t("updates.screen.firmwareWaiting")
@@ -122,7 +141,7 @@ Scope {
                 Label {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
-                    visible: root.phase !== "failed" && (root.progress.firmwareHeld ?? 0) > 0
+                    visible: !root.failed && (root.progress.firmwareHeld ?? 0) > 0
                     wrapMode: Text.Wrap
                     color: Theme.muted
                     text: I18n.t("updates.screen.firmwareHeld")
@@ -131,7 +150,7 @@ Scope {
                 Label {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
-                    visible: root.phase === "failed" && text !== ""
+                    visible: root.failed && text !== ""
                     wrapMode: Text.Wrap
                     color: Theme.muted
                     text: root.progress.message ?? ""
@@ -145,12 +164,18 @@ Scope {
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: Theme.px(8)
-                    visible: root.phase === "failed"
+                    visible: root.failed
 
                     TextButton {
                         primary: true
                         text: I18n.t("updates.screen.retry")
                         onClicked: Updates.retryOffline()
+                    }
+
+                    TextButton {
+                        visible: root.phase === "firmwareFailed"
+                        text: I18n.t("updates.screen.skipFirmware")
+                        onClicked: Updates.skipFirmware()
                     }
 
                     TextButton {
@@ -167,7 +192,7 @@ Scope {
                 // While downloading, powering off is the only way out; the next attempt resumes the download.
                 TextButton {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    visible: root.phase === "preparing" || root.phase === "downloading"
+                    visible: root.canPowerOff
                     text: I18n.t("updates.screen.poweroffNow")
                     onClicked: Quickshell.execDetached(["systemctl", "poweroff"])
                 }

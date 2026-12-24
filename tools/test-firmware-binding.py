@@ -15,6 +15,13 @@ build/vm/enc/password and build/vm/enc/recovery-key.
                   same, and the start asks for the recovery key, as the warning said
     unbound       the binding failing after the write: it installs, the restart goes on, and the start
                   asks for the recovery key
+    download-retry  the firmware's download failing once: the screen says so, and trying again installs it
+    download-skip  another file downloaded than the one asked for: it is refused, and going on without the
+                  firmware leaves it waiting
+    restart-early  a restart asked for in the session after the write and before the binding: it is refused,
+                  and the start opens with the password
+    unheld        powering off cannot be held off, as when the computer already powers off: the revocation
+                  list waits and the start opens as before
     password-change  the account's password changed between a binding ahead and its restart: both
                   bindings take the new one
 Without a SCENARIO all of them run, about four minutes each.
@@ -33,6 +40,7 @@ import re
 import shlex
 import subprocess
 import sys
+import threading
 import time
 
 # Beside this file, here and in the machine, where Python's isolated mode does not look.
@@ -47,7 +55,7 @@ SCENARIOS = re.findall(r"^    ([a-z-]+)  ", __doc__, re.MULTILINE)
 SCRIPT = f"/var/tmp/{pathlib.Path(__file__).name}"  # noqa: S108
 HELPER = "/usr/libexec/hyprdora/boot-unlock"
 LOG = "/var/tmp/firmware-binding.log"  # noqa: S108
-FAILING = "/var/tmp/boot-unlock-failing"  # noqa: S108
+STATUS = pathlib.Path("/run/hyprdora/offline-update.json")
 # Written in the test machine alone, by prepare: the account's password for the stand-in, read by root alone,
 # and the mark without which --drive refuses, as it starts an update at restart wherever it runs.
 PASSWORD = "/root/test-firmware-binding-password"  # noqa: S105
@@ -56,15 +64,47 @@ FAILING_HELPER = """#!/bin/bash
 [ "$1" != {command} ] || {{ cat >/dev/null; echo '{{"result": "failed", "message": "test"}}'; exit 1; }}
 exec /var/tmp/boot-unlock.real "$@"
 """
+# logind refusing to hold off powering off, the update's other holds the real ones.
+UNHELD_INHIBIT = """#!/bin/bash
+[ "$1" != --what=shutdown ] || exit 1
+exec /var/tmp/systemd-inhibit.real "$@"
+"""
+# fwupdmgr's downloads: the first fails, with a server's page as its reason, or each gives another file than asked for.
+DOWNLOAD_FAILS_ONCE = """#!/bin/bash
+[ "$1" != download ] || [ -e /var/tmp/download-failed ] || { touch /var/tmp/download-failed; printf '<p>\\t"404"</p>\\r\\n'; exit 1; }
+exec /var/tmp/fwupdmgr.real "$@"
+"""
+DOWNLOAD_WRONG = """#!/bin/bash
+[ "$1" != download ] || { echo other >"$(basename "$2")"; exit; }
+exec /var/tmp/fwupdmgr.real "$@"
+"""
+# The binding held up while the user's session asks for a restart; what the update's screen was told then and
+# what the restart answered are kept in EARLY.
+EARLY = "/var/tmp/restart-early"  # noqa: S108
+EARLY_HELPER = f"""#!/bin/bash
+if [ "$1" = firmware-bind ]; then
+    request=$(cat)
+    install -d -o tester {EARLY}
+    cp /run/hyprdora/offline-update.json {EARLY}/status
+    export XDG_RUNTIME_DIR=/run/user/$(id -u tester)
+    export HYPRLAND_INSTANCE_SIGNATURE=$(ls "$XDG_RUNTIME_DIR/hypr" | head -1)
+    runuser -u tester -- hyprctl dispatch 'hl.dsp.exec_cmd([[systemctl reboot >{EARLY}/answer 2>&1; echo exit $? >>{EARLY}/answer]])' >&2
+    sleep 20
+    exec /var/tmp/boot-unlock.real "$@" <<<"$request"
+fi
+exec /var/tmp/boot-unlock.real "$@"
+"""
 
 
-def drive(choice):
+def drive(choice, failed="quit"):
     """In the machine, as the shell: starts the update at restart as the firmware warning's choice would, and
     answers it; notes each line it says in LOG.
 
     Args:
         choice: "firmware", with the devices the warning would name, "unseen", with none of them, or
             "without".
+        failed: the button pressed once the screen says that the firmware could not be downloaded, noted in LOG:
+            "retry", "skip" or "quit".
     """
     try:
         password = pathlib.Path(PASSWORD).read_text().strip()
@@ -91,6 +131,17 @@ def drive(choice):
         stdout=subprocess.PIPE,
         text=True,
     )
+
+    def press():
+        """Follows the progress as the update screen does, and answers the first failed download of firmware."""
+        while not STATUS.exists() or json.loads(STATUS.read_text())["state"] != "firmwareFailed":
+            time.sleep(0.5)
+        log.write(f"{time.strftime('%H:%M:%S')} firmwareFailed\n")
+        log.flush()
+        update.stdin.write(failed + "\n")
+        update.stdin.flush()
+
+    threading.Thread(target=press, daemon=True).start()
     for line in update.stdout:
         log.write(f"{time.strftime('%H:%M:%S')} {line}")
         log.flush()
@@ -186,21 +237,38 @@ b.write_file(b.FIRMWARE_STATE, [json.dumps(state)], 0o600)
             self.opened_by_password(state)
             self.check(state["tokens"] == 1, f"{state['tokens']} TPM bindings left")
 
-    def update(self, answer, text=()):
-        """Starts the update at restart through the stand-in and waits for the start after it."""
-        command = shlex.join(["python3", "-I", SCRIPT, "--drive", answer])
-        self.check(vm("restarting", command, *text) == 0, "the start after the update")
+    def update(self, *answers):
+        """Starts the update at restart through the stand-in, with drive's arguments, and waits for the start after it."""
+        command = shlex.join(["python3", "-I", SCRIPT, "--drive", *answers])
+        self.check(vm("restarting", command) == 0, "the start after the update")
+        left = root("downloads left", "find /var/tmp -maxdepth 1 -name 'hyprdora-firmware.*'")
+        self.check(left == "", f"downloaded firmware left: {left}")
         return self.state()
 
-    def bind(self):
-        state = self.update("firmware")
+    def installed(self, *answers):
+        state = self.update("firmware", *answers)
         self.check(state["log"][:3] == ["started", "firmware", "password"], f"what it said: {state['log']}")
         self.opened_by_password(state)
         self.check(state["tokens"] == 1, f"{state['tokens']} TPM bindings left")
         self.check(state["updates"].split()[:1] == ["0"], f"firmware left: {state['updates']}")
+        return state
 
-    def waited(self, choice):
-        state = self.update(choice)
+    def bind(self):
+        self.installed()
+
+    def download_failed(self, state):
+        self.check("firmwareFailed" in state["log"], f"the failed download was not told: {state['log']}")
+
+    def download_retry(self):
+        self.replaced(DOWNLOAD_FAILS_ONCE, "/usr/bin/fwupdmgr")
+        self.download_failed(self.installed("retry"))
+
+    def download_skip(self):
+        self.replaced(DOWNLOAD_WRONG, "/usr/bin/fwupdmgr")
+        self.download_failed(self.waited("firmware", "skip"))
+
+    def waited(self, *answers):
+        state = self.update(*answers)
         self.opened_by_password(state)
         self.check(state["updates"].split()[2:3] == ["yes"], f"the revocation list did not wait: {state['updates']}")
         return state
@@ -216,14 +284,28 @@ b.write_file(b.FIRMWARE_STATE, [json.dumps(state)], 0o600)
         self.check(state["start"] == "at start: none", f"the start: {state['start']}")
         self.check(state["updates"].split()[2:3] != ["yes"], f"the revocation list waited: {state['updates']}")
 
-    def failing(self, command):
-        """Makes one of the helper's commands fail in the machine until it restarts, the rest the real one's."""
-        helper = FAILING_HELPER.format(command=command)
+    def replaced(self, script, program=HELPER):
+        """Puts a script in a program's place in the machine until it restarts, the real one in /var/tmp/NAME.real."""
+        copy = f"/var/tmp/{pathlib.Path(program).name}"  # noqa: S108
         prepare = (
-            f"cp {HELPER} /var/tmp/boot-unlock.real && "
-            f"install -m 755 /dev/stdin {FAILING} <<'SH' && mount --bind {FAILING} {HELPER}\n{helper}SH"
+            f"cp {program} {copy}.real && "
+            f"install -m 755 /dev/stdin {copy}.test <<'SH' && mount --bind {copy}.test {program}\n{script}SH"
         )
-        self.check(root("the failing helper", prepare) is not None, "the failing helper")
+        what = f"the stand-in for {program}"
+        self.check(root(what, prepare) is not None, what)
+
+    def failing(self, command):
+        """Makes one of the helper's commands fail, the rest the real one's."""
+        self.replaced(FAILING_HELPER.format(command=command))
+
+    def restart_early(self):
+        self.replaced(EARLY_HELPER)
+        state = self.update("firmware")
+        status, _, answer = (root("the early restart", f"cat {EARLY}/status; echo; cat {EARLY}/answer") or "").partition("\n\n")
+        self.check('"state":"firmware"' in status, f"what the screen was told: {status}")
+        self.check("exit 1" in answer, f"the restart was not refused: {answer}")
+        self.opened_by_password(state)
+        self.check(state["tokens"] == 1, f"{state['tokens']} TPM bindings left")
 
     # The TPM refuses the PIN at these starts, which then take the recovery key.
     def unpredictable(self):
@@ -235,6 +317,10 @@ b.write_file(b.FIRMWARE_STATE, [json.dumps(state)], 0o600)
     def unbound(self):
         self.failing("firmware-bind")
         self.asks_for_key(self.update("firmware"))
+
+    def unheld(self):
+        self.replaced(UNHELD_INHIBIT, "/usr/bin/systemd-inhibit")
+        self.waited("firmware")
 
     def password_change(self):
         new = secret("password") + "-2"
@@ -292,7 +378,7 @@ def prepare():
 
 def main():
     if sys.argv[1:2] == ["--drive"]:
-        drive(sys.argv[2])
+        drive(*sys.argv[2:])
         return 0
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("scenario", nargs="*", metavar="SCENARIO")

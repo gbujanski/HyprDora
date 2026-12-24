@@ -15,12 +15,14 @@
 #   polkit prompt; otherwise it prints "no password", and the start asks for the recovery key, as the
 #   warning said.
 # Usage: offline-update run reboot|poweroff [firmware]
-#   The service itself. Sleep and the lid switch are held off while it runs. Progress goes to $status as
+#   The service itself. Sleep and the lid switch are held off while it runs, and powering off and restarting
+#   from the first firmware until the disk's TPM is bound to what was written. Progress goes to $status as
 #   JSON: { mode, state, done, total, bytes, totalBytes, firmwareWaiting, firmwareHeld, message }, with state
-#   one of preparing, downloading, restarting or failed; firmwareWaiting counts firmware left for a later
+#   one of preparing, downloading, firmwareFailed, firmware, restarting or failed; firmwareWaiting counts firmware left for a later
 #   update as it needs AC power, firmwareHeld firmware left as the user was not warned of it. After a
 #   failure it reads one command from stdin: "retry" tries again, "quit" or the end of input gives up and
-#   leaves the system as it was.
+#   leaves the system as it was. After firmwareFailed, when firmware could not be downloaded, "skip" goes on
+#   with what could, leaving the rest for a later update.
 set -u
 
 mode=${2:-}
@@ -67,7 +69,9 @@ tpmOptions=() unlock="" decided=""
 
 # Writes the progress for the shell, replacing the file in one step so it never reads half of it.
 write_status() {
-    local text=${message//\\/\\\\}
+    # Without control characters, such as the carriage return of a server's error page, which JSON does not take.
+    local text=${message//[[:cntrl:]]/ }
+    text=${text//\\/\\\\}
     text=${text//\"/\\\"}
     install -d -m 755 /run/hyprdora
     printf '{"mode":"%s","state":"%s","done":%d,"total":%d,"bytes":%d,"totalBytes":%d,"firmwareWaiting":%d,"firmwareHeld":%d,"message":"%s"}\n' \
@@ -96,7 +100,7 @@ say() {
 # otherwise only the devices the user was warned of and chose, with the password to bind the TPM ahead of the
 # restart when that can be worked out. Nothing is written yet.
 decide_tpm() {
-    local line result release releases=()
+    local line result release named=()
     decided=yes
     result=$(/usr/libexec/hyprdora/boot-unlock firmware-ready </dev/null)
     if [[ $result == *'"off"'* ]]; then
@@ -106,8 +110,8 @@ decide_tpm() {
     tpmOptions=(--hold-tpm)
     [ "$firmwareChosen" = firmware ] || return
     say firmware
-    read -r -t 60 -a releases || return
-    for release in "${releases[@]}"; do
+    read -r -t 60 -a named || return
+    for release in "${named[@]}"; do
         # The version is only compared with fwupd's own, so any text but "=" will do.
         if [[ $release =~ ^[0-9a-f]{40}=[^=]{1,128}$ ]]; then
             tpmOptions+=(--allow "$release")
@@ -139,8 +143,75 @@ bind_ahead() {
     [[ $result == *'"result": "done"'* ]] || echo "no binding ahead of the restart: $(tail -n 1 <<<"$result")" >&2
 }
 
+# Holds off powering off and restarting until release_power, or until this script ends, which closes the pipe
+# that cat waits on. Returns once logind has it, or fails when logind refuses, as when the computer is already
+# powering off. Bash forgets HOLD as soon as its command has ended, so each part of it may be missing.
+hold_power() {
+    local answer=""
+    coproc HOLD {
+        exec systemd-inhibit --what=shutdown --who=HyprDora --why="Installing firmware" --mode=block \
+            sh -c 'echo held; exec cat'
+    }
+    local pipe=${HOLD[0]:-}
+    [ -n "$pipe" ] && read -r answer <&"$pipe"
+    [ "$answer" = held ]
+}
+
+# logind refuses this script's own restart too while the hold lasts, so its end is waited for.
+release_power() {
+    local pipe=${HOLD[1]:-} holder=${HOLD_PID:-}
+    [ -z "$pipe" ] || exec {pipe}>&-
+    [ -z "$holder" ] || wait "$holder"
+}
+
+# The firmware to install, as firmware-updates --releases prints it, and the folder it is downloaded to, each
+# file named by its checksum.
+releases="" downloaded="" firmwareDir=""
+
+# Downloads the firmware in $releases, leaving out what an earlier try has downloaded. Nothing is written to a
+# device, so it can be stopped at any time. Fails when a file did not come whole, with the last reason in
+# $message, once all were tried, as one maker's broken file must not keep the others back; $downloaded holds the
+# releases whose files are there.
+download_firmware() {
+    local doneBefore=$done bytesBefore=$bytes device checksum size location part problem=""
+    downloaded=""
+    [ -n "$firmwareDir" ] || firmwareDir=$(mktemp -d /var/tmp/hyprdora-firmware.XXXXXX) || return 1
+    part=$firmwareDir/part
+    while IFS=$'\t' read -r device checksum size location; do
+        if [ ! -e "$firmwareDir/$checksum" ]; then
+            rm -rf "$part"
+            mkdir "$part"
+            # fwupdmgr names the file itself, in the folder it runs in.
+            if [ "$checksum" = - ] || [ "$location" = - ]; then
+                message="fwupd: no address or checksum for the file"
+                continue
+            elif ! problem=$(cd "$part" && fwupdmgr download "$location" 2>&1 </dev/null); then
+                message="fwupd: $(tail -n 1 <<<"$problem")"
+                continue
+            elif [ "$(cat "$part"/* | sha256sum)" != "$checksum  -" ]; then
+                message="fwupd: wrong checksum"
+                continue
+            elif ! mv "$part"/* "$firmwareDir/$checksum"; then
+                message="fwupd: the file could not be kept"
+                continue
+            fi
+        fi
+        downloaded+=${downloaded:+$'\n'}$device$'\t'$checksum$'\t'$size$'\t'$location
+        done=$((done + 1)) bytes=$((bytes + size))
+        write_status
+    done <<<"$releases"
+    [ -z "$message" ] || done=$doneBefore bytes=$bytesBefore
+    [ -z "$message" ]
+}
+
+remove_firmware() {
+    [ -z "$firmwareDir" ] || rm -rf "$firmwareDir"
+    firmwareDir=""
+}
+
 finish() {
     rm -f "$status" "$status.new"
+    remove_firmware
 }
 trap finish EXIT
 
@@ -213,25 +284,53 @@ attempt() {
         return 1
     fi
 
-    # Last, so powering off while the packages download leaves the firmware as it was. fwupd downloads each
-    # release, writes Secure Boot's variables at once and leaves the rest for the computer to install at the
-    # next start; 2 means nothing was left to do. A device that fails does not stop the update: what fwupd
-    # wrote for the others takes effect at this restart, and the failed one stays in the update list.
+    # The firmware last, so powering off while anything downloads leaves it as it was. All of it is downloaded
+    # before any is written, as a write must not be stopped.
+    releases=""
     if [ "${firmware:-0}" -gt 0 ]; then
-        local result device
-        state=downloading
-        write_status
-        while IFS= read -r device; do
-            result=0
-            errors=$(fwupdmgr update "$device" --assume-yes --no-reboot-check --no-unreported-check \
-                --no-metadata-check 2>&1 </dev/null) || result=$?
-            if [ "$result" -ne 0 ] && [ "$result" -ne 2 ]; then
-                echo "firmware update of $device failed ($result): $(tail -n 1 <<<"$errors")" >&2
-            fi
-        done < <(/usr/libexec/hyprdora/firmware-updates "${options[@]}" --ids)
-        # Once: after a failed restart, a retry finds them written.
-        [ "$keys" = yes ] && [ -n "$unlock" ] && bind_ahead
+        releases=$(/usr/libexec/hyprdora/firmware-updates "${options[@]}" --releases)
     fi
+    while [ -n "$releases" ]; do
+        state=downloading message=""
+        write_status
+        download_firmware && break
+        state=firmwareFailed
+        write_status
+        read -r command || command=quit
+        case "$command" in
+            retry) ;;
+            skip)
+                releases=$downloaded
+                break
+                ;;
+            *) exit 1 ;;
+        esac
+    done
+
+    # fwupd writes Secure Boot's variables at once and leaves the rest for the computer to install at the next
+    # start; 2 means nothing was left to do. A device that fails does not stop the update: what fwupd wrote for
+    # the others takes effect at this restart, and the failed one stays in the update list.
+    if [ -n "$releases" ]; then
+        local result device checksum
+        state=firmware
+        write_status
+        if hold_power; then
+            while IFS=$'\t' read -r device checksum _; do
+                result=0
+                errors=$(fwupdmgr local-install "$firmwareDir/$checksum" "$device" --assume-yes --no-reboot-check \
+                    --no-unreported-check --no-metadata-check 2>&1 </dev/null) || result=$?
+                if [ "$result" -ne 0 ] && [ "$result" -ne 2 ]; then
+                    echo "firmware update of $device failed ($result): $(tail -n 1 <<<"$errors")" >&2
+                fi
+            done <<<"$releases"
+            # Once: after a failed restart, a retry finds them written.
+            [ "$keys" = yes ] && [ -n "$unlock" ] && bind_ahead
+        else
+            echo "firmware left for a later update, as powering off could not be held off" >&2
+        fi
+        release_power
+    fi
+    remove_firmware
     # Packages already downloaded earlier are not listed, so the count may stop short of the total.
     done=$total bytes=$totalBytes state=restarting
     write_status

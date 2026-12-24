@@ -214,8 +214,8 @@ Singleton {
     // "reboot" or "poweroff" from the click until the download stops; "" otherwise.
     property string preparing: ""
     // Progress of the download before an offline update, written by the offline-update service:
-    // { mode, state: "preparing" | "downloading" | "restarting" | "failed", done, total, bytes, totalBytes,
-    // message }, or null when none runs. While it is set, the update screen locks the session.
+    // { mode, state: "preparing" | "downloading" | "firmwareFailed" | "firmware" | "restarting" | "failed", done,
+    // total, bytes, totalBytes, message }, or null when none runs. While it is set, the update screen locks the session.
     property var progress: null
     readonly property bool updating: progress !== null
     // "reboot" or "poweroff" while the warning of tpmFirmware waits for the user's choice; "" otherwise.
@@ -342,6 +342,12 @@ Singleton {
     function retryOffline() {
         if (offline.running)
             offline.write("retry\n");
+    }
+
+    /** After a failed download of firmware, goes on without what is missing, which stays among the updates. */
+    function skipFirmware() {
+        if (offline.running)
+            offline.write("skip\n");
     }
 
     /** After a failed download, gives up and returns to the desktop; nothing has changed. */

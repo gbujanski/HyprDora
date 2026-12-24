@@ -1,0 +1,16 @@
+import Quickshell.Io
+
+    // The update at restart as offline-update would report it, for HOOKS=updates.
+    IpcHandler {
+        target: "updatescreen"
+
+        // Shows the screen in a state of the update, or ends it for an empty one.
+        function follow(state: string): void {
+            Updates.progress = state === "" ? null : { mode: "reboot", state: state, done: 3, total: 4, bytes: 3e6, totalBytes: 4e6 };
+        }
+
+        // The state shown and whether powering off is offered, or "none" without an update.
+        function state(): string {
+            return Updates.updating ? `${root.phase} ${root.canPowerOff}` : "none";
+        }
+    }

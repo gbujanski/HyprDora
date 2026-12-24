@@ -37,6 +37,11 @@
     "shell/modules/launcher/**",
     "tools/test-hooks/launcher/**",
 ]
+"tests/integration/update-screen.sh" = [
+    "shell/services/Updates.qml",
+    "shell/modules/updates/UpdateScreen.qml",
+    "tools/test-hooks/updates/**",
+]
 "tests/integration/restart.sh" = [
     "shell/config/Settings.qml",
     "shell/services/Accessibility.qml",
