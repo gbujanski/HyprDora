@@ -16,7 +16,6 @@ In this order, each started once the one before it is committed.
 
 ### Security and privacy
 
-- [ ] A Nextcloud account removed while its password may still work: when the keyring does not give the app password, `OnlineAccounts.qml` skips revoking it and reports success, and a failed removal from the keyring is not noticed either. Revoking and removing are checked apart; with the keyring unavailable the account stays, to try again, and the user hears that access may still work
 - [ ] Notifications and what they give away, two faults: an icon address such as `https://…` from the sender reaches `Image` in `NotificationCard.qml`, so showing a banner can call the sender's server, against `docs/security.md`, and the address stays in the history; only local files and icon names are to be taken. And `notifications.describe()` over IPC returns every title and text, the archived ones too; it is to say what tests need without them
 - [ ] The administrator's password is held in the shell's memory for a firmware update only as long as it must be; today until the update ends. With tests of its life: a success, a failure, a cancel
 - [ ] Banners hidden while the screen is shared, with a switch in the settings, on by default (decided by the author): the history is kept, Do Not Disturb is left as it was, and a critical system warning may still show without private text. `Privacy.qml` knows of a capture and leaves out the shell's own recording.

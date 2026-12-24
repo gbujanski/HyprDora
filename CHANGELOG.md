@@ -26,6 +26,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - The magnifier keeps the magnification chosen when the shell starts and after quick steps with its shortcuts; before, it could end up at another one, and it went off for a moment at the start
 - When the shell stops behind a lock screen that is not the session's first, the login screen comes back as it should, rather than Hyprland's message about a dead lock screen
 - When an earlier password or key of the disk could not be removed and still opens it, a notification says so, during Do Not Disturb too; before, only the settings did, and closing them lost the message
+- Signing out of a Nextcloud account no longer passes over an app password that may still work: when the keyring is locked or does not answer, the account stays, to try again, and a notification says so; when the password is gone from the keyring, a notification says to remove the access on the server
 
 ### Security
 

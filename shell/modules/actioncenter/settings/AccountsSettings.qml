@@ -33,6 +33,7 @@ Column {
             trailing: TextButton {
                 anchors.verticalCenter: parent.verticalCenter
                 text: I18n.t("accounts.signOut")
+                active: !OnlineAccounts.removing
                 onClicked: OnlineAccounts.remove(account.modelData)
             }
         }

@@ -32,6 +32,7 @@ Singleton {
     property string state: ""
     property string error: ""
     property var flow: null
+    readonly property alias removing: remover.running
 
     /**
      * Keyring key of an account.
@@ -81,10 +82,13 @@ Singleton {
     }
 
     /**
-     * Signs an account out: the app password is revoked on the server and removed from the keyring.
+     * Signs an account out: the app password is revoked on the server and removed from the keyring. While the
+     * keyring keeps it, the account stays, to try again.
      * @param {object} account  account from accounts
      */
     function remove(account) {
+        if (removing)
+            return;
         remover.account = account;
         remover.running = true;
     }
@@ -232,7 +236,8 @@ Singleton {
         }
     }
 
-    // Signing out: the stored app password is read, revoked on the server, then removed locally.
+    // Signing out. Exits with 0 when the app password no longer works, 1 when it may still work but is not on
+    // this computer any more, and 2 when the keyring did not give it or did not remove it.
     Process {
         id: remover
 
@@ -241,22 +246,27 @@ Singleton {
         command: ["sh", "-c", `
             # Backslashes and quotes are escaped and line breaks dropped, so no value can add an option.
             quoted() { printf '%s' "$1" | sed -e 's/[\\\\"]/\\\\&/g' | tr -d '\\n\\r'; }
-            secret=$(secret-tool lookup application hyprdora account "$1") || secret=""
-            if [ -n "$secret" ]; then
-                printf 'url = "%s"\\nuser = "%s:%s"\\n' "$(quoted "$2/ocs/v2.php/core/apppassword")" "$(quoted "$3")" "$(quoted "$secret")" |
-                    curl -sS --fail --max-time 10 -X DELETE -H "OCS-APIRequest: true" -A HyprDora --config - >/dev/null
-                revoked=$?
-            else
-                revoked=0
+            if ! secret=$(secret-tool lookup application hyprdora account "$1") || [ -z "$secret" ]; then
+                # The lookup fails alike without the item and with its unlocking cancelled; the search also finds
+                # the items of a locked keyring, without unlocking it.
+                found=$(secret-tool search application hyprdora account "$1" 2>/dev/null) && [ -z "$found" ] && exit 1
+                exit 2
             fi
-            secret-tool clear application hyprdora account "$1"
-            exit $revoked`, "hyprdora-accounts", root.id(account ?? {}), account?.server ?? "", account?.login ?? ""]
+            status=$(printf 'url = "%s"\\nuser = "%s:%s"\\n' "$(quoted "$2/ocs/v2.php/core/apppassword")" "$(quoted "$3")" "$(quoted "$secret")" |
+                curl -sS --max-time 10 -X DELETE -H "OCS-APIRequest: true" -A HyprDora -o /dev/null -w '%{http_code}' --config -)
+            secret-tool clear application hyprdora account "$1" || exit 2
+            # Only the server's own yes counts: a redirect or a proxy's refusal says nothing of the password.
+            case $status in
+            2??) exit 0 ;;
+            *) exit 1 ;;
+            esac`, "hyprdora-accounts", root.id(account ?? {}), account?.server ?? "", account?.login ?? ""]
 
         onExited: exitCode => {
-            Settings.set("accounts", root.accounts.filter(a => root.id(a) !== root.id(account)));
-            // Offline, the app password stays valid on the server until removed there.
+            const kept = exitCode !== 0 && exitCode !== 1;
+            if (!kept)
+                Settings.set("accounts", root.accounts.filter(a => root.id(a) !== root.id(account)));
             if (exitCode !== 0)
-                Quickshell.execDetached(["notify-send", `--app-name=${I18n.t("accounts.title")}`, ...Notifications.glyphArgs(Icons.alert, "warning"), I18n.t("accounts.revokeFailedTitle"), I18n.t("accounts.revokeFailedBody", {
+                Quickshell.execDetached(["notify-send", `--app-name=${I18n.t("accounts.title")}`, ...Notifications.glyphArgs(Icons.alert, "warning"), I18n.t(kept ? "accounts.keptTitle" : "accounts.revokeFailedTitle"), I18n.t(kept ? "accounts.keptBody" : "accounts.revokeFailedBody", {
                         server: account.server
                     })]);
         }
