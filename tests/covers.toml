@@ -42,6 +42,13 @@
     "shell/modules/updates/UpdateScreen.qml",
     "tools/test-hooks/updates/**",
 ]
+"tests/integration/firmware-warning.sh" = [
+    "shell/components/RecoveryKeyCard.qml",
+    "shell/services/BootUnlock.qml",
+    "shell/services/Updates.qml",
+    "shell/modules/updates/FirmwareWarning.qml",
+    "tools/test-hooks/firmware/**",
+]
 "tests/integration/restart.sh" = [
     "shell/config/Settings.qml",
     "shell/services/Accessibility.qml",

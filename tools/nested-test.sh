@@ -47,6 +47,9 @@
 #                 `q launcherlist selected` says which row Enter would run
 #                 With settings, the settings menu open, `q settingsmenu names` lists the categories and
 #                 `q settingsmenu shown` says which one's settings are on the screen
+#                 With firmware, `q firmwaretest warn` and `close` open and close the warning of firmware that concerns
+#                 the disk's TPM; while it is open `q firmwarewarning state` says what it shows, with its errors, and
+#                 `q firmwarewarning press KEY` presses the button with that translation key's text
 #   OPENMETEO     a server of the test's own for Open-Meteo's forecast (tools/test-openmeteo.py) and a time
 #                 zone of its own (tools/test-bin/timedatectl), for the automatic time zone and the weather: the
 #                 real zone is never changed. The shell runs from a copy that waits 2 s for a zone and asks

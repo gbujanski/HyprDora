@@ -42,7 +42,7 @@ What a test needs of these, it gets from a variable, which stands in the body on
 | `SETTINGS`, `STATE`, `DATA` | starting with given settings, or with what an earlier test left, as after a restart |
 | `EMPTY_CONFIG` | a new account, with no config folders |
 | `KEYRING` | passwords and secret notes: a keyring of the test's own, never the session's |
-| `HOOKS` | driving what has no IPC and cannot be clicked: `notes`, `restart`, `launcher`, `settings` |
+| `HOOKS` | driving what has no IPC and cannot be clicked: `notes`, `restart`, `launcher`, `settings`, `firmware` |
 | `OPENMETEO` | the weather and the automatic time zone |
 | `SCREENS` | brightness, dimming when idle, the light sensor |
 | `UPOWER` | the battery panel, its warnings, the charge limit |

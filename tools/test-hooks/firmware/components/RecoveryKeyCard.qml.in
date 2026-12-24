@@ -1,0 +1,25 @@
+import Quickshell.Io
+
+    // The window around the card, the firmware warning, for HOOKS=firmware: reached from here, as nothing outside
+    // its LazyLoader can. The settings have a card too, so they stay closed meanwhile.
+    IpcHandler {
+        target: "firmwarewarning"
+
+        // The visible items of the window that pass a test.
+        function find(test: var): var {
+            const visit = item => item.visible ? [...(test(item) ? [item] : []), ...Array.from(item.children).reduce((all, child) => [...all, ...visit(child)], [])] : [];
+            let top = root.parent;
+            while (top.parent)
+                top = top.parent;
+            return visit(top);
+        }
+
+        // Presses the button with a translation key's text.
+        function press(key: string): void { find(i => i instanceof TextButton && i.text === I18n.t(key))[0].clicked(); }
+
+        // What is shown: "key" for a new recovery key, "form" for the password or "choice", then each error.
+        function state(): string {
+            const part = root.visible ? "key" : find(i => i instanceof TextField).length > 0 ? "form" : "choice";
+            return [part, ...find(i => i instanceof ErrorBanner).map(i => i.text)].join(" | ");
+        }
+    }

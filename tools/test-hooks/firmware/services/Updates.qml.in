@@ -1,0 +1,15 @@
+    // Opens and closes the warning of firmware that concerns the disk's TPM, for HOOKS=firmware.
+    IpcHandler {
+        target: "firmwaretest"
+
+        // Asks for an update at restart with such firmware, as the updates panel does; the warning holds it.
+        function warn(): void {
+            BootUnlock.owner = UserAccount.login;
+            root.firmwareList = [{ id: "test", name: "Test firmware", version: "2", tpm: true, ac: false }];
+            root.installOffline("reboot");
+        }
+        function close(): void { root.cancelWarning(); }
+        // What waits for the choice, or "" when the warning is closed.
+        function waiting(): string { return root.warning; }
+        function translated(key: string): string { return I18n.t(key); }
+    }

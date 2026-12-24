@@ -16,7 +16,6 @@ In this order, each started once the one before it is committed.
 
 ### Security and privacy
 
-- [ ] A new recovery key made from the firmware warning while the old one could not be removed: the window (`FirmwareWarning.qml`) does not say that the old key still opens the disk, as its only `ErrorBanner` is in the part hidden once the key is made; the settings show it (`bootUnlock.leftover`). The error is to be shown beside the new key too. Found by reading the code on 2026-12-19
 - [ ] A Nextcloud account removed while its password may still work: when the keyring does not give the app password, `OnlineAccounts.qml` skips revoking it and reports success, and a failed removal from the keyring is not noticed either. Revoking and removing are checked apart; with the keyring unavailable the account stays, to try again, and the user hears that access may still work
 - [ ] Notifications and what they give away, two faults: an icon address such as `https://…` from the sender reaches `Image` in `NotificationCard.qml`, so showing a banner can call the sender's server, against `docs/security.md`, and the address stays in the history; only local files and icon names are to be taken. And `notifications.describe()` over IPC returns every title and text, the archived ones too; it is to say what tests need without them
 - [ ] The administrator's password is held in the shell's memory for a firmware update only as long as it must be; today until the update ends. With tests of its life: a success, a failure, a cancel

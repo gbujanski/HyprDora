@@ -25,6 +25,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - The right password at the lock screen, or for a secret note, clears the count of wrong ones, so only ten in a row lock the account; before, mistakes made between unlocks added up
 - The magnifier keeps the magnification chosen when the shell starts and after quick steps with its shortcuts; before, it could end up at another one, and it went off for a moment at the start
 - When the shell stops behind a lock screen that is not the session's first, the login screen comes back as it should, rather than Hyprland's message about a dead lock screen
+- When an earlier password or key of the disk could not be removed and still opens it, a notification says so, during Do Not Disturb too; before, only the settings did, and closing them lost the message
 
 ### Security
 
