@@ -1,6 +1,5 @@
 """Tests the log that the tests of a whole system keep through tools/test_vm.py: each step with its time and what it
-printed, a stuck one noted once, no arguments, and no link followed to a place outside the log's folder; and that the
-machine is put back when such a test is stopped or nobody reads its output.
+printed, a stuck one noted once, and no arguments; and that the machine is put back when such a test is stopped or nobody reads its output.
 
 No machine is started: a stand-in for tools/vm.sh, in a folder of its own, only prints.
 
@@ -124,23 +123,6 @@ class Test:
         except SystemExit:
             return True
 
-    def links(self):
-        """Links in the log's place, which lead to a file and a folder elsewhere."""
-        with self.repository() as repo:
-            other = repo / "other"
-            other.mkdir()
-            (other / "test.log").write_text("kept")
-            (repo / ".log").mkdir()
-            (repo / ".log/test.log").symlink_to(other / "test.log")
-            self.check("a link in the log's place refused", False, self.refused())
-            self.check("the file it led to", "kept", (other / "test.log").read_text())
-            self.check("the log after it", END, self.log(repo))
-            (repo / ".log/test.log").unlink()
-            (repo / ".log").rmdir()
-            (repo / ".log").symlink_to(other)
-            self.check("a link in the folder's place refused", True, self.refused())
-            self.check("the file in the folder it led to", "kept", (other / "test.log").read_text())
-
     def not_started(self):
         """A test that cannot start, for a copy left by an earlier run or the machine on, keeps the last run's log."""
         for reason in ("build/vm/enc/backup/test", "running"):
@@ -155,7 +137,7 @@ class Test:
 def main():
     """Runs the checks and returns an exit code."""
     test = Test()
-    for part in (test.steps, test.stuck, test.stopped, test.unread, test.links, test.not_started):
+    for part in (test.steps, test.stuck, test.stopped, test.unread, test.not_started):
         part()
     return 1 if test.failed else 0
 

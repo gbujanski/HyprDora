@@ -2,7 +2,8 @@
 and which password a restart gives to sudo and which it types at start.
 
 No machine is started: stand-ins for ssh, sudo and pgrep run here what would reach it, and the scripts only print.
-All of it is in a sandbox without the machines' folders, as an agent could write a command into a password there.
+All of it is in a sandbox, where a restart reaches no computer should a stand-in fail, without the machines' folders,
+whose passwords would be read.
 
 Usage: python3 -I tools/test-vm-script.py, a part of make test.
 """
@@ -40,6 +41,11 @@ CASES = {
     "an exit status": ("exit 7\n", [], "", 7),
     "a command that reads its input": ("cat\necho after\n", [], "after\n", 0),
     "Python": ("#!/usr/bin/python3 -I\nimport sys\nprint(sys.argv[1:])\n", ["a b", ""], "['a b', '']\n", 0),
+}
+# Slips that are refused rather than pass for a success: the variables and the arguments, and what is said.
+SLIPS = {
+    "a unit after the memory": (["MEMORY=4G"], ["install"], "take a number alone"),
+    "a file that is not there": ([], ["push", "/missing.rpm"], "does not exist"),
 }
 # The passwords kept for a machine, then the one sudo gets and the one typed at start.
 PASSWORDS = {
@@ -108,9 +114,11 @@ def main():
         kept.mkdir()
         put_standins(programs, STANDINS)
         env, options = environment(programs, kept)
-        # The sandbox hides the folder only where there is one, and vm.sh cannot make it there.
-        (REPO / "build/vm").mkdir(parents=True, exist_ok=True)
-        sandbox = confine.confined(*confine.readable(REPO), "--bind", folder, folder, *options)
+        # An empty folder in place of the machines', which has to be there for that.
+        machines = REPO / "build/vm"
+        machines.mkdir(parents=True, exist_ok=True)
+        given = ("--ro-bind", REPO, REPO, "--tmpfs", machines, "--bind", folder, folder, *options)
+        sandbox = confine.confined(*given)
         file = pathlib.Path(folder) / "a script"
         for name, (text, arguments, printed, status) in CASES.items():
             file.write_text(text)
@@ -125,6 +133,12 @@ def main():
                     print(f"{name}, as {user}: left {left}")
                     for path in left:
                         path.unlink()
+        for name, (variables, arguments, said) in SLIPS.items():
+            command = [*sandbox, "env", *variables, REPO / "tools/vm.sh", "iso", *arguments]
+            result = subprocess.run(command, env=env, capture_output=True, text=True, check=False, timeout=30)
+            if result.returncode == 0 or said not in result.stderr:
+                failed += 1
+                print(f"{name}: exit status {result.returncode}, {result.stderr!r}")
     for name, (passwords, account, start) in PASSWORDS.items():
         if (got := restarted(passwords)) != (0, account, start):
             failed += 1

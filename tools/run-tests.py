@@ -63,7 +63,7 @@ def unit(path):
         qt = RUNNER.parent.parent
         sandbox = confine.confined(
             *(["--ro-bind", qt, qt] if confine.HOME in qt.parents else []),
-            *confine.readable(REPO), "--ro-bind", path, path, "--bind", folder, folder,
+            "--ro-bind", REPO, REPO, "--ro-bind", path, path, "--bind", folder, folder,
             "--setenv", "QT_QPA_PLATFORM", "offscreen",
         )  # fmt: skip
         command = [*sandbox, RUNNER, "-input", path, "-o", f"{report},junitxml"]

@@ -106,27 +106,12 @@ R=$(cd "$(dirname "$0")/.." && pwd)
 # shellcheck source=tools/confine.sh
 . "$R/tools/confine.sh"
 BODY_FILE=$(realpath "$2")
-SH=$(realpath "${3:-$R/shell}")
+SH=$(realpath -e "${3:-$R/shell}") || exit 2
 T=$R/build/test/$1
 RUNTIME=/run/user/$(id -u)
 
-# Stops when a path the test is given or its result folder leads elsewhere, or no longer where it did at first.
-need_paths() {
-    local name
-    need_ours "$BODY_FILE" "$SH"
-    for name in "$BODY_FILE" "$SH"; do
-        [ "$(realpath -e -- "$name")" = "$name" ] || { echo "$name leads elsewhere by now" >&2; exit 2; }
-    done
-    need_no_link "build/test/${T##*/}"
-    for name in SETTINGS STATE DATA; do
-        [ -z "${!name:-}" ] || need_ours "${!name}"
-    done
-}
-
 # The computer's side: the result folder, what the test starts with, the window rule, then the sandbox.
 outside() {
-    # First of all, as bash prints the lines it cannot read.
-    need_paths
     bash -n "$BODY_FILE" || exit 1
     local line name hidden
     while IFS= read -r line; do
@@ -136,21 +121,17 @@ outside() {
         *) echo "$BODY_FILE: no variable for \"with: $line\"" >&2; exit 1 ;;
         esac
     done < <(sed -n 's/^# with: //p' "$BODY_FILE")
-    need_numbers TIMEOUT
-    need_paths
     command -v bwrap >/dev/null || { echo "bwrap is missing: run make deps-test" >&2; exit 1; }
     # One test at a time: they share the window rule below, and the first to end would turn it off for the others,
     # whose windows would then show on the screen. Held until this script ends.
     local lock
     exec {lock}>"$RUNTIME/hyprdora-nested-test.lock" || exit 1
     flock -n "$lock" || { echo "waiting for another nested test to end" >&2; flock "$lock"; }
-    # Again, as they may have changed during the wait.
-    need_paths
     rm -rf "$T"
     mkdir -p "$T/config/hypr" "$T/config/hyprdora" "$T/shots" "$T/cache"
-    [ -n "${SETTINGS:-}" ] && cp "$SETTINGS" "$T/config/hyprdora/settings.json"
-    if [ -n "${STATE:-}" ]; then cp -r "$(realpath "$STATE")" "$T/state"; else mkdir -p "$T/state"; fi
-    if [ -n "${DATA:-}" ]; then cp -r "$(realpath "$DATA")" "$T/data"; else mkdir -p "$T/data"; fi
+    [ -z "${SETTINGS:-}" ] || cp "$SETTINGS" "$T/config/hyprdora/settings.json" || exit 1
+    if [ -n "${STATE:-}" ]; then cp -rH "$STATE" "$T/state" || exit 1; else mkdir -p "$T/state"; fi
+    if [ -n "${DATA:-}" ]; then cp -rH "$DATA" "$T/data" || exit 1; else mkdir -p "$T/data"; fi
     if [ -n "${EMPTY_CONFIG:-}" ]; then
         rm -rf "$T/config/hypr" "$T/config/hyprdora"
         mkdir -p "$T/config/hypr"
@@ -162,12 +143,10 @@ outside() {
     printf 'hl.monitor({ output = "WAYLAND-1", disabled = true })\nhl.monitor({ output = "HYPRDORA-TEST", mode = "1440x900", position = "0x0", scale = 1 })\n' >"$T/config/hypr/settings.lua"
 
     [ -z "${LAYOUT:-}" ] || sed -i '/HYPRDORA-TEST/d' "$T/config/hypr/settings.lua"
-    if [ "$SH" != "$R/shell" ]; then cp -r "$SH" "$T/shell"; fi
+    if [ "$SH" != "$R/shell" ]; then cp -r "$SH" "$T/shell" || exit 1; fi
 
     # Where make deps-test has not installed wtype, it is unpacked into build/.
     if ! command -v wtype >/dev/null && [ ! -x "$R/build/wtype/usr/bin/wtype" ]; then
-        # In a new folder, where no link or other package waits.
-        need_no_link build/wtype/usr/bin/wtype
         (unpacked=$(mktemp -d) && trap 'rm -rf "$unpacked"' EXIT && cd "$unpacked" && dnf -q download wtype >/dev/null 2>&1 &&
             rpm2cpio wtype-*.rpm | cpio -idm --quiet --no-absolute-filenames && install -D usr/bin/wtype "$R/build/wtype/usr/bin/wtype")
         [ -x "$R/build/wtype/usr/bin/wtype" ] || { echo "wtype is missing: run make deps-test" >&2; exit 1; }
@@ -206,8 +185,6 @@ outside() {
     /tmp/*/*) args+=(--ro-bind "$(dirname "$BODY_FILE")" "$(dirname "$BODY_FILE")") ;;
     /tmp/*) args+=(--ro-bind "$BODY_FILE" "$BODY_FILE") ;;
     esac
-    # Sockets can be connected to even where files are read-only: those of test machines.
-    [ ! -d "$R/build/vm" ] || args+=(--tmpfs "$R/build/vm")
     args+=(--bind "$T" "$T")
     [ ! -d "$T/shell" ] || SH=$T/shell
     # Hyprland needs a window to run in. It gets one open connection to the session rather than its socket,

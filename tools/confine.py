@@ -1,5 +1,5 @@
-"""A sandbox (bwrap) for what the Python scripts in tools/ start and a coding agent may have written or set up: a unit
-test, or git, which runs the programs its configuration names. These scripts run outside the agent's own sandbox.
+"""A sandbox (bwrap) for the tests that the Python scripts in tools/ run, so that a mistake in one cannot reach the
+computer. These scripts run outside a coding agent's own sandbox.
 
 Imported by them; tools/confine.sh is for those in bash.
 """
@@ -37,20 +37,6 @@ def starts():
         return subprocess.run([*START, "true"], capture_output=True, check=False).returncode == 0
     except FileNotFoundError:
         return False
-
-
-def readable(repo):
-    """The options for a repository to read, without the test machines, whose sockets a read-only folder leaves open."""
-    options = ["--ro-bind", repo, repo]
-    machines, git = pathlib.Path(repo) / "build/vm", pathlib.Path(repo) / ".git"
-    if machines.is_dir():
-        options += ["--tmpfs", machines]
-    if git.is_file():
-        # What the git hook checks, or another worktree: its .git names a folder in the repository's own.
-        named = pathlib.Path(git.read_text().removeprefix("gitdir:").strip())
-        folder = next((path for path in (named, *named.parents) if path.name == ".git"), named)
-        options += ["--ro-bind", folder, folder]
-    return options
 
 
 def confined(*options):

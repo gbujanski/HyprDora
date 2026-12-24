@@ -82,13 +82,8 @@ iso) PORT=2225 CID=4 ;;
 enc) PORT=2224 CID=5 ;;
 *) echo "unknown kind: $KIND" >&2; exit 2 ;;
 esac
-need_numbers MEMORY CPUS
-# What is written to the machine's folder stays there.
-need_no_link "build/vm/$KIND"
-need_no_link build/vm/id_ed25519
-need_no_link build/vm/id_ed25519.pub
+[[ "${MEMORY:-1}${CPUS:-1}" =~ ^[0-9]+$ ]] || { echo "MEMORY, in MB, and CPUS take a number alone" >&2; exit 2; }
 mkdir -p "$W"
-[ -z "$(find "$W" -type l -print -quit)" ] || { echo "$W holds a link, which could lead out of it" >&2; exit 1; }
 
 need() {
     command -v "$1" >/dev/null || { echo "$1 is missing: sudo dnf install $2" >&2; exit 1; }
@@ -181,8 +176,8 @@ as_root() {
 
 push() {
     local file
-    need_ours "$@"
     for file in "$@"; do
+        [ -e "$file" ] || { echo "$file does not exist" >&2; return 1; }
         tar -C "$(dirname "$file")" -cf - -- "$(basename "$file")" | guest 'tar -C /var/tmp -xf -' || return 1
     done
 }
@@ -273,9 +268,7 @@ source_iso() {
 # The kickstart: the copr one from tools/, or HyprDora's own with its questions answered.
 kickstart() {
     local key
-    need_ours "$R/tools/vm-copr.ks" "$R/kickstart/hyprdora.ks"
     key=$(cat "$KEY.pub")
-    need_key "$key"
     if [ "$KIND" = copr ]; then
         sed "s|@SSHKEY@|$key|" "$R/tools/vm-copr.ks"
         return
@@ -353,19 +346,17 @@ case "$COMMAND" in
 install)
     iso=$(realpath -e -- "$(source_iso)" 2>/dev/null)
     [ -f "$iso" ] || { echo "no ISO for $KIND: see the header" >&2; exit 1; }
-    # The machine can read the whole file, so it has to be an ISO and not, through ISO or a link, a file of the author's.
-    [ "$(dd if="$iso" bs=1 skip=32769 count=5 status=none | tr -d '\0')" = CD001 ] || { echo "$iso is not an ISO" >&2; exit 1; }
     need xorriso xorriso
     [ -f "$KEY" ] || ssh-keygen -q -t ed25519 -N "" -C hyprdora-vm -f "$KEY"
     need_off
+    # Before anything is removed, as a file that is no installer would leave no machine at all.
+    xorriso -osirrox on -indev "$iso" -extract /images/pxeboot/vmlinuz "$W/vmlinuz" \
+        -extract /images/pxeboot/initrd.img "$W/initrd.img" 2>/dev/null || { echo "$iso is not an installer's ISO" >&2; exit 1; }
     rm -f "$W/disk.qcow2" "$W/vars.qcow2" "$W/password" "$W/start-password" "$W/disk-password" "$W/recovery-key"
     rm -rf "$W/tpm" "$W/serve"
     mkdir -p "$W/serve"
     kickstart >"$W/serve/ks.cfg"
-    xorriso -osirrox on -indev "$iso" -extract /images/pxeboot/vmlinuz "$W/vmlinuz" \
-        -extract /images/pxeboot/initrd.img "$W/initrd.img" 2>/dev/null
     label=$(blkid -o value -s LABEL "$iso")
-    # Not from the folder itself, where Python would load a module an agent put there.
     python3 -I -m http.server 8089 --bind 127.0.0.1 --directory "$W/serve" >"$W/http.log" 2>&1 &
     http=$!
     echo "installing, about 10 to 20 minutes; progress in $W/install.log"
@@ -377,11 +368,7 @@ old-dbx)
     need_off
     need virt-fw-vars python3-virt-firmware
     raw=$W/vars.raw
-    # In a sandbox, as an image can name any other file as a part of it.
-    need bwrap bubblewrap
-    hide_home
-    bwrap --ro-bind / / --dev /dev --proc /proc --unshare-all "${hidden[@]}" --bind "$W" "$W" \
-        qemu-img convert -O raw "$W/vars.qcow2" "$raw" || exit 1
+    qemu-img convert -O raw "$W/vars.qcow2" "$raw" || exit 1
     virt-fw-vars --input "$raw" --output-json "$W/vars.json" >/dev/null 2>&1
     python3 -I - "$W/vars.json" <(zcat /usr/share/fwupd/quirks.d/builtin.quirk.gz) <<'PY' || { rm -f "$raw" "$W/vars.json"; exit 1; }
 import json, re, struct, sys
@@ -465,7 +452,6 @@ root) if [ $# -gt 0 ]; then as_root <<<"$*"; else as_root; fi ;;
 script)
     user=${1:-} file=${2:-}
     [[ "$user" =~ ^(tester|root)$ ]] && [ -n "$file" ] || { echo "script takes tester or root, then a file" >&2; exit 2; }
-    need_ours "$file"
     [ -f "$file" ] || { echo "$file is not a file" >&2; exit 2; }
     shift 2
     run_script "$user" "$@" <"$file" ;;

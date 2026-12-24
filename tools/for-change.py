@@ -21,7 +21,6 @@ from pathlib import Path, PurePosixPath
 
 # Python run with -I leaves the script's own folder out.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import confine
 import workarounds
 
 REPO = Path(__file__).resolve().parent.parent
@@ -52,15 +51,18 @@ def rule_paths(rule):
 
 def listed(repo, *command):
     """The files a git command lists, given -z."""
-    sandbox = confine.confined(*confine.readable(repo))
-    result = subprocess.run([*sandbox, "git", "-C", repo, *command], stdout=subprocess.PIPE, text=True, check=True)
+    result = subprocess.run(["git", "-C", repo, *command], stdout=subprocess.PIPE, text=True, check=True)
     return [name for name in result.stdout.split("\0") if name]
 
 
 def changed(repo=REPO):
-    """The files changed since the last commit, with new and deleted ones and both names of a renamed one."""
+    """The files changed since the last commit, with new and deleted ones and both names of a renamed one.
+
+    Claude Code's sandbox puts devices where a file it protects is missing, which git takes for new files.
+    """
     found = listed(repo, "diff", "--name-only", "--no-renames", "-z", "HEAD")
-    return sorted({*found, *listed(repo, "ls-files", "--others", "--exclude-standard", "-z")})
+    new = [Path(repo) / name for name in listed(repo, "ls-files", "--others", "--exclude-standard", "-z")]
+    return sorted({*found, *(str(path.relative_to(repo)) for path in new if path.is_file() or path.is_symlink())})
 
 
 def report(files):

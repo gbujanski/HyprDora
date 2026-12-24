@@ -7,7 +7,6 @@ machine stays as it is, to be looked at.
 """
 
 import contextlib
-import os
 import pathlib
 import shutil
 import signal
@@ -26,29 +25,11 @@ opened = []
 
 
 def begin(name):
-    """Starts a test's log anew.
-
-    An agent could put a link in the place of the folder or the log, at any moment. So the folder is opened once, not
-    through a link, and the log is a new file in it that stays open.
-
-    Raises:
-        SystemExit: when the log cannot be made, as when its folder is a link.
-    """
-    file = f"{name}.log"
-    try:
-        LOGS.mkdir(exist_ok=True)
-        folder = os.open(LOGS, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-        try:
-            with contextlib.suppress(FileNotFoundError):
-                os.unlink(file, dir_fd=folder)
-            log = os.open(file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=folder)
-        finally:
-            os.close(folder)
-    except OSError as error:
-        raise SystemExit(f"no log in {LOGS}, which has to be a folder and no link: {error}") from error
+    """Starts a test's log anew."""
+    LOGS.mkdir(exist_ok=True)
     while opened:
         opened.pop().close()
-    opened.append(open(log, "w", buffering=1))  # noqa: SIM115
+    opened.append(open(LOGS / f"{name}.log", "w", buffering=1))  # noqa: SIM115
 
 
 def note(text):

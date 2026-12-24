@@ -57,6 +57,8 @@ def changes(change):
         git(folder, "add", "staged")
         git(folder, "mv", "old name", "new name")
         (Path(folder) / "deleted").unlink()
+        # Listed by git as new but no file, as are the devices of an agent's sandbox, which a test cannot make.
+        git(folder, "init", "-q", "no file")
         return change.changed(folder)
 
 
