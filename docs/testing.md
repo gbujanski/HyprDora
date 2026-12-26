@@ -181,7 +181,7 @@ Hidden without a location; appears after setting one; month scrolling on a touch
 
 ### Online accounts
 
-Adding a Nextcloud account opens the browser and finishes after approval; an `http://` address is refused; signing out revokes the app password.
+Adding a Nextcloud account opens the browser and finishes after approval, and adding another is then no longer offered; an `http://` address is refused; signing out revokes the app password and offers adding one again.
 
 ### Languages
 

@@ -15,6 +15,8 @@ What changed for someone using HyprDora, release by release. A change goes under
 
 ### Changed
 
+- Online accounts take one account for each provider: with a Nextcloud account signed in, adding another is no longer offered
+- An online account whose address in `settings.json` is an `http://` one is left out, and a notification says so; only https is supported
 - Installing updates at restart goes on below the start's lines, showing the package being installed, and ends in a line that the updates are installed; with a laptop and a larger monitor, the update's messages no longer sit off the laptop's screen
 - Laptops whose Intel IPU6 camera sits behind Intel's Visual Sensing Controller start faster, the Dell Latitude 7340 by about 12 seconds; the camera is ready shortly after the desktop rather than before it
 
@@ -27,6 +29,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - When the shell stops behind a lock screen that is not the session's first, the login screen comes back as it should, rather than Hyprland's message about a dead lock screen
 - When an earlier password or key of the disk could not be removed and still opens it, a notification says so, during Do Not Disturb too; before, only the settings did, and closing them lost the message
 - Signing out of a Nextcloud account no longer passes over an app password that may still work: when the keyring is locked or does not answer, the account stays, to try again, and a notification says so; when the password is gone from the keyring, a notification says to remove the access on the server
+- An app password from Nextcloud that the keyring does not take is revoked on the server; before, it stayed valid there and nothing said so
 
 ### Security
 

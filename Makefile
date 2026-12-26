@@ -18,8 +18,8 @@ DEPS_LINT := git-core make findutils diffutils curl unzip python3 qt6-qtdeclarat
 DEPS_UNIT := git-core make findutils python3 qt6-qtdeclarative-devel
 DEPS_RPM := git-core make rpm-build tar gzip findutils sed
 DEPS_ISO := lorax createrepo_c cpio curl gnupg2 gnupg2-verify
-# What the nested tests need beside the installed package.
-DEPS_TEST := bubblewrap wtype
+# What the nested tests need beside the installed package; openssl makes the certificate of a test's own server.
+DEPS_TEST := bubblewrap wtype openssl
 # What the nested tests need where the package is not installed, as in CI: a session to run in, jq, and what the package
 # requires, read from its spec.
 DEPS_NESTED := make rpm-build findutils seatd jq

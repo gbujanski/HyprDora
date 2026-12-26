@@ -25,14 +25,47 @@ Singleton {
         }
     ]
 
-    // [{ provider, server, login }]
-    readonly property var accounts: Settings.overrides.accounts ?? []
+    readonly property var saved: Array.isArray(Settings.overrides.accounts) ? Settings.overrides.accounts : []
+    // [{ provider, server, login }]; https only, as the app password goes with every request.
+    readonly property var accounts: saved.filter(a => isHttps(a?.server))
+    // Servers of the accounts left out for that, which only editing settings.json by hand brings.
+    readonly property string refused: saved.filter(a => typeof a?.server === "string" && !isHttps(a.server)).map(a => a.server).join(", ")
+    // Providers without an account, one left out included. One account each: signing in again would leave the first
+    // app password valid on the server, with nothing left here to revoke it.
+    readonly property var available: providers.filter(p => !saved.some(a => a?.provider === p.value))
 
-    // "" when idle, "starting" while asking the server, "waiting" while the browser sign-in is open.
+    // "" when idle, "starting" while asking the server, "waiting" while the browser sign-in is open, "saving" once
+    // the app password is here.
     property string state: ""
     property string error: ""
     property var flow: null
     readonly property alias removing: remover.running
+
+    // Revokes the app password it signs in with, as given in its configuration on standard input, and prints the
+    // status. Only the server's own yes, 2xx, counts: a redirect or a proxy's refusal says nothing of the password.
+    readonly property var revokeCommand: ["curl", "-sS", "--max-time", "10", "-X", "DELETE", "-H", "OCS-APIRequest: true", "-A", "HyprDora", "-o", "/dev/null", "-w", "%{http_code}", "--config", "-"]
+    readonly property string revokePath: "/ocs/v2.php/core/apppassword"
+
+    // At the shell's start the texts load after the settings: English first, then the language's own.
+    readonly property string toAnnounce: I18n.english === null ? "" : refused
+    onToAnnounceChanged: Qt.callLater(announceRefused)
+
+    /** Tells in a notification which accounts are left out. */
+    function announceRefused() {
+        if (toAnnounce !== "")
+            Quickshell.execDetached(["notify-send", `--app-name=${I18n.t("accounts.title")}`, ...Notifications.glyphArgs(Icons.alert, "warning"), "--", I18n.t("accounts.refusedTitle"), I18n.t("accounts.refusedBody", {
+                    server: toAnnounce
+                })]);
+    }
+
+    /**
+     * Tells whether a server's address is an https one.
+     * @param {var} server  address
+     * @returns {bool}
+     */
+    function isHttps(server) {
+        return typeof server === "string" && /^https:\/\//i.test(server);
+    }
 
     /**
      * Keyring key of an account.
@@ -45,11 +78,11 @@ Singleton {
 
     /**
      * Starts adding an account: the provider's sign-in opens in the browser.
-     * @param {string} provider  provider value
+     * @param {string} provider  provider value, one of available
      * @param {object} values  field values by key
      */
     function add(provider, values) {
-        if (state !== "")
+        if (state !== "" || !available.some(p => p.value === provider))
             return;
         error = "";
         let server = (values.server ?? "").trim().replace(/\/+$/, "");
@@ -73,8 +106,10 @@ Singleton {
         starter.running = true;
     }
 
-    /** Stops waiting for the browser sign-in. */
+    /** Stops waiting for the browser sign-in; an app password already here is still saved or revoked. */
     function cancel() {
+        if (state === "saving")
+            return;
         pollTimer.stop();
         poller.running = false;
         state = "";
@@ -206,9 +241,11 @@ Singleton {
                 server: root.flow.server,
                 login: reply.loginName
             };
+            root.state = "saving";
             saver.account = account;
             saver.secret = reply.appPassword;
-            saver.command = ["secret-tool", "store", `--label=HyprDora: ${account.provider} ${account.login}`, "application", "hyprdora", "account", root.id(account)];
+            // With an end, so an unlock prompt no one answers does not keep the sign-in open.
+            saver.command = ["timeout", "120", "secret-tool", "store", `--label=HyprDora: ${account.provider} ${account.login}`, "application", "hyprdora", "account", root.id(account)];
             saver.stdinEnabled = true;
             saver.running = true;
         }
@@ -219,18 +256,47 @@ Singleton {
         id: saver
 
         property var account: null
+        // Held until the keyring has it, as only the password itself can revoke it.
         property string secret: ""
 
-        onStarted: {
-            root.feed(saver, secret);
-            secret = "";
-        }
+        onStarted: root.feed(saver, secret)
 
         onExited: exitCode => {
-            if (exitCode === 0)
-                Settings.set("accounts", [...root.accounts.filter(a => root.id(a) !== root.id(account)), account]);
-            else
-                root.error = I18n.t("accounts.error.keyring");
+            if (exitCode !== 0) {
+                revoker.stdinEnabled = true;
+                revoker.running = true;
+                return;
+            }
+            secret = "";
+            Settings.set("accounts", [...root.saved, account]);
+            root.state = "";
+            root.flow = null;
+        }
+    }
+
+    // An app password the keyring did not take is revoked, as nothing here could use it or revoke it later.
+    Process {
+        id: revoker
+
+        command: root.revokeCommand
+
+        onStarted: {
+            root.feed(revoker, `url = ${root.curlQuoted(saver.account.server + root.revokePath)}\nuser = ${root.curlQuoted(`${saver.account.login}:${saver.secret}`)}\n`);
+            saver.secret = "";
+        }
+
+        stdout: StdioCollector {
+            id: revokerOutput
+        }
+
+        onExited: {
+            const revoked = /^2\d\d$/.test(revokerOutput.text);
+            root.error = revoked ? I18n.t("accounts.error.keyring") : I18n.t("accounts.error.keyringNotRevoked", {
+                server: saver.account.server
+            });
+            // The settings may be closed by now, as the sign-in ended in the browser.
+            if (!revoked)
+                Quickshell.execDetached(["notify-send", `--app-name=${I18n.t("accounts.title")}`, ...Notifications.glyphArgs(Icons.alert, "warning"), I18n.t("accounts.notAddedTitle"), root.error]);
             root.state = "";
             root.flow = null;
         }
@@ -246,25 +312,25 @@ Singleton {
         command: ["sh", "-c", `
             # Backslashes and quotes are escaped and line breaks dropped, so no value can add an option.
             quoted() { printf '%s' "$1" | sed -e 's/[\\\\"]/\\\\&/g' | tr -d '\\n\\r'; }
-            if ! secret=$(secret-tool lookup application hyprdora account "$1") || [ -z "$secret" ]; then
+            id=$1 url=$2 login=$3
+            shift 3
+            if ! secret=$(secret-tool lookup application hyprdora account "$id") || [ -z "$secret" ]; then
                 # The lookup fails alike without the item and with its unlocking cancelled; the search also finds
                 # the items of a locked keyring, without unlocking it.
-                found=$(secret-tool search application hyprdora account "$1" 2>/dev/null) && [ -z "$found" ] && exit 1
+                found=$(secret-tool search application hyprdora account "$id" 2>/dev/null) && [ -z "$found" ] && exit 1
                 exit 2
             fi
-            status=$(printf 'url = "%s"\\nuser = "%s:%s"\\n' "$(quoted "$2/ocs/v2.php/core/apppassword")" "$(quoted "$3")" "$(quoted "$secret")" |
-                curl -sS --max-time 10 -X DELETE -H "OCS-APIRequest: true" -A HyprDora -o /dev/null -w '%{http_code}' --config -)
-            secret-tool clear application hyprdora account "$1" || exit 2
-            # Only the server's own yes counts: a redirect or a proxy's refusal says nothing of the password.
+            status=$(printf 'url = "%s"\\nuser = "%s:%s"\\n' "$(quoted "$url")" "$(quoted "$login")" "$(quoted "$secret")" | "$@")
+            secret-tool clear application hyprdora account "$id" || exit 2
             case $status in
             2??) exit 0 ;;
             *) exit 1 ;;
-            esac`, "hyprdora-accounts", root.id(account ?? {}), account?.server ?? "", account?.login ?? ""]
+            esac`, "hyprdora-accounts", root.id(account ?? {}), (account?.server ?? "") + root.revokePath, account?.login ?? "", ...root.revokeCommand]
 
         onExited: exitCode => {
             const kept = exitCode !== 0 && exitCode !== 1;
             if (!kept)
-                Settings.set("accounts", root.accounts.filter(a => root.id(a) !== root.id(account)));
+                Settings.set("accounts", root.saved.filter(a => root.id(a ?? {}) !== root.id(account)));
             if (exitCode !== 0)
                 Quickshell.execDetached(["notify-send", `--app-name=${I18n.t("accounts.title")}`, ...Notifications.glyphArgs(Icons.alert, "warning"), I18n.t(kept ? "accounts.keptTitle" : "accounts.revokeFailedTitle"), I18n.t(kept ? "accounts.keptBody" : "accounts.revokeFailedBody", {
                         server: account.server
@@ -278,6 +344,7 @@ Singleton {
         function describe(): string {
             return JSON.stringify({
                 accounts: root.accounts,
+                available: root.available.map(p => p.value),
                 state: root.state,
                 error: root.error
             });
