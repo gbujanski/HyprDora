@@ -172,8 +172,8 @@ Singleton {
             urgency: notification.urgency,
             desktopEntry: notification.desktopEntry,
             // A picture sent with the notification itself lives only as long as it does.
-            appIcon: notification.appIcon.startsWith("image://") ? "" : notification.appIcon,
-            glyph: notification.hints[glyphHint] ?? "",
+            appIcon: notification.appIcon.startsWith("image://") || !isLocal(notification.appIcon) ? "" : notification.appIcon,
+            glyph: glyphOf(notification),
             tone: notification.hints[toneHint] ?? ""
         };
     }
@@ -194,7 +194,10 @@ Singleton {
      * @returns {string}
      */
     function glyphOf(notification) {
-        return (notification.archived ? notification.glyph : notification.hints?.[glyphHint]) ?? "";
+        const glyph = String((notification.archived ? notification.glyph : notification.hints?.[glyphHint]) ?? "");
+        // Any sender may set the hint: a text longer than one character is no glyph. Qt's engine counts a glyph
+        // as two in length and Array.from.
+        return glyph !== "" && glyph === String.fromCodePoint(glyph.codePointAt(0)) ? glyph : "";
     }
 
     /**
@@ -403,15 +406,27 @@ Singleton {
     }
 
     /**
-     * Finds an image or icon for a notification.
+     * Whether an icon or a picture a sender names is on this computer. Any other address would be fetched as soon as
+     * the notification shows, which tells its server so.
+     * @param {string} source  an icon's name, a path or an address
+     * @returns {bool}
+     */
+    function isLocal(source) {
+        // Quickshell puts a picture's address behind its own provider of icons.
+        const address = source.replace(/^image:\/\/(icon\/)?/, "");
+        return address.startsWith("file:///") || !address.includes("://") && !/^[a-z][a-z0-9+.-]*:/i.test(address);
+    }
+
+    /**
+     * Finds an image or icon for a notification, on this computer only.
      * @param {Notification} notification  target notification
      * @returns {string} empty when none
      */
     function iconSource(notification) {
-        if (notification.image)
+        if (notification.image && isLocal(notification.image))
             return notification.image;
         for (const name of [notification.appIcon, notification.desktopEntry]) {
-            if (!name)
+            if (!name || !isLocal(name))
                 continue;
             if (name.startsWith("/"))
                 return `file://${name}`;
@@ -499,6 +514,7 @@ Singleton {
     IpcHandler {
         target: "notifications"
 
+        // Without titles, texts and pictures, which are nobody else's to read.
         function describe(): string {
             return JSON.stringify({
                 dnd: root.dnd,
@@ -507,14 +523,11 @@ Singleton {
                             archived: n.archived === true,
                             id: n.id,
                             app: n.appName,
-                            summary: n.summary,
-                            body: n.body,
                             urgency: NotificationUrgency.toString(n.urgency),
                             timeout: n.expireTimeout,
                             transient: n.transient,
                             resident: n.resident,
-                            image: String(n.image),
-                            icon: root.iconSource(n),
+                            hasIcon: root.iconSource(n) !== "",
                             actions: n.actions.map(a => a.identifier)
                         }))
             });

@@ -21,7 +21,10 @@ wrong=$(q firmwaretest translated user.passwordWrong)
 leftover=$(q firmwaretest translated bootUnlock.leftover.title)
 advice=$(q firmwaretest translated bootUnlock.leftover.newKey)
 # The titles and texts of the notifications on the screen.
-popups() { q notifications describe | jq -r '.popups as $shown | .history[] | select(.id | IN($shown[])) | .summary, .body'; }
+popups() {
+    q notifications describe | jq -r --slurpfile saved "$T/state/hyprdora/notifications.json" \
+        '.popups[] as $id | $saved[0][] | select(.key | endswith("-\($id)")) | .summary, .body'
+}
 
 make_key() {
     q firmwarewarning press updates.firmwareWarning.newKey
@@ -32,6 +35,8 @@ make_key() {
 }
 
 q notifications setDnd true
+# Makes the history file, which is not there before the first notification.
+q notifications clear
 q firmwaretest warn
 is "the warning shows" "choice" q firmwarewarning state
 make_key wrong

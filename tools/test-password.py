@@ -159,8 +159,13 @@ class Test(Checks):
     def notice(self):
         """Whether the shell shows the notification that the password at start was an old one."""
         texts = {json.loads(f.read_text())["bootUnlock.start.mismatch"] for f in I18N.glob("*.json")}
+        # The titles are only in the saved history, the buttons only in what the shell describes; a saved entry's key
+        # ends in the notification's id.
+        saved = pathlib.Path(f"/home/{USER}/.local/state/hyprdora/notifications.json")
+        entries = json.loads(saved.read_text() or "[]") if saved.exists() else []
+        ids = {e["key"].rpartition("-")[2] for e in entries if e["summary"] in texts}
         history = json.loads(self.session.ipc("notifications", "describe") or "{}").get("history", [])
-        return any(n["summary"] in texts and "show" in n["actions"] for n in history)
+        return any(str(n["id"]) in ids and "show" in n["actions"] for n in history)
 
 
 def refused(answer):

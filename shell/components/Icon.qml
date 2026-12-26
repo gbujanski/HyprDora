@@ -1,6 +1,8 @@
 import QtQuick
 import qs.config
 
+// A glyph of the icon font. Always plain: a notification's sender may name one, and markup would load the images it
+// names.
 Text {
     id: root
 
@@ -9,6 +11,7 @@ Text {
     property bool struck: false
     property color strikeGap: Theme.background
 
+    textFormat: Text.PlainText
     color: Theme.foreground
     font.family: Theme.iconFamily
     font.pixelSize: Theme.iconSize

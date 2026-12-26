@@ -59,7 +59,7 @@ server_pid=$!
 accounts() { q accounts describe | jq '.accounts | length'; }
 password() { secret-tool lookup "${item[@]}" || echo "(none)"; }
 asked() { take "$T/asked"; }
-said() { q notifications describe | jq -r '.history[].summary'; }
+said() { jq -r '.[].summary' "$T/state/hyprdora/notifications.json"; }
 # Signed in again, with nothing said yet.
 again() {
     server "$1"

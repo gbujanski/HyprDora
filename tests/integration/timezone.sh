@@ -7,7 +7,7 @@
 located() { q location located "$@"; }
 # The requests since the last time: the answer given and the place.
 asked() { openmeteo asked | sed 's/&timezone=.*//'; }
-notices() { q notifications describe | jq -c '[.history[] | .summary | sub(" \\(.*"; "")]'; }
+notices() { jq -c '[.[] | .summary | sub(" \\(.*"; "")]' "$T/state/hyprdora/notifications.json"; }
 automatic() {
     jq ".automaticTimezone = $1" "$T/config/hyprdora/settings.json" >"$T/settings.new"
     cp "$T/settings.new" "$T/config/hyprdora/settings.json"

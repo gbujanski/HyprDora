@@ -82,6 +82,11 @@
     "tests/integration/battery.json",
     "tools/test-upower.py",
 ]
+"tests/integration/notifications.sh" = [
+    "shell/services/Notifications.qml",
+    "shell/modules/notifications/**",
+    "shell/modules/actioncenter/settings/NotificationsSettings.qml",
+]
 "tests/integration/weather.sh" = [
     "shell/config/Settings.qml",
     "shell/services/ScheduledTask.qml",
