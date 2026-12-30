@@ -25,7 +25,10 @@ Scope {
             implicitHeight: Math.max(1, column.implicitHeight)
             color: "transparent"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "hyprdora-notifications"
+            // Hyprland leaves the private ones out of what it captures, by this name (hypr/rules.lua). A window
+            // keeps the name it opened with, which is enough: the setting's switch is in the action center, and
+            // this window is closed while that is open.
+            WlrLayershell.namespace: Settings.privateNotifications ? "hyprdora-notifications-private" : "hyprdora-notifications"
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
             Column {

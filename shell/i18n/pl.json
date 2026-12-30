@@ -630,6 +630,7 @@
   "notificationSettings.mode.popup": "Tylko dymki",
   "notificationSettings.modeNote": "Wszystkie: dymek i wpis w historii. Tylko w historii: bez dymka. Tylko dymki: znika, gdy dymek się zamknie. Wyłączone: nic. Pilne powiadomienie, np. o słabej baterii, pokaże się mimo to.",
   "notificationSettings.none": "Żadna aplikacja nie wysłała jeszcze powiadomienia.",
+  "notificationSettings.private": "Ukryj przy udostępnianiu",
   "notifications.clearAll": "Wyczyść wszystkie",
   "notifications.count": {
     "one": "{count} powiadomienie",

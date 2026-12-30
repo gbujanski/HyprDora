@@ -28,6 +28,7 @@ For those who change HyprDora's code: how Quickshell, Hyprland, polkit and the h
 - Hyprland reloads the config when a file loaded with `require` changes, but not one loaded with `dofile`.
 - A reload runs the whole config again, which drops rules applied with `hyprctl eval`.
 - `hyprctl dispatch TEXT` runs `return hl.dispatch(TEXT)`, so text placed inside it must stay an expression, and text from outside must be a quoted Lua string it cannot leave (see `Launcher.luaString`).
+- `no_screen_share` paints a black box over a layer when a monitor or a region is captured, screenshots included, and leaves it out when a workspace is. While the layer's size is animated, the box can end a pixel above the layer's lower edge for a frame, so one row of it, the pop-ups' border, shows.
 - If both `hyprland.lua` and `hyprland.conf` exist, `hyprland.lua` is used.
 
 ## Monitors

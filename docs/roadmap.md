@@ -16,7 +16,6 @@ In this order, each started once the one before it is committed.
 
 ### Security and privacy
 
-- [ ] Banners hidden while the screen is shared, with a switch in the settings, on by default (decided by the author): the history is kept, Do Not Disturb is left as it was, and a critical system warning may still show without private text. `Privacy.qml` knows of a capture and leaves out the shell's own recording.
 - [ ] Privacy switches of their own for the clipboard history and for the clipboard shared with the phone through KDE Connect, which today sends whatever is copied unless it is marked secret
 - [ ] Each settings category defined once: its entry in `SettingsMenu.qml` also names its component, its search prefixes and an optional panel width, and the menu, the search and the `Loader` read it, in place of `searchKeys` and the `switch`. The names IPC uses, the order and groups, and loading only once opened stay. Tested from the menu, a search result and IPC, a wide panel included. Before the security page, which adds a category
 - [ ] A security page in the settings, which shows and changes nothing: the real state of disk encryption, Secure Boot, the TPM, SELinux, the firewall, SSH and the limit on wrong passwords. With one password at start on, it also lists what opens the disk, by kind and number, such as the TPM and one recovery key, which nothing shows today; `key_slots()` in `boot-unlock.py` reads it already, as root. A new command of the root helper gets a security review

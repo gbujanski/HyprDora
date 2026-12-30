@@ -86,6 +86,12 @@
     "shell/services/Notifications.qml",
     "shell/modules/notifications/**",
     "shell/modules/actioncenter/settings/NotificationsSettings.qml",
+    "tests/integration/notifications.json",
+]
+"tests/integration/shared-screen.sh" = [
+    "hypr/rules.lua",
+    "shell/modules/notifications/Toasts.qml",
+    "tests/integration/shared-screen.py",
 ]
 "tests/integration/reminders.sh" = [
     "shell/services/CalendarEvents.qml",

@@ -1,6 +1,8 @@
 # shellcheck shell=bash
+# with: SETTINGS=tests/integration/notifications.json
 # What a notification gives away: an icon or a picture at an address in the network is never fetched nor kept in the
-# history, one on this computer still shows, and the shell's IPC tells no titles or texts.
+# history, one on this computer still shows, and the shell's IPC tells no titles or texts. Pop-ups are let into
+# screenshots by its settings, as the test takes some.
 
 url=http://127.0.0.1:8098
 cat >"$T/server.py" <<'PYTHON'

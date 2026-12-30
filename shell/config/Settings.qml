@@ -151,6 +151,8 @@ Singleton {
                 chosen[app] = mode;
         return chosen;
     }
+    // Whether notifications' pop-ups are left out of a shared screen, screenshots and recordings.
+    readonly property bool privateNotifications: overrides.privateNotifications !== false
     // Date and time: the clock's format, "24" or "12", and the first day of the week, "monday" or "sunday";
     // left out, as the language has them, and only kept when they differ from it.
     readonly property string timeFormat: ["24", "12"].includes(overrides.timeFormat) ? overrides.timeFormat : ""

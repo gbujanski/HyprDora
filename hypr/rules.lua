@@ -48,3 +48,10 @@ hl.layer_rule({
     match = { namespace = "^hyprdora-capture$" },
     no_anim = true,
 })
+
+-- Notifications' pop-ups, which the shell names so unless its settings say otherwise.
+hl.layer_rule({
+    name = "private-notifications",
+    match = { namespace = "^hyprdora-notifications-private$" },
+    no_screen_share = true,
+})

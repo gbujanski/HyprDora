@@ -3,7 +3,7 @@ import qs.config
 import qs.components
 import qs.services
 
-// Do Not Disturb, then the applications that sent notifications, each with how its notifications show: with
+// Do Not Disturb and whether a shared screen shows the pop-ups, then the applications that sent notifications, each with how its notifications show: with
 // a pop-up and in the history, in the history only, as a pop-up only, or not at all, chosen under it.
 Column {
     id: root
@@ -27,6 +27,14 @@ Column {
             checked: Notifications.dnd
             onToggled: Notifications.dnd = !Notifications.dnd
         }
+    }
+
+    SwitchRow {
+        width: root.width
+        icon: Icons.screenShare
+        title: I18n.t("notificationSettings.private")
+        checked: Settings.privateNotifications
+        onToggled: Settings.set("privateNotifications", Settings.privateNotifications ? false : undefined)
     }
 
     SectionTitle {

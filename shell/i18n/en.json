@@ -630,6 +630,7 @@
   "notificationSettings.mode.popup": "Pop-ups only",
   "notificationSettings.modeNote": "All: a pop-up and in the history. History only: no pop-up. Pop-ups only: gone once the pop-up closes. Off: none. A critical notification, such as a low battery, shows anyway.",
   "notificationSettings.none": "No application has sent a notification yet.",
+  "notificationSettings.private": "Hide when screen sharing",
   "notifications.clearAll": "Clear all",
   "notifications.count": {
     "one": "{count} notification",
