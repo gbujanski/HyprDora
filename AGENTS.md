@@ -7,6 +7,11 @@ This file holds what every task needs. Read the rest when its turn comes, if you
 - Before changing code: the section Code conventions of `docs/development.md`, and the files in `.claude/rules/` that `tools/for-change.py FILE...` names for what you change; it names the workarounds and tests too.
 - Before a task: its procedure in `.agents/skills/NAME/SKILL.md` (`.claude/skills` is a link to the same folder). `fix` for a fault, `feature` for something new, `nested-test` for trying a change to the shell, `vm-test` for one to the system, `roadmap` for new topics from the author, `release` only when the author asks for one.
 
+## Keeping the author informed
+
+- A topic starts with a message to the author, before anything is changed or tested: which topic it is, what is wrong or missing now, and how you mean to solve it, in a few plain sentences that can be followed without opening the roadmap. Read only what you need to write it. It is due every time, also when the roadmap already settles the solution or asks for no plan; then tell what it settles. End it by asking whether you may start, and wait: nothing is changed or tested before the author says yes. If the solution has to change on the way, stop: tell what came up, why the agreed one does not hold and what you propose instead, and wait for a yes again. Details that leave the agreed solution as it is need no new question.
+- Before every call that will ask the author for approval, such as an edit in `tools/` or `.githooks/`, write a sentence or two right before it: what it changes or runs, and what for. The author sees the code in the prompt, but not the reason for it. Several calls in a row each get their own.
+
 ## The author's system
 
 - Nothing is tried on the running system or session, which is the author's: not its power, network, sound, settings, packages, services, Hyprland or shell. What has to act on a system goes through `tools/nested-test.sh` or `tools/vm.sh`, which cannot reach it; where neither can do it, a script is added that reaches only the sandbox or the test machine. Before calling an IPC function in a test, read what it does.
