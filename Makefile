@@ -18,8 +18,9 @@ DEPS_LINT := git-core make findutils diffutils curl unzip python3 qt6-qtdeclarat
 DEPS_UNIT := git-core make findutils python3 qt6-qtdeclarative-devel
 DEPS_RPM := git-core make rpm-build tar gzip findutils sed
 DEPS_ISO := lorax createrepo_c cpio curl gnupg2 gnupg2-verify
-# What the nested tests need beside the installed package; openssl makes the certificate of a test's own server.
-DEPS_TEST := bubblewrap wtype openssl
+# What the nested tests need beside the installed package; openssl makes the certificate of a test's own server,
+# iproute the network between KDE Connect and a test's phone.
+DEPS_TEST := bubblewrap wtype openssl iproute
 # What the nested tests need where the package is not installed, as in CI: a session to run in, jq, and what the package
 # requires, read from its spec.
 DEPS_NESTED := make rpm-build findutils seatd jq
@@ -31,7 +32,7 @@ STYLUA_DIR ?= $(HOME)/.local/bin
 need = $(if $(shell command -v $(1) 2>/dev/null),,$(error $(1) is missing: run make $(or $(2),deps)))
 
 QML_FILES := $(shell find shell tests -name '*.qml' 2>/dev/null)
-SHELL_FILES := $(shell find kickstart configs packaging tools tests -name '*.sh' 2>/dev/null) bin/hyprdora tools/test-bin/secret-tool tools/test-bin/systemctl tools/test-bin/timedatectl tools/test-bin/xdg-open tools/test-bin/busctl $(wildcard tools/test-screens/*) .githooks/pre-commit
+SHELL_FILES := $(shell find shell/scripts kickstart configs packaging tools tests -name '*.sh' 2>/dev/null) bin/hyprdora tools/test-bin/secret-tool tools/test-bin/systemctl tools/test-bin/timedatectl tools/test-bin/xdg-open tools/test-bin/busctl $(wildcard tools/test-screens/*) .githooks/pre-commit
 PYTHON_FILES := $(shell find shell/scripts configs/nautilus configs/boot-unlock configs/portal configs/calendar configs/extras packaging/logo tools -name '*.py' 2>/dev/null)
 LUA_FILES := $(shell find hypr configs/nvim tools -name '*.lua' 2>/dev/null)
 

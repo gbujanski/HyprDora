@@ -12,6 +12,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 - Firmware updates from LVFS, for the computer's firmware, Secure Boot's revocation list, disks, docks and other devices whose makers publish there, are listed with the other updates and install on the way to Update and restart or Update and power off; urgent ones show at once. On battery, firmware that needs the charger waits for a later update. With one password at start, firmware after which the disk may ask for its recovery key is named first, with the choice to install everything, install without it, make a new recovery key or cancel; an update to Secure Boot's keys or revocation list then binds the disk to the next start with the password typed for the update, so the start usually still asks for the password. When some firmware cannot be downloaded, the update can go on without it. While firmware installs, the computer cannot be powered off or restarted from the desktop.
 - A charge limit in the battery panel, on laptops whose battery has one: the battery stops charging at the level set in the firmware, or at 80%, which spares it while the laptop stays plugged in
 - Notifications' pop-ups are hidden from others while the screen is shared, and from screenshots and recordings: a black box takes their place on a shared monitor, and nothing shows on a shared workspace. A switch in the notifications' settings turns it off
+- Privacy in the settings, with a switch for the clipboard history, which turned off also removes what it held, and one for sending the clipboard to the phones paired through KDE Connect, which shows once a phone is paired. The history's switch works from the first login after the update
 - Intel's thermal daemon runs on Intel computers, keeping the processor to the cooling policy and power limits the laptop's maker set
 
 ### Changed
@@ -34,6 +35,7 @@ What changed for someone using HyprDora, release by release. A change goes under
 
 ### Security
 
+- What is marked as a password when copied, as by KeePassXC, or a secret note or the disk's recovery key copied in the shell, is no longer sent to the paired phone, which KDE Connect did by default
 - With one password at start, wrong passwords at the lock screen count towards the limit of ten from the first one; before, none counted until `sudo` or an administrator prompt had been used since the start
 - Text from outside, such as a clipboard entry, is always shown plain: one with an HTML image in it could make the shell load that image, from the network too, as soon as it was listed
 - A notification's icon or picture at a web address is no longer fetched, which told that server that the notification was shown; the application's own icon shows instead, or a bell. The shell's IPC no longer gives the titles and texts of notifications

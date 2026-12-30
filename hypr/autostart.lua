@@ -14,6 +14,15 @@ local function packaged_unless_user(name)
     return " -c " .. paths.root .. "/configs/hypr/" .. name
 end
 
+-- The clipboard history, which a nested session keeps apart (hypr/env.lua); the script leaves it out while it is off.
+local clipboard_history = {}
+for _, type in ipairs({ "text", "image" }) do
+    table.insert(
+        clipboard_history,
+        "wl-paste --type " .. type .. " --watch sh '" .. paths.root .. "/shell/scripts/clipboard-history.sh' store"
+    )
+end
+
 -- A nested session must not start a second copy of these, because they act on the real one.
 local session_only = {
     -- Portals, the polkit agent and the shell service need the environment set before
@@ -23,14 +32,15 @@ local session_only = {
         .. " && systemctl --user start hyprdora-session.target",
     "gnome-keyring-daemon --start --components=secrets",
     "/usr/libexec/hyprdora/first-login.sh",
-    "wl-paste --type text --watch cliphist store",
-    "wl-paste --type image --watch cliphist store",
     "hypridle" .. packaged_unless_user("hypridle.conf"),
     -- KDE Connect's icon in the tray, which opens its window; its service starts from its XDG autostart entry.
     "kdeconnect-indicator",
 }
 
 hl.on("hyprland.start", function()
+    for _, command in ipairs(clipboard_history) do
+        hl.exec_cmd(command)
+    end
     -- In a real session the shell runs as a service that restarts it after a crash.
     if paths.dev then
         -- Same as in the shell service: Qt's touchpad gesture handling crashes the shell.

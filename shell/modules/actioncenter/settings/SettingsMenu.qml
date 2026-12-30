@@ -92,6 +92,12 @@ Item {
             group: 2
         },
         {
+            id: "privacy",
+            label: I18n.t("settings.privacy"),
+            icon: Icons.privacy,
+            group: 2
+        },
+        {
             id: "appPermissions",
             label: I18n.t("settings.appPermissions"),
             icon: Icons.permissions,
@@ -173,6 +179,7 @@ Item {
             automations: ["automations."],
             defaultApps: ["defaultApps."],
             autostart: ["autostart."],
+            privacy: ["privacySettings."],
             appPermissions: ["appPermissions."],
             appWorkspaces: ["appWorkspaces."],
             shortcuts: ["shortcuts.", "shortcut."],
@@ -524,6 +531,8 @@ Item {
                             return defaultAppsSettings;
                         case "autostart":
                             return autostartSettings;
+                        case "privacy":
+                            return privacySettings;
                         case "appPermissions":
                             return appPermissionsSettings;
                         case "appWorkspaces":
@@ -656,6 +665,11 @@ Item {
     Component {
         id: autostartSettings
         AutostartSettings {}
+    }
+
+    Component {
+        id: privacySettings
+        PrivacySettings {}
     }
 
     Component {

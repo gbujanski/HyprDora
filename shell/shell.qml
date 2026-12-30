@@ -32,6 +32,9 @@ ShellRoot {
 
     // Singletons are created on first use, and these have no UI that would use them.
     readonly property var wallpaper: Wallpaper
+    // Remove a clipboard history that is off, and keep what is copied from the phones it must not reach.
+    readonly property var clipboard: Clipboard
+    readonly property var phone: Phone
     // Tells the portal the location settings, and takes the locations it hands over IPC.
     readonly property var location: Location
     readonly property var idle: Idle

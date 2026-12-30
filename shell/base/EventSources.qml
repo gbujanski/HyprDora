@@ -22,6 +22,11 @@ Singleton {
             autostart: {
                 command: ["sh", "-c", 'user="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"; mkdir -p "$user"; set -- "$user"; for dir in $(printf %s "${XDG_CONFIG_DIRS:-/etc/xdg}" | tr : " "); do [ -d "$dir/autostart" ] && set -- "$@" "$dir/autostart"; done; exec inotifywait -m -q -e close_write -e create -e delete -e moved_to -e moved_from --format "%e %w%f" "$@"']
             },
+            // KDE Connect: its service coming and going, and phones found, paired and unpaired. busctl rather than
+            // gdbus, which would start the service for someone who has turned it off.
+            phones: {
+                command: ["busctl", "--user", "--json=short", "--match=type='signal',sender='org.kde.kdeconnect',path='/modules/kdeconnect'", "--match=type='signal',sender='org.freedesktop.DBus',member='NameOwnerChanged',arg0='org.kde.kdeconnect'", "monitor"]
+            },
             // The portal's permission store: a permission set or removed, such as running in the background.
             permissions: {
                 command: ["gdbus", "monitor", "--session", "--dest", "org.freedesktop.impl.portal.PermissionStore", "--object-path", "/org/freedesktop/impl/portal/PermissionStore"]

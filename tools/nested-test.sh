@@ -440,8 +440,8 @@ if [ -n "${KEYRING:-}" ]; then
     export KEYRING_REFUSE=$T/keyring-refuse
 fi
 export NESTED_RESTARTED=$T/restarted NESTED_POWER=$T/power NESTED_OPENED=$T/opened PATH=$R/tools/test-bin:$PATH
-# The clipboard history the session's cliphist keeps, as hypr/env.lua sets it.
-export CLIPHIST_DB_PATH=$XDG_RUNTIME_DIR/cliphist/db
+# The clipboard history the shell keeps in a nested session, as hypr/env.lua sets it.
+export CLIPHIST_DB_PATH=$XDG_RUNTIME_DIR/cliphist-nested/db
 [ -z "${SCREENS:-}" ] || PATH=$R/tools/test-screens:$PATH
 restarted() { if rm "$NESTED_RESTARTED" 2>/dev/null; then echo yes; else echo no; fi; }
 
@@ -466,8 +466,6 @@ read -r sig socket <<<"$nested"
 export HYPRLAND_INSTANCE_SIGNATURE=$sig WAYLAND_DISPLAY=$socket
 hyprctl output create headless HYPRDORA-TEST >/dev/null
 hyprctl dispatch 'hl.dsp.focus({ workspace = 1 })' >/dev/null
-# As in a real session; hypr/autostart.lua leaves it out of a nested one, as make dev's would write to the real history.
-wl-paste --type text --watch cliphist store >>"$T/hyprland.out" 2>&1 &
 
 # The shell's IPC. A call it could not make, which qs prints but counts as a success, fails.
 q() {

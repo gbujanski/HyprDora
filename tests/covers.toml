@@ -129,8 +129,17 @@
 ]
 "tests/integration/clipboard.sh" = [
     "shell/services/Clipboard.qml",
+    "shell/scripts/clipboard-history.sh",
+    "hypr/autostart.lua",
     "shell/modules/calendar/NotesView.qml",
+    "hypr/env.lua",
     "tools/test-hooks/notes/**",
+]
+"tests/integration/phone.sh" = [
+    "shell/services/Phone.qml",
+    "shell/scripts/phone-clipboard.sh",
+    "shell/base/EventSources.qml",
+    "tests/integration/phone/network.sh",
 ]
 "tests/integration/keys.sh" =["tools/confine.sh", "tools/nested-test.sh"]
 "tools/test-confine.py" = ["tools/confine.sh", "tools/headless-session.sh"]

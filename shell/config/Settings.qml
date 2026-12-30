@@ -153,6 +153,9 @@ Singleton {
     }
     // Whether notifications' pop-ups are left out of a shared screen, screenshots and recordings.
     readonly property bool privateNotifications: overrides.privateNotifications !== false
+    // Whether what is copied is kept in the clipboard history, and whether it is sent to the paired phones.
+    readonly property bool clipboardHistory: overrides.clipboardHistory !== false
+    readonly property bool clipboardToPhone: overrides.clipboardToPhone !== false
     // Date and time: the clock's format, "24" or "12", and the first day of the week, "monday" or "sunday";
     // left out, as the language has them, and only kept when they differ from it.
     readonly property string timeFormat: ["24", "12"].includes(overrides.timeFormat) ? overrides.timeFormat : ""
@@ -221,7 +224,7 @@ Singleton {
     /**
      * Parses the settings file.
      * @param {string} text  file contents
-     * @returns {object} overrides, empty when the file is invalid
+     * @returns {object} overrides, or null when the file is invalid
      */
     function parsed(text) {
         try {
@@ -231,10 +234,12 @@ Singleton {
                 return value;
             }
         } catch (e) {}
-        console.warn(log, "invalid settings.json, using defaults");
-        return {};
+        console.warn(log, "invalid settings.json, not read");
+        return null;
     }
 
+    // Whether the last change could not be saved: it holds in the shell alone, until its end.
+    property bool saveFailed: false
     // Whether settings.json exists and is watched.
     property bool fileReady: false
     // Written on top of settings.json, for whoever opens it.
@@ -260,6 +265,7 @@ Singleton {
      * @param {object} values  the settings
      */
     function write(values) {
+        saveFailed = false;
         file.setText(JSON.stringify(Object.assign({
             "//": note
         }, values), null, 2) + "\n");
@@ -293,7 +299,8 @@ Singleton {
         blockLoading: true
         printErrors: false
         onLoaded: {
-            root.overrides = root.parsed(text());
+            // Edited by hand and half written, it changes nothing, so no switch turned off comes back on.
+            root.overrides = root.parsed(text()) ?? root.overrides;
             root.fileReady = true;
         }
         // Missing at start or deleted later, it is made again with no settings: watching needs a file, and a
@@ -303,7 +310,10 @@ Singleton {
             root.overrides = {};
             root.recreate();
         }
-        onSaveFailed: error => console.warn(log, "cannot write settings.json:", error)
+        onSaveFailed: error => {
+            root.saveFailed = true;
+            console.warn(log, "cannot write settings.json:", error);
+        }
     }
 
     // Edited by hand or by another tool, it is read again.

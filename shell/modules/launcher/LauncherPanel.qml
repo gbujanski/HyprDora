@@ -205,7 +205,7 @@ BarPanel {
                     horizontalCenter: parent.horizontalCenter
                 }
                 visible: list.count === 0
-                text: launcher.clipboardMode ? I18n.t("launcher.clipboardEmpty") : I18n.t("launcher.empty")
+                text: launcher.clipboardMode ? I18n.t(Settings.clipboardHistory ? "launcher.clipboardEmpty" : "launcher.clipboardOff") : I18n.t("launcher.empty")
                 color: Theme.muted
             }
 

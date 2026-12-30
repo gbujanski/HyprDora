@@ -54,6 +54,8 @@ Singleton {
     readonly property string edit: glyph(0xF03EB)
     readonly property string metered: glyph(0xF029A)
     readonly property string trusted: glyph(0xF068A)
+    readonly property string phone: glyph(0xF011C)
+    readonly property string privacy: glyph(0xF099D)
     readonly property string permissions: glyph(0xF0565)
     readonly property string more: glyph(0xF01D8)
     readonly property string download: glyph(0xF01DA)
@@ -166,7 +168,7 @@ Singleton {
         if (name.includes("keyboard"))
             return glyph(0xF030C);
         if (name.includes("phone"))
-            return glyph(0xF011C);
+            return phone;
         if (name.includes("computer"))
             return glyph(0xF0322);
         if (name.includes("gaming"))
