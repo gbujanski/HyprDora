@@ -89,7 +89,7 @@ How such a fault is found, brought to the author and watched until it is fixed i
 
 ## Tools
 
-`make lint` runs the linters (`qmllint`, `qmlformat`, `shellcheck`, `ruff`, `stylua`) and the project's own checks, `tools/check-*.py`; `make lint-changed` runs the same on the files changed since the last commit, in a second or two. `make test`, `make test-integration` and `make test-system` run the [automated tests](testing.md#automated-tests). Every script in `tools/` says in its header what it does and how to run it.
+`make lint` runs the linters (`qmllint`, `qmlformat`, `shellcheck`, `ruff`, `stylua`) and the project's own checks, `tools/check-*.py`; `make lint-changed` runs the same on the files changed since the last commit, in a second or two, and first names those files and the ones no linter reads. `make test`, `make test-integration` and `make test-system` run the [automated tests](testing.md#automated-tests). Every script in `tools/` says in its header what it does and how to run it.
 
 Which QML warnings count is set in `shell/.qmllint.ini`, which `qmlls` reads too, so an editor reports the same as `make lint`: neither can see Quickshell's types or the `qs.*` modules, and the categories that would only report that are off. Set `QT_BIN` if the Qt tools are not in `/usr/lib64/qt6/bin`.
 

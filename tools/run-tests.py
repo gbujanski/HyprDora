@@ -7,12 +7,13 @@ Usage: tools/run-tests.py [LAYER|FILE...]
     script       the tests of the scripts in tools/ themselves; a few seconds
     system       a whole system in the enc machine of tools/vm.sh, installed and off, after make rpm; long, so
                  only when asked for. tools/test-firmware-binding.py says what else it needs
-Without arguments the tests run that tools/for-change.py names for the files changed since the last commit; what
-it leaves to be run by hand is listed. A FILE is one test of any layer, such as tests/unit/tst_Levels.qml or
-tools/test-hotspot.py.
+Without arguments the tests run that tools/for-change.py names for the files changed since the last commit. Each is
+listed with the changed files it covers by tests/covers.toml, which does not mean that it runs all their code; so are
+those left to be run by hand, and the files no test covers. A FILE is one test of any layer, such as
+tests/unit/tst_Levels.qml or tools/test-hotspot.py.
 
-It prints one line when all passed, otherwise each test that failed with what went wrong, and exits with 1. A
-test that could not start, took too long or checked nothing has failed. QT_BIN as in the Makefile.
+Beside that it prints one line when all passed, otherwise each test that failed with what went wrong, and exits
+with 1. A test that could not start, took too long or checked nothing has failed. QT_BIN as in the Makefile.
 """
 
 import argparse
@@ -35,8 +36,9 @@ UNIT_TIMEOUT = 60
 # What Qt Quick Test runs around a file's own tests.
 AROUND = ("::initTestCase", "::cleanupTestCase")
 SCRIPT = (
-    "tools/test-confine.py", "tools/test-for-change.py", "tools/test-make-rpm.py", "tools/test-pre-commit.py",
-    "tools/test-run-tests.py", "tools/test-sandbox-guard.py", "tools/test-vm-log.py", "tools/test-vm-script.py",
+    "tools/test-confine.py", "tools/test-for-change.py", "tools/test-lint-changed.py", "tools/test-make-rpm.py",
+    "tools/test-pre-commit.py", "tools/test-run-tests.py", "tools/test-sandbox-guard.py", "tools/test-vm-log.py",
+    "tools/test-vm-script.py",
 )
 SYSTEM = (
     "tools/test-hotspot.py", "tools/test-lock.py", "tools/test-password.py", "tools/test-boot-unlock.py",
@@ -123,14 +125,14 @@ def system(path):
 
 
 def for_change():
-    """The tests to run for the files changed since the last commit and the commands left to be run by hand;
-    None when nothing changed."""
+    """The tests to run for the files changed since the last commit and the commands left to be run by hand, each with
+    the files it covers, and the files without a test; None when nothing changed."""
     # Its file name is not a module's.
     spec = importlib.util.spec_from_file_location("for_change", REPO / "tools/for-change.py")
     change = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(change)
     files = change.changed()
-    return [change.covering(table, files) for table in change.covers()] if files else None
+    return [*(change.covering(table, files) for table in change.covers()), change.uncovered(files)] if files else None
 
 
 def main():
@@ -138,13 +140,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("what", nargs="*", metavar="LAYER|FILE")
     what = parser.parse_args().what
-    by_hand = []
+    tests, by_hand, uncovered = {}, {}, []
     if not what:
         found = for_change()
         if found is None:
             print("tests: none run, nothing changed since the last commit")
             return 0
-        tests, by_hand = found
+        tests, by_hand, uncovered = found
         what = [REPO / name for name in tests]
     files = []
     for name in what:
@@ -173,8 +175,12 @@ def main():
             failed += 1
             shown = path.relative_to(REPO) if path.is_relative_to(REPO) else path
             print(f"FAILED {shown}", *(f"  {line}" for line in wrong), sep="\n", flush=True)
+    for test, covered in tests.items():
+        print(f"{test}: {', '.join(covered)}")
     if by_hand:
-        print("left to be run by hand:", *by_hand, sep="\n  ")
+        print("left to be run by hand:", *(f"{test}: {', '.join(covered)}" for test, covered in by_hand.items()), sep="\n  ")
+    if uncovered:
+        print(f"no test: {', '.join(uncovered)}")
     if not files:
         print("tests: none run, none covers the change")
         return 0

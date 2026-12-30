@@ -2,8 +2,8 @@
 """Says what applies to a change: the rules to read, the workarounds it touches and the tests that cover it.
 
 Usage: tools/for-change.py [FILE...]
-Without a FILE it takes the files changed since the last commit, new and deleted ones included; with them it can
-be asked before the change is made. It prints a line for each of these that there is:
+Without a FILE it takes the files changed since the last commit, new and deleted ones included, and lists them
+first; with them it can be asked before the change is made. It prints a line for each of these that there is:
     rules        the files in .claude/rules whose paths match
     workarounds  code in these files kept for another program's fault, with its entry in docs/workarounds.md
     tests        what tools/run-tests.py runs for the change
@@ -39,8 +39,15 @@ def matches(file, patterns):
 
 
 def covering(table, files):
-    """The tests of a table that cover any of the files, or are one of them."""
-    return [test for test, patterns in table.items() if any(matches(f, [test.split()[0], *patterns]) for f in files)]
+    """The tests of a table that cover any of the files, or are one of them, each with those files."""
+    found = {test: [f for f in files if matches(f, [test.split()[0], *patterns])] for test, patterns in table.items()}
+    return {test: covered for test, covered in found.items() if covered}
+
+
+def uncovered(files):
+    """The files no test covers, neither one to run nor one by hand; pages of documentation are left out."""
+    run, by_hand = covers()
+    return [f for f in files if not f.endswith(".md") and not covering(run | by_hand, [f])]
 
 
 def rule_paths(rule):
@@ -74,7 +81,7 @@ def report(files):
         "workarounds": [f"{name} ({file})" for file in files for name in workarounds.held(REPO / file)],
         "tests": covering(run, files),
         "by hand": covering(by_hand, files),
-        "no test": [f for f in files if not f.endswith(".md") and not covering(run | by_hand, [f])],
+        "no test": uncovered(files),
     }
     return [f"{name}: {', '.join(found)}" for name, found in lines.items() if found]
 
@@ -89,10 +96,12 @@ def main():
         if not path.is_relative_to(REPO) or path.is_dir():
             parser.error(f"{name} is not a file of the repository")
         files.append(path.relative_to(REPO).as_posix())
-    files = files or changed()
     if not files:
-        print("nothing changed since the last commit")
-        return 0
+        files = changed()
+        if not files:
+            print("nothing changed since the last commit")
+            return 0
+        print(f"files: {', '.join(files)}")
     print(*report(files) or ["no rules and no tests for these files"], sep="\n")
     return 0
 

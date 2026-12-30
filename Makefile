@@ -94,9 +94,16 @@ lint: lint-qml lint-quoting lint-sizes lint-shell lint-python lint-lua lint-i18n
 	@echo "lint: ok"
 
 # The files changed since the last commit, new ones included, for a quick check while working; make lint
-# before a commit checks them all.
-CHANGED = $(shell git diff --name-only HEAD 2>/dev/null; git ls-files -o --exclude-standard)
+# before a commit checks them all. It names them first, and those no linter reads, such as a program without a
+# suffix that is missing from SHELL_FILES; pages of documentation are left out, and so is what is no file, as
+# Claude Code's sandbox puts devices where a file it protects is missing.
+CHANGED = $(shell { git diff --name-only HEAD 2>/dev/null; git ls-files -o --exclude-standard; } | \
+	while IFS= read -r f; do if [ -f "$$f" ]; then echo "$$f"; fi; done)
+LINTED = $(QML_FILES) $(SHELL_FILES) $(PYTHON_FILES) $(LUA_FILES) $(wildcard shell/i18n/*.json)
+name_files = $(if $(2),$(info $(1): $(sort $(2))))
 lint-changed:
+	$(call name_files,linting,$(filter $(CHANGED),$(LINTED)))
+	$(call name_files,no linter,$(filter-out $(LINTED) %.md,$(CHANGED)))
 	@$(MAKE) --no-print-directory lint QML_FILES="$(filter $(CHANGED),$(QML_FILES))" \
 		SHELL_FILES="$(filter $(CHANGED),$(SHELL_FILES))" PYTHON_FILES="$(filter $(CHANGED),$(PYTHON_FILES))" \
 		LUA_FILES="$(filter $(CHANGED),$(LUA_FILES))"
@@ -180,12 +187,13 @@ ifneq ($(LUA_FILES),)
 endif
 
 # The tests by what they need; tools/run-tests.py takes a single file too. With the first, that a failure is
-# reported as one, that the hook before a commit stops one, where make rpm puts its temporary files, how a
-# script is run in a test machine, and the log its tests keep.
+# reported as one, that the hook before a commit stops one, which files make lint-changed names, where make rpm
+# puts its temporary files, how a script is run in a test machine, and the log its tests keep.
 test:
 	$(call need,$(QT_BIN)/qmltestrunner)
 	@python3 -I tools/test-run-tests.py
 	@python3 -I tools/test-pre-commit.py
+	@python3 -I tools/test-lint-changed.py
 	@python3 -I tools/test-make-rpm.py
 	@python3 -I tools/test-vm-script.py
 	@python3 -I tools/test-vm-log.py

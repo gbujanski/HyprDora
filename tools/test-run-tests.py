@@ -75,9 +75,16 @@ def for_change():
         git(repo, "commit", "-qm", "first")
         for changed, status, said in (
             (None, 0, "tests: none run, nothing changed since the last commit\n"),
-            ("c.js", 0, "tests: none run, none covers the change\n"),
-            ("a.js", 0, "tests: ok (1 unit)\n"),
-            ("b.js", 1, "left to be run by hand:\n  long test\ntests: 1 failed of 2 unit\n"),
+            ("c.js", 0, "no test: c.js\ntests: none run, none covers the change\n"),
+            ("a.js", 0, "tests/unit/tst_a.qml: a.js\nno test: c.js\ntests: ok (1 unit)\n"),
+            (
+                "b.js",
+                1,
+                (
+                    "tests/unit/tst_a.qml: a.js\ntests/unit/tst_b.qml: b.js\nleft to be run by hand:\n"
+                    "  long test: b.js\nno test: c.js\ntests: 1 failed of 2 unit\n"
+                ),
+            ),
         ):
             if changed:
                 (repo / changed).touch()
@@ -87,6 +94,11 @@ def for_change():
                 bad += 1
                 output = result.stdout + result.stderr
                 print(f"{changed} changed: exit status {result.returncode}, not {status} with {said!r}:\n{output}")
+        command = [sys.executable, "-I", repo / "tools/for-change.py"]
+        result = subprocess.run(command, capture_output=True, text=True, check=False)
+        if not result.stdout.startswith("files: a.js, b.js, c.js\n"):
+            bad += 1
+            print(f"for-change.py does not begin with the changed files:\n{result.stdout}{result.stderr}")
     return bad
 
 

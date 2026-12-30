@@ -5,7 +5,7 @@ HyprDora is a Fedora desktop on Hyprland: the shell is Quickshell (QML) in `shel
 This file holds what every task needs. Read the rest when its turn comes, if your tool has not loaded it by itself:
 
 - Before changing code: the section Code conventions of `docs/development.md`, and the files in `.claude/rules/` that `tools/for-change.py FILE...` names for what you change; it names the workarounds and tests too.
-- Before a task: its procedure in `.agents/skills/NAME/SKILL.md` (`.claude/skills` is a link to the same folder). `fix` for a fault, `feature` for something new, `nested-test` for trying a change to the shell, `vm-test` for one to the system, `roadmap` for new topics from the author, `release` only when the author asks for one.
+- Before a task: its procedure in `.agents/skills/NAME/SKILL.md` (`.claude/skills` is a link to the same folder). `fix` for a fault, `feature` for something new, `nested-test` for trying a change to the shell, `vm-test` for one to the system, `review-change` for the review before a commit, `roadmap` for new topics from the author, `release` only when the author asks for one.
 
 ## Keeping the author informed
 
@@ -33,15 +33,15 @@ This file holds what every task needs. Read the rest when its turn comes, if you
 
 ## Checks
 
-- `make lint-changed` while working, `make lint` before every commit (about 17 s; it prints only what is wrong, then `lint: ok`).
-- `tools/run-tests.py` after every change, before it is handed over: it runs the tests that cover the changed files, about 15 s with one in a nested session, and lists those left to be run by hand. It prints one line when all passed, otherwise only what failed. A new test is added to `tests/covers.toml` with the files it covers. `tools/run-tests.py system` for what a whole system shows.
+- `make lint-changed` while working, which names the changed files it checks and those no linter reads, `make lint` before every commit (about 17 s; it prints only what is wrong, then `lint: ok`).
+- `tools/run-tests.py` after every change, before it is handed over: it runs the tests that cover the changed files, about 15 s with one in a nested session, and lists each with the changed files it covers, those left to be run by hand and the files without a test. Beside that it prints one line when all passed, otherwise only what failed. A new test is added to `tests/covers.toml` with the files it covers. `tools/run-tests.py system` for what a whole system shows.
 - A fix comes with a test that fails before it and passes after, a feature with tests of what it does, each at the lowest layer that shows the real behaviour (`docs/testing.md`, Automated tests). What has to be tried and has no test gets one, kept in `tests/`, rather than a throwaway check. A failing test is not made to pass by asking less of it.
 - `Hyprland --verify-config --config hypr/init.lua` for the Lua config, `tools/nested-test.sh` for the shell, `tools/vm.sh` for a whole system. Settle what a change does there before handing it over. Each script in `tools/` describes itself in its header.
 
 ## Review
 
-- Before its commit a change to code is reviewed for bugs (`/code-review`); one to text alone, such as documentation, the roadmap or a skill, is not. At the low level for a small fix in one place, at the usual one for a larger change and for anything that touches secrets, root, polkit or the disk.
-- A review reads what `git diff` shows, and a file git does not track yet is not there: the change's new files, from `git status --short`, are reviewed as well, named to the review as its target or in its request, and its answer shows that it read them. The devices listed there, such as `.bashrc` or `.mcp.json`, are no files of the change: Claude Code's sandbox puts them where a file it protects is missing.
+- Before its commit a change to code is reviewed for bugs, by the `review-change` skill; one to text alone, such as documentation, the roadmap or a skill, is not. At the low level for a small fix in one place, at the usual one for a larger change and for anything that touches secrets, root, polkit or the disk.
+- Every review, for bugs or security, ends with the change's files, new ones included: which were read whole, which only as a diff and which not. Compare them with the line `files:` of `tools/for-change.py`; what is missing is reviewed before the commit. The devices in `git status --short`, such as `.bashrc` or `.mcp.json`, are no files of the change: Claude Code's sandbox puts them where a file it protects is missing.
 - A change to HyprDora itself that touches what `.claude/rules/security.md` names, or how a secret is stored, shown, copied or removed, also gets a security review. Tests, `tools/` and the agents' settings get none, and in any review of them only one thing counts as a finding of safety: an ordinary mistake that can reach the author's computer. An attack on the test environment is no finding, and nothing is added against one. Whoever wrote a change does not review its security: a separate agent does, by `.claude/agents/security-reviewer.md`.
 
 ## Documentation

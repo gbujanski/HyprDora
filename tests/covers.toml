@@ -129,6 +129,7 @@
 "tests/integration/keys.sh" =["tools/confine.sh", "tools/nested-test.sh"]
 "tools/test-confine.py" = ["tools/confine.sh", "tools/headless-session.sh"]
 "tools/test-for-change.py" = ["tools/for-change.py", "tools/workarounds.py", "tools/test_git.py", ".claude/rules/**", "tests/**"]
+"tools/test-lint-changed.py" = ["Makefile", "tools/test_git.py"]
 "tools/test-make-rpm.py" = ["Makefile"]
 "tools/test-pre-commit.py" = [".githooks/pre-commit", "tools/test_git.py"]
 "tools/test-vm-script.py" = ["tools/vm.sh", "tools/confine.py"]

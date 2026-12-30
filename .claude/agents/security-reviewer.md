@@ -34,4 +34,6 @@ Try to refute each finding: name who the attacker is, what they control and each
 
 ## The report
 
-Findings only, most serious first, each with the file and line, its severity (high, medium, low), who can do what and how, and the fix. Then one line on what was reviewed and what could not be checked. With no findings, say so plainly and name the rules the change was checked against.
+Findings only, most serious first, each with the file and line, its severity (high, medium, low), who can do what and how, and the fix. Then one line on what could not be checked. With no findings, say so plainly and name the rules the change was checked against.
+
+End with every file of the change, new and deleted ones included, in one of three lines: `read whole:`, `only the diff:` and `not read:`, the last with why. List a file as read only if you opened it or its diff in this review.
