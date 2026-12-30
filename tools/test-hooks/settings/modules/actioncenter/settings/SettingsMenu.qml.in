@@ -1,12 +1,28 @@
 import Quickshell.Io
 
-    // The settings beside the list, for HOOKS=settings.
+    // The menu and the settings beside it, for HOOKS=settings.
     IpcHandler {
         target: "settingsmenu"
 
         // The categories' names, one a line.
         function names(): string {
-            return root.categories.map(c => c.id).join("\n");
+            return root.categories.map(c => c.name).join("\n");
+        }
+
+        // The rows on the screen, of the list or of what the search found.
+        function visibleRows(): var {
+            const items = [resultList, ...Array.from(list.children)].reduce((all, column) => [...all, ...Array.from(column.children)], []);
+            return items.filter(i => i instanceof ItemRow && i.visible);
+        }
+
+        // Their titles, one a line.
+        function rows(): string {
+            return visibleRows().map(r => r.title).join("\n");
+        }
+
+        // Clicks the row with this title.
+        function press(title: string): void {
+            visibleRows().find(r => r.title === title).clicked();
         }
 
         // The category whose settings are on the screen, its name alone while they are empty, or "closed".
@@ -14,6 +30,11 @@ import Quickshell.Io
             if (!root.visible || !flyout.visible)
                 return "closed";
             const loader = content.children.find(c => c instanceof Loader);
-            return `${root.current.id}${loader.item?.height > 0 ? " shown" : ""}`;
+            return `${root.current.name}${loader.item?.height > 0 ? " shown" : ""}`;
+        }
+
+        // How wide the settings are: "panel" as a panel at the bar, "menu" the usual width, or the number.
+        function width(): string {
+            return flyout.width === Theme.panelWidth ? "panel" : flyout.width === Theme.px(320) ? "menu" : `${flyout.width}`;
         }
     }

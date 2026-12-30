@@ -16,6 +16,7 @@
     "tools/test-bin/**",
     "tools/test-bus.conf",
     "tools/test-hooks/settings/**",
+    "tests/integration/settings.json",
 ]
 "tests/integration/panels.sh" = [
     "shell/services/Panels.qml",

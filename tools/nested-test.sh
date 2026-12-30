@@ -46,7 +46,9 @@
 #                 found, `q launchertest drop` and `load` forget them and list them again; with the launcher open
 #                 `q launcherlist selected` says which row Enter would run
 #                 With settings, the settings menu open, `q settingsmenu names` lists the categories and
-#                 `q settingsmenu shown` says which one's settings are on the screen
+#                 `q settingsmenu shown` says which one's settings are on the screen, `q settingsmenu width` how wide
+#                 they are; `q settingsmenu rows` lists the rows of the list or of the search's results, and
+#                 `q settingsmenu press TITLE` clicks one
 #                 With firmware, `q firmwaretest warn` and `close` open and close the warning of firmware that concerns
 #                 the disk's TPM; while it is open `q firmwarewarning state` says what it shows, with its errors, and
 #                 `q firmwarewarning press KEY` presses the button with that translation key's text

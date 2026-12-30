@@ -11,193 +11,259 @@ import qs.modules.displays
 Item {
     id: root
 
+    // All there is to know of a category, with its settings inside, loaded only once it is opened.
+    component Category: QtObject {
+        // What IPC and Panels.settingsCategory call it.
+        required property string name
+        required property string label
+        required property string icon
+        required property int group
+        // What the translation keys of its settings start with, for the search.
+        required property list<string> searchKeys
+        property int panelWidth: Theme.px(320)
+        default required property Component page
+    }
+
     // In groups, with a line between them: the user; devices; look and behaviour; region; accounts and system.
-    readonly property var categories: [
-        {
-            id: "user",
-            label: I18n.t("settings.user"),
-            icon: Icons.account,
+    readonly property list<Category> categories: [
+        Category {
+            name: "user"
+            label: I18n.t("settings.user")
+            icon: Icons.account
             group: 0
+            searchKeys: ["user.", "bootUnlock."]
+
+            UserSettings {}
         },
-        {
-            id: "displays",
-            label: I18n.t("settings.displays"),
-            icon: Icons.monitor,
+        Category {
+            name: "displays"
+            label: I18n.t("settings.displays")
+            icon: Icons.monitor
             group: 1
+            searchKeys: ["displays."]
+            panelWidth: Theme.panelWidth
+
+            DisplaysPage {}
         },
-        {
-            id: "pointer",
-            label: I18n.t("settings.pointer"),
-            icon: Icons.mouse,
+        Category {
+            name: "pointer"
+            label: I18n.t("settings.pointer")
+            icon: Icons.mouse
             group: 1
+            searchKeys: ["pointer.", "touchpad."]
+
+            PointerSettings {}
         },
-        {
-            id: "keyboard",
-            label: I18n.t("settings.keyboard"),
-            icon: Icons.keyboardLayout,
+        Category {
+            name: "keyboard"
+            label: I18n.t("settings.keyboard")
+            icon: Icons.keyboardLayout
             group: 1
+            searchKeys: ["keyboard."]
+
+            KeyboardSettings {}
         },
-        {
-            id: "sound",
-            label: I18n.t("settings.sound"),
-            icon: Icons.volume(1, false),
+        Category {
+            name: "sound"
+            label: I18n.t("settings.sound")
+            icon: Icons.volume(1, false)
             group: 1
+            searchKeys: ["sound."]
+
+            SoundSettings {}
         },
-        {
-            id: "printers",
-            label: I18n.t("settings.printers"),
-            icon: Icons.printer,
+        Category {
+            name: "printers"
+            label: I18n.t("settings.printers")
+            icon: Icons.printer
             group: 1
+            searchKeys: ["printers."]
+            panelWidth: Theme.panelWidth
+
+            PrintersSettings {}
         },
-        {
-            id: "appearance",
-            label: I18n.t("settings.appearance"),
-            icon: Icons.palette,
+        Category {
+            name: "appearance"
+            label: I18n.t("settings.appearance")
+            icon: Icons.palette
             group: 2
+            searchKeys: ["appearance."]
+
+            AppearanceSettings {}
         },
-        {
-            id: "idle",
-            label: I18n.t("settings.idle"),
-            icon: Icons.idle,
+        Category {
+            name: "idle"
+            label: I18n.t("settings.idle")
+            icon: Icons.idle
             group: 2
+            searchKeys: ["idle.", "lid."]
+
+            IdleSettings {}
         },
-        {
-            id: "accessibility",
-            label: I18n.t("settings.accessibility"),
-            icon: Icons.accessibility,
+        Category {
+            name: "accessibility"
+            label: I18n.t("settings.accessibility")
+            icon: Icons.accessibility
             group: 2
+            searchKeys: ["accessibility."]
+
+            AccessibilitySettings {}
         },
-        {
-            id: "notifications",
-            label: I18n.t("settings.notifications"),
-            icon: Icons.bell,
+        Category {
+            name: "notifications"
+            label: I18n.t("settings.notifications")
+            icon: Icons.bell
             group: 2
+            searchKeys: ["notificationSettings.", "notifications.dnd"]
+
+            NotificationsSettings {}
         },
-        {
-            id: "automations",
-            label: I18n.t("settings.automations"),
-            icon: Icons.automation,
+        Category {
+            name: "automations"
+            label: I18n.t("settings.automations")
+            icon: Icons.automation
             group: 2
+            searchKeys: ["automations."]
+            panelWidth: Theme.panelWidth
+
+            AutomationsSettings {}
         },
-        {
-            id: "defaultApps",
-            label: I18n.t("settings.defaultApps"),
-            icon: Icons.apps,
+        Category {
+            name: "defaultApps"
+            label: I18n.t("settings.defaultApps")
+            icon: Icons.apps
             group: 2
+            searchKeys: ["defaultApps."]
+
+            DefaultAppsSettings {}
         },
-        {
-            id: "autostart",
-            label: I18n.t("settings.autostart"),
-            icon: Icons.startup,
+        Category {
+            name: "autostart"
+            label: I18n.t("settings.autostart")
+            icon: Icons.startup
             group: 2
+            searchKeys: ["autostart."]
+
+            AutostartSettings {}
         },
-        {
-            id: "privacy",
-            label: I18n.t("settings.privacy"),
-            icon: Icons.privacy,
+        Category {
+            name: "privacy"
+            label: I18n.t("settings.privacy")
+            icon: Icons.privacy
             group: 2
+            searchKeys: ["privacySettings."]
+
+            PrivacySettings {}
         },
-        {
-            id: "appPermissions",
-            label: I18n.t("settings.appPermissions"),
-            icon: Icons.permissions,
+        Category {
+            name: "appPermissions"
+            label: I18n.t("settings.appPermissions")
+            icon: Icons.permissions
             group: 2
+            searchKeys: ["appPermissions."]
+
+            AppPermissionsSettings {}
         },
-        {
-            id: "appWorkspaces",
-            label: I18n.t("settings.appWorkspaces"),
-            icon: Icons.workspaces,
+        Category {
+            name: "appWorkspaces"
+            label: I18n.t("settings.appWorkspaces")
+            icon: Icons.workspaces
             group: 2
+            searchKeys: ["appWorkspaces."]
+
+            AppWorkspacesSettings {}
         },
-        {
-            id: "shortcuts",
-            label: I18n.t("settings.shortcuts"),
-            icon: Icons.keyboard,
+        Category {
+            name: "shortcuts"
+            label: I18n.t("settings.shortcuts")
+            icon: Icons.keyboard
             group: 2
+            searchKeys: ["shortcuts.", "shortcut."]
+            panelWidth: Theme.panelWidth
+
+            ShortcutsSettings {}
         },
-        {
-            id: "dateTime",
-            label: I18n.t("settings.dateTime"),
-            icon: Icons.clock,
+        Category {
+            name: "dateTime"
+            label: I18n.t("settings.dateTime")
+            icon: Icons.clock
             group: 3
+            searchKeys: ["dateTime."]
+
+            DateTimeSettings {}
         },
-        {
-            id: "language",
-            label: I18n.t("settings.language"),
-            icon: Icons.language,
+        Category {
+            name: "language"
+            label: I18n.t("settings.language")
+            icon: Icons.language
             group: 3
+            searchKeys: ["language."]
+
+            LanguageSettings {}
         },
-        {
-            id: "weather",
-            label: I18n.t("settings.weather"),
-            icon: Icons.place,
+        Category {
+            name: "weather"
+            label: I18n.t("settings.weather")
+            icon: Icons.place
             group: 3
+            searchKeys: ["weather.search", "weather.clearPlace", "weather.refresh"]
+
+            WeatherSettings {}
         },
-        {
-            id: "extras",
-            label: I18n.t("settings.extras"),
-            icon: Icons.packages,
+        Category {
+            name: "extras"
+            label: I18n.t("settings.extras")
+            icon: Icons.packages
             group: 4
+            searchKeys: ["extras."]
+
+            ExtrasSettings {}
         },
-        {
-            id: "accounts",
-            label: I18n.t("settings.accounts"),
-            icon: Icons.cloud,
+        Category {
+            name: "accounts"
+            label: I18n.t("settings.accounts")
+            icon: Icons.cloud
             group: 4
+            searchKeys: ["accounts."]
+            panelWidth: Theme.panelWidth
+
+            AccountsSettings {}
         },
-        {
-            id: "updates",
-            label: I18n.t("settings.updates"),
-            icon: Icons.update,
+        Category {
+            name: "updates"
+            label: I18n.t("settings.updates")
+            icon: Icons.update
             group: 4
+            searchKeys: ["updates.settings."]
+
+            UpdatesSettings {}
         },
-        {
-            id: "restore",
-            label: I18n.t("settings.restore"),
-            icon: Icons.restore,
+        Category {
+            name: "restore"
+            label: I18n.t("settings.restore")
+            icon: Icons.restore
             group: 4
+            searchKeys: ["restore."]
+
+            RestoreSettings {}
         },
-        {
-            id: "about",
-            label: I18n.t("settings.about"),
-            icon: Icons.info,
+        Category {
+            name: "about"
+            label: I18n.t("settings.about")
+            icon: Icons.info
             group: 4
+            searchKeys: ["about."]
+            panelWidth: Theme.panelWidth
+
+            AboutSettings {}
         }
     ]
-    // The translation keys each category's settings are named under, beyond settings.<id> itself.
-    readonly property var searchKeys: ({
-            user: ["user.", "bootUnlock."],
-            displays: ["displays."],
-            pointer: ["pointer.", "touchpad."],
-            keyboard: ["keyboard."],
-            sound: ["sound."],
-            printers: ["printers."],
-            appearance: ["appearance."],
-            idle: ["idle.", "lid."],
-            accessibility: ["accessibility."],
-            notifications: ["notificationSettings.", "notifications.dnd"],
-            automations: ["automations."],
-            defaultApps: ["defaultApps."],
-            autostart: ["autostart."],
-            privacy: ["privacySettings."],
-            appPermissions: ["appPermissions."],
-            appWorkspaces: ["appWorkspaces."],
-            shortcuts: ["shortcuts.", "shortcut."],
-            dateTime: ["dateTime."],
-            language: ["language."],
-            weather: ["weather.search", "weather.clearPlace", "weather.refresh"],
-            extras: ["extras."],
-            accounts: ["accounts."],
-            updates: ["updates.settings."],
-            restore: ["restore."],
-            about: ["about."]
-        })
     property string query: ""
     // The result whose category is open, and where its row is, so the settings open beside it; -1 for none.
     property int openResult: -1
     property real openResultY: 0
     onQueryChanged: openResult = -1
-    // [{ id, text, label, icon }]: what the query finds, the categories themselves first, up to twelve.
+    // [{ category, text }]: what the query finds, the categories themselves first, up to twelve.
     readonly property var results: {
         const q = Strings.normalized(query.trim());
         if (q === "")
@@ -207,21 +273,19 @@ Item {
         const found = [];
         const seen = new Set();
         const add = (category, text) => {
-            const id = `${category.id}|${text}`;
+            const id = `${category.name}|${text}`;
             if (!seen.has(id) && Strings.normalized(text).includes(q)) {
                 seen.add(id);
                 found.push({
-                    id: category.id,
-                    text: text,
-                    label: category.label,
-                    icon: category.icon
+                    category: category,
+                    text: text
                 });
             }
         };
         for (const category of categories)
             add(category, category.label);
         for (const category of categories)
-            for (const key of keys.filter(k => (searchKeys[category.id] ?? []).some(prefix => k.startsWith(prefix)))) {
+            for (const key of keys.filter(k => category.searchKeys.some(prefix => k.startsWith(prefix)))) {
                 const text = I18n.t(key);
                 // Names of settings and choices, not notes, states, errors or texts with values in them.
                 if (typeof text === "string" && text.length <= 60 && !text.includes("{") && !/\.(error|failed|none|op)(\.|$)|Note$|Warning$/.test(key))
@@ -230,8 +294,8 @@ Item {
             }
         return found.slice(0, 12);
     }
-    readonly property int currentIndex: categories.findIndex(c => c.id === Panels.settingsCategory)
-    readonly property var current: categories[currentIndex] ?? null
+    readonly property int currentIndex: categories.findIndex(c => c.name === Panels.settingsCategory)
+    readonly property Category current: categories[currentIndex] ?? null
     readonly property int rowHeight: Theme.px(34)
     readonly property int rowSpacing: Theme.px(2)
     // The line between groups, with its margins.
@@ -341,7 +405,7 @@ Item {
                 if (root.results.length > 0) {
                     root.openResult = 0;
                     root.openResultY = 0;
-                    Panels.settingsCategory = root.results[0].id;
+                    Panels.settingsCategory = root.results[0].category.name;
                 }
             }
             onCancelled: clear()
@@ -373,18 +437,19 @@ Item {
                     ItemRow {
                         required property var modelData
                         required property int index
-                        readonly property bool open: root.openResult === index && Panels.settingsCategory === modelData.id
+                        readonly property Category category: modelData.category
+                        readonly property bool open: root.openResult === index && Panels.settingsCategory === category.name
 
                         width: resultList.width
-                        icon: modelData.icon
+                        icon: category.icon
                         iconColor: open ? Theme.accent : Theme.muted
                         title: modelData.text
-                        subtitle: modelData.text === modelData.label ? "" : modelData.label
+                        subtitle: modelData.text === category.label ? "" : category.label
                         highlighted: open
                         onClicked: {
                             root.openResult = index;
                             root.openResultY = y;
-                            Panels.settingsCategory = modelData.id;
+                            Panels.settingsCategory = category.name;
                         }
                     }
                 }
@@ -409,7 +474,7 @@ Item {
                     Column {
                         id: entry
 
-                        required property var modelData
+                        required property Category modelData
                         required property int index
 
                         width: list.width
@@ -438,20 +503,19 @@ Item {
                         ItemRow {
                             id: row
 
-                            readonly property var modelData: entry.modelData
-                            readonly property bool current: Panels.settingsCategory === modelData.id
+                            readonly property bool current: Panels.settingsCategory === entry.modelData.name
 
                             width: list.width
                             height: root.rowHeight
-                            icon: modelData.icon
+                            icon: entry.modelData.icon
                             iconColor: current ? Theme.accent : Theme.muted
-                            title: modelData.label
+                            title: entry.modelData.label
                             highlighted: current
                             onHoveredChanged: {
                                 if (hovered)
-                                    Panels.settingsCategory = modelData.id;
+                                    Panels.settingsCategory = entry.modelData.name;
                             }
-                            onClicked: Panels.settingsCategory = modelData.id
+                            onClicked: Panels.settingsCategory = entry.modelData.name
 
                             trailing: Icon {
                                 anchors.verticalCenter: parent.verticalCenter
@@ -475,8 +539,7 @@ Item {
         // Level with the category's row, but always on screen.
         // Beside the category, or the result, that opened it.
         y: Math.max(Theme.panelMargin, Math.min(menu.y + listScroll.y + (root.query ? root.openResultY : root.currentOffset) - listScroll.contentY - Theme.px(6), root.height - height - Theme.panelMargin))
-        // The display layout needs the width of the panel.
-        width: ["displays", "shortcuts", "automations", "accounts", "printers", "about"].includes(Panels.settingsCategory) ? Theme.panelWidth : Theme.px(320)
+        width: root.current?.panelWidth ?? 0
         height: Math.min(content.implicitHeight + Theme.panelPadding * 2, root.height - Theme.panelMargin * 2)
         radius: Theme.panelRadius
         color: Theme.background
@@ -511,189 +574,9 @@ Item {
 
                 Loader {
                     width: parent.width
-                    sourceComponent: {
-                        switch (Panels.settingsCategory) {
-                        case "user":
-                            return userSettings;
-                        case "idle":
-                            return idleSettings;
-                        case "language":
-                            return languageSettings;
-                        case "dateTime":
-                            return dateTimeSettings;
-                        case "weather":
-                            return weatherSettings;
-                        case "displays":
-                            return displaySettings;
-                        case "shortcuts":
-                            return shortcutsSettings;
-                        case "defaultApps":
-                            return defaultAppsSettings;
-                        case "autostart":
-                            return autostartSettings;
-                        case "privacy":
-                            return privacySettings;
-                        case "appPermissions":
-                            return appPermissionsSettings;
-                        case "appWorkspaces":
-                            return appWorkspacesSettings;
-                        case "automations":
-                            return automationsSettings;
-                        case "notifications":
-                            return notificationsSettings;
-                        case "accessibility":
-                            return accessibilitySettings;
-                        case "appearance":
-                            return appearanceSettings;
-                        case "pointer":
-                            return pointerSettings;
-                        case "keyboard":
-                            return keyboardSettings;
-                        case "extras":
-                            return extrasSettings;
-                        case "updates":
-                            return updatesSettings;
-                        case "restore":
-                            return restoreSettings;
-                        case "accounts":
-                            return accountsSettings;
-                        case "printers":
-                            return printersSettings;
-                        case "sound":
-                            return soundSettings;
-                        case "about":
-                            return aboutSettings;
-                        default:
-                            return null;
-                        }
-                    }
+                    sourceComponent: root.current?.page ?? null
                 }
             }
         }
-    }
-
-    Component {
-        id: userSettings
-        UserSettings {}
-    }
-
-    Component {
-        id: idleSettings
-        IdleSettings {}
-    }
-
-    Component {
-        id: languageSettings
-        LanguageSettings {}
-    }
-
-    Component {
-        id: dateTimeSettings
-        DateTimeSettings {}
-    }
-
-    Component {
-        id: aboutSettings
-        AboutSettings {}
-    }
-
-    Component {
-        id: printersSettings
-        PrintersSettings {}
-    }
-
-    Component {
-        id: soundSettings
-        SoundSettings {}
-    }
-
-    Component {
-        id: accountsSettings
-        AccountsSettings {}
-    }
-
-    Component {
-        id: appearanceSettings
-        AppearanceSettings {}
-    }
-
-    Component {
-        id: pointerSettings
-        PointerSettings {}
-    }
-
-    Component {
-        id: keyboardSettings
-        KeyboardSettings {}
-    }
-
-    Component {
-        id: extrasSettings
-        ExtrasSettings {}
-    }
-
-    Component {
-        id: updatesSettings
-        UpdatesSettings {}
-    }
-
-    Component {
-        id: restoreSettings
-        RestoreSettings {}
-    }
-
-    Component {
-        id: automationsSettings
-        AutomationsSettings {}
-    }
-
-    Component {
-        id: notificationsSettings
-        NotificationsSettings {}
-    }
-
-    Component {
-        id: accessibilitySettings
-        AccessibilitySettings {}
-    }
-
-    Component {
-        id: defaultAppsSettings
-        DefaultAppsSettings {}
-    }
-
-    Component {
-        id: autostartSettings
-        AutostartSettings {}
-    }
-
-    Component {
-        id: privacySettings
-        PrivacySettings {}
-    }
-
-    Component {
-        id: appPermissionsSettings
-        AppPermissionsSettings {}
-    }
-
-    Component {
-        id: appWorkspacesSettings
-        AppWorkspacesSettings {}
-    }
-
-    Component {
-        id: shortcutsSettings
-        ShortcutsSettings {}
-    }
-
-    Component {
-        id: displaySettings
-        DisplaysPage {}
-    }
-
-    Component {
-        id: weatherSettings
-        WeatherSettings {}
     }
 }

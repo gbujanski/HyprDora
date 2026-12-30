@@ -35,7 +35,7 @@ What is released is marked by tags and GitHub releases, not by a branch: Packit 
 - **A default shortcut** goes in `hypr/binds.lua`, one per line, under a group heading such as `{ group = "Windows" }`, which the settings and the cheat sheet (`SUPER + /`) show. A new named action goes in `hypr/lib/actions.lua`.
 - **A shortcut changed in the settings** is kept in `settings.json` (`shortcutChanges`, `customShortcuts`) and written to `~/.config/hypr/shortcuts.lua`, which Hyprland reads after the defaults. While new keys are recorded, Hyprland is in an empty submap, `record`, so they do not start what they are bound to; Escape leaves it.
 - **A setting** gets its default in `shell/config/Settings.qml`, and is read through `Settings` and saved with `Settings.set` or `Settings.setIn`.
-- **A settings category** is an entry in `categories` in `shell/modules/actioncenter/settings/SettingsMenu.qml` and a component.
+- **A settings category** is an entry in `categories` in `shell/modules/actioncenter/settings/SettingsMenu.qml`: its name, label, icon and group, what its translation keys start with, for the search, and its page, a component of its own. The menu, the search and the panel beside the menu all read this entry.
 - **The files the shell watches** in the user's folders, `settings.json`, `monitors.lua` and `input.lua`, are made when missing, at start or after being deleted: a watch needs a file, and a deleted folder would end it for good.
 
 ## Adding a language
