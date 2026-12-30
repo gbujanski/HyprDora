@@ -337,7 +337,7 @@ Singleton {
             command.push(`--hint=string:image-path:${image}`);
         if (actionLabel)
             command.push(`--action=run=${actionLabel}`);
-        command.push(summary, body);
+        command.push("--", summary, body);
         notifier.createObject(root, {
             command: command,
             actionCommand: actionCommand ?? [],

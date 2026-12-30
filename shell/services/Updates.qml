@@ -137,7 +137,7 @@ Singleton {
             return;
         announcedVersion = hyprdoraVersion;
         saveState();
-        announcement.command = ["notify-send", "--app-name=HyprDora", ...Notifications.glyphArgs(Icons.update, ""), `--action=show=${I18n.t("updates.hyprdora.show")}`, I18n.t("updates.hyprdora.available", {
+        announcement.command = ["notify-send", "--app-name=HyprDora", ...Notifications.glyphArgs(Icons.update, ""), `--action=show=${I18n.t("updates.hyprdora.show")}`, "--", I18n.t("updates.hyprdora.available", {
                 version: hyprdoraVersion
             }), I18n.t("updates.hyprdora.body")];
         announcement.running = true;

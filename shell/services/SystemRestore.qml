@@ -135,7 +135,7 @@ Singleton {
             }
             if (exitCode !== 0) {
                 console.warn(log, helperErrors.text.trim());
-                Quickshell.execDetached(["notify-send", `--app-name=${I18n.t("restore.title")}`, ...Notifications.glyphArgs(Icons.alert, "error"), I18n.t(`restore.failed.${action}`), helperErrors.text.trim().split("\n").pop() ?? ""]);
+                Quickshell.execDetached(["notify-send", `--app-name=${I18n.t("restore.title")}`, ...Notifications.glyphArgs(Icons.alert, "error"), "--", I18n.t(`restore.failed.${action}`), helperErrors.text.trim().split("\n").pop() ?? ""]);
                 return;
             }
             if (action === "list") {
@@ -155,7 +155,7 @@ Singleton {
                 Panels.close("actioncenter");
                 root.windowOpen = true;
             } else if (action === "create") {
-                Quickshell.execDetached(["notify-send", "--transient", `--app-name=${I18n.t("restore.title")}`, ...Notifications.glyphArgs(Icons.restore, ""), I18n.t("restore.created")]);
+                Quickshell.execDetached(["notify-send", "--transient", `--app-name=${I18n.t("restore.title")}`, ...Notifications.glyphArgs(Icons.restore, ""), "--", I18n.t("restore.created")]);
             }
         }
     }

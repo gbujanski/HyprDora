@@ -296,7 +296,7 @@ Singleton {
             });
             // The settings may be closed by now, as the sign-in ended in the browser.
             if (!revoked)
-                Quickshell.execDetached(["notify-send", `--app-name=${I18n.t("accounts.title")}`, ...Notifications.glyphArgs(Icons.alert, "warning"), I18n.t("accounts.notAddedTitle"), root.error]);
+                Quickshell.execDetached(["notify-send", `--app-name=${I18n.t("accounts.title")}`, ...Notifications.glyphArgs(Icons.alert, "warning"), "--", I18n.t("accounts.notAddedTitle"), root.error]);
             root.state = "";
             root.flow = null;
         }
@@ -332,7 +332,7 @@ Singleton {
             if (!kept)
                 Settings.set("accounts", root.saved.filter(a => root.id(a ?? {}) !== root.id(account)));
             if (exitCode !== 0)
-                Quickshell.execDetached(["notify-send", `--app-name=${I18n.t("accounts.title")}`, ...Notifications.glyphArgs(Icons.alert, "warning"), I18n.t(kept ? "accounts.keptTitle" : "accounts.revokeFailedTitle"), I18n.t(kept ? "accounts.keptBody" : "accounts.revokeFailedBody", {
+                Quickshell.execDetached(["notify-send", `--app-name=${I18n.t("accounts.title")}`, ...Notifications.glyphArgs(Icons.alert, "warning"), "--", I18n.t(kept ? "accounts.keptTitle" : "accounts.revokeFailedTitle"), I18n.t(kept ? "accounts.keptBody" : "accounts.revokeFailedBody", {
                         server: account.server
                     })]);
         }

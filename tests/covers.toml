@@ -87,6 +87,11 @@
     "shell/modules/notifications/**",
     "shell/modules/actioncenter/settings/NotificationsSettings.qml",
 ]
+"tests/integration/reminders.sh" = [
+    "shell/services/CalendarEvents.qml",
+    "shell/services/Notifications.qml",
+    "tests/integration/reminders.json",
+]
 "tests/integration/weather.sh" = [
     "shell/config/Settings.qml",
     "shell/services/ScheduledTask.qml",

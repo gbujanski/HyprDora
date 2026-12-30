@@ -98,7 +98,7 @@ Singleton {
     function announce(zone) {
         // notify-send waits for the answer while the notification shows; a newer one takes its place.
         announcement.running = false;
-        announcement.command = ["notify-send", `--app-name=${I18n.t("settings.dateTime")}`, ...Notifications.glyphArgs(Icons.clock, ""), `--action=show=${I18n.t("dateTime.openSettings")}`, I18n.t("dateTime.changed", {
+        announcement.command = ["notify-send", `--app-name=${I18n.t("settings.dateTime")}`, ...Notifications.glyphArgs(Icons.clock, ""), `--action=show=${I18n.t("dateTime.openSettings")}`, "--", I18n.t("dateTime.changed", {
                 zone: zoneName(zone),
                 offset: utcOffset()
             })];

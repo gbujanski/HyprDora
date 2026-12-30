@@ -161,7 +161,7 @@ Singleton {
      * @param {string} state  "none", the TPM refused, or "mismatch", the password was an old one
      */
     function announce(state) {
-        announcement.command = ["notify-send", `--app-name=${I18n.t("settings.user")}`, ...Notifications.glyphArgs(Icons.lock, "warning"), `--action=show=${I18n.t("bootUnlock.bindAgain")}`, I18n.t(`bootUnlock.start.${state}`), I18n.t("bootUnlock.start.body")];
+        announcement.command = ["notify-send", `--app-name=${I18n.t("settings.user")}`, ...Notifications.glyphArgs(Icons.lock, "warning"), `--action=show=${I18n.t("bootUnlock.bindAgain")}`, "--", I18n.t(`bootUnlock.start.${state}`), I18n.t("bootUnlock.start.body")];
         announcement.running = true;
     }
 
@@ -289,7 +289,7 @@ Singleton {
                     if (helper.leftover) {
                         console.warn(log, root.busy, "left an earlier password or key on the disk");
                         // Not an error of a form, which closes with it: critical, so it shows during Do Not Disturb too.
-                        Quickshell.execDetached(["notify-send", `--app-name=${I18n.t("settings.user")}`, "--urgency=critical", ...Notifications.glyphArgs(Icons.lock, "warning"), I18n.t("bootUnlock.leftover.title"), root.busy === "recovery-key" ? I18n.t("bootUnlock.leftover.newKey") : I18n.t("bootUnlock.leftover.switch")]);
+                        Quickshell.execDetached(["notify-send", `--app-name=${I18n.t("settings.user")}`, "--urgency=critical", ...Notifications.glyphArgs(Icons.lock, "warning"), "--", I18n.t("bootUnlock.leftover.title"), root.busy === "recovery-key" ? I18n.t("bootUnlock.leftover.newKey") : I18n.t("bootUnlock.leftover.switch")]);
                     }
                 } else if (answer.result === "wrong") {
                     root.wrongField = answer.field;

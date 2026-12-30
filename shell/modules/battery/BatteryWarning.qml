@@ -61,7 +61,7 @@ Scope {
         // Critical replaces the low warning instead of adding a second one.
         if (shown.length > 0)
             command.push(`--replace-id=${shown[shown.length - 1]}`);
-        command.push(summary, body);
+        command.push("--", summary, body);
         sender.command = command;
         sender.running = true;
         Sounds.play("battery", critical ? "dialog-error" : "dialog-warning");

@@ -4,7 +4,8 @@ error (docs/security.md, Text from outside):
 - a `sh -c` script written as a template literal with `${...}` in it: a value goes to the script as an
   argument after it ("$1"), never into its text;
 - Lua built in a template literal with a value inside quotes, "${...}": a value goes in through
-  Strings.luaString, which it cannot leave.
+  Strings.luaString, which it cannot leave;
+- `notify-send` without "--" before the title: a title from outside could be read as an option.
 
 Usage: check-quoting.py FILE...
 """
@@ -114,12 +115,27 @@ def problems(text):
                     )
 
 
+def open_notices(text):
+    """Yields (offset, message) for each notify-send without "--" up to the end of the block it stands in, as its
+    title may be added to the command further down."""
+    for match in re.finditer(r'"notify-send"', text):
+        depth, end = 0, match.end()
+        while end < len(text) and depth >= 0:
+            depth += {"{": 1, "}": -1}.get(text[end], 0)
+            end += 1
+        if '"--"' not in text[match.end() : end]:
+            yield (
+                match.start(),
+                'notify-send without "--" before the title, which could be read as an option',
+            )
+
+
 def main():
     failed = False
     for path in sys.argv[1:]:
         with open(path, encoding="utf-8") as file:
             text = file.read()
-        for offset, message in problems(text):
+        for offset, message in [*problems(text), *open_notices(text)]:
             line = text.count("\n", 0, offset) + 1
             print(f"{path}:{line}: {message}")
             failed = True
