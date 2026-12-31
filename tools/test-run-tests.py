@@ -39,6 +39,7 @@ UNIT = {
 INTEGRATION = {
     "passes": ('is "none open" "" q panel current', 0, "tests: ok (1 integration)"),
     "fails": ('is "one open" sound q panel current\nis "none open" "" q panel current', 1, 'expected "sound", got ""'),
+    "emptied": ('echo early >"$T/notes"\nis "a note" late take "$T/notes"', 1, 'got "" (before that: "early")'),
     "no-ipc": ('is "a target" "" q missing call', 1, "Target not found."),
     "no-command": ('is "none open" "" q panel current\nmissing-command', 1, "no command missing-command"),
     "leaves": ('is "none open" "" q panel current\nexit 0', 1, "the body ended before its last line"),

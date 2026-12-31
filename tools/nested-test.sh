@@ -523,17 +523,23 @@ W() { if command -v wtype >/dev/null; then command wtype "$@"; else "$R/build/wt
 : >"$T/failed"
 failed() { echo "FAIL $1" | tee -a "$T/failed"; }
 is() {
-    local what=$1 expected=$2 got status deadline=$((SECONDS + 5))
+    local what=$1 expected=$2 got last status deadline=$((SECONDS + 5)) changes=0 before=""
     shift 2
     echo "$what" >>"$T/checks"
     while true; do
         got=$("$@" 2>&1)
         status=$?
         [ "$status" -eq 0 ] && [ "$got" = "$expected" ] && return
+        # The first answers are told too: notes emptied as they are read are in the first alone.
+        if [ -n "${last+set}" ] && [ "$got" != "$last" ] && [ "$changes" -lt 5 ]; then
+            before+="${before:+, }\"$last\""
+            changes=$((changes + 1))
+        fi
+        last=$got
         [ "$SECONDS" -lt "$deadline" ] || break
         sleep 0.1
     done
-    failed "$what: expected \"$expected\", got \"$got\"$([ "$status" -eq 0 ] || echo ", exit status $status")"
+    failed "$what: expected \"$expected\", got \"$got\"$([ "$status" -eq 0 ] || echo ", exit status $status")${before:+ (before that: $before)}"
     return 1
 }
 nothing() {
