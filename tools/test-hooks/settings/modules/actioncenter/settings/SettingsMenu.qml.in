@@ -33,6 +33,26 @@ import Quickshell.Io
             return `${root.current.name}${loader.item?.height > 0 ? " shown" : ""}`;
         }
 
+        // Everything on the screen inside an item, from the top.
+        function inside(item: var): var {
+            return Array.from(item.children).filter(i => i.visible).reduce((all, i) => [...all, i, ...inside(i)], []);
+        }
+
+        // The settings' rows on the screen, one a line; a switch with "on" or "off", and "paused" while dimmed.
+        function settings(): string {
+            return inside(content).filter(i => i instanceof ItemRow).map(r => r instanceof SwitchRow ? `${r.title}: ${r.checked ? "on" : "off"}${r.paused ? " paused" : ""}` : r.title).join("\n");
+        }
+
+        // Clicks the row with this title among the settings, or the link or button with this text.
+        function use(title: string): void {
+            const items = inside(content);
+            const row = items.find(i => i instanceof ItemRow && i.title === title);
+            if (row)
+                row.clicked();
+            else
+                inside(items.find(i => i.text === title)).find(i => i instanceof MouseArea).clicked(null);
+        }
+
         // How wide the settings are: "panel" as a panel at the bar, "menu" the usual width, or the number.
         function width(): string {
             return flyout.width === Theme.panelWidth ? "panel" : flyout.width === Theme.px(320) ? "menu" : `${flyout.width}`;

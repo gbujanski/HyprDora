@@ -3,8 +3,7 @@ import qs.config
 import qs.components
 import qs.services
 
-// The location, on or off for every application; then the installed Flatpak applications, where a click
-// shows what one may do. First what it asks through the portal, which applies at once: the camera, the
+// A page of the privacy settings: the installed Flatpak applications, where a click shows what one may do. First what it asks through the portal, which applies at once: the camera, the
 // location, its notifications and running in the background. Then what its manifest grants for good, which
 // can only be taken away or given back, from its next start: sound with the microphone, all devices and its
 // folders.
@@ -72,16 +71,25 @@ Column {
         AppPermissions.selected = "";
     }
 
-    // The location for every application, Flatpak or not, and for the automatic time zone.
-    SwitchRow {
-        width: root.width
+    Row {
         visible: !root.app
-        icon: Icons.location
-        iconColor: Theme.muted
-        title: I18n.t("appPermissions.locationService")
-        subtitle: I18n.t(Location.enabled ? "appPermissions.locationService.on" : "appPermissions.locationService.off")
-        checked: Location.enabled
-        onToggled: Location.setEnabled(!Location.enabled)
+        width: root.width
+        spacing: Theme.px(4)
+
+        IconButton {
+            anchors.verticalCenter: parent.verticalCenter
+            icon: Icons.back
+            tooltip: I18n.t("nav.back")
+            onClicked: Panels.showSettings("privacy", "")
+        }
+
+        ItemRow {
+            width: parent.width - x
+            icon: Icons.permissions
+            iconColor: Theme.muted
+            title: I18n.t("settings.appPermissions")
+            interactive: false
+        }
     }
 
     // The list of applications.
@@ -182,6 +190,10 @@ Column {
             valueText: root.portalOptions.find(o => o.value === currentValue)?.label ?? ""
             note: I18n.t("appPermissions.portalNote")
             onSelected: value => AppPermissions.setPortal(AppPermissions.selected, "location", value)
+        }
+
+        LocationOffNote {
+            width: root.width
         }
 
         Dropdown {

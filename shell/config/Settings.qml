@@ -78,9 +78,10 @@ Singleton {
     readonly property string wallpaper: typeof overrides.wallpaper === "string" ? overrides.wallpaper : ""
     // The main screen: a monitor's description, or its connector name when it has none; "" picks one.
     readonly property string mainScreen: typeof overrides.mainScreen === "string" ? overrides.mainScreen : ""
-    // Whether applications may have the location, through HyprDora's Geoclue agent; off until turned on.
+    // Whether anything may have the location, through HyprDora's Geoclue agent; off until turned on.
     readonly property bool location: overrides.location === true
-    // Whether the time zone follows the location, which it needs on as well.
+    // Whether the time zone follows the location, kept while the location is off; Location.automaticTimezone is
+    // whether it does.
     readonly property bool automaticTimezone: overrides.automaticTimezone === true
     // Time before asking again for the zone of a place, after no answer.
     readonly property int timezoneRetry: 5 * 60 * 1000
@@ -156,6 +157,8 @@ Singleton {
     // Whether what is copied is kept in the clipboard history, and whether it is sent to the paired phones.
     readonly property bool clipboardHistory: overrides.clipboardHistory !== false
     readonly property bool clipboardToPhone: overrides.clipboardToPhone !== false
+    // Whether applications keep a list of the files opened lately, which the launcher shows.
+    readonly property bool recentFiles: overrides.recentFiles !== false
     // Date and time: the clock's format, "24" or "12", and the first day of the week, "monday" or "sunday";
     // left out, as the language has them, and only kept when they differ from it.
     readonly property string timeFormat: ["24", "12"].includes(overrides.timeFormat) ? overrides.timeFormat : ""

@@ -355,6 +355,11 @@ Singleton {
 
     /** Reads the recently used files again, keeping the hundred newest that still exist. */
     function refreshRecent() {
+        // Off, a program that does not follow the setting may still have written the list.
+        if (!Settings.recentFiles) {
+            recentFiles = [];
+            return;
+        }
         recentFile.reload();
         const found = [];
         const pattern = /<bookmark href="file:\/\/([^"]+)"[^>]*modified="([^"]+)"[\s\S]*?mime-type type="([^"]+)"/g;
@@ -404,7 +409,8 @@ Singleton {
 
     FileView {
         id: recentFile
-        path: `${Quickshell.env("XDG_DATA_HOME") || `${Quickshell.env("HOME")}/.local/share`}/recently-used.xbel`
+        // Without a path it lets go of the text it has read, which it would keep once the file is removed.
+        path: Settings.recentFiles ? RecentFiles.path : ""
         blockLoading: true
         printErrors: false
     }

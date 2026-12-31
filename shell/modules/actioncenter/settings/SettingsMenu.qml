@@ -20,6 +20,8 @@ Item {
         required property int group
         // What the translation keys of its settings start with, for the search.
         required property list<string> searchKeys
+        // The same for its pages, by what Panels.settingsPage calls each.
+        property var pageKeys: ({})
         property int panelWidth: Theme.px(320)
         default required property Component page
     }
@@ -152,17 +154,11 @@ Item {
             icon: Icons.privacy
             group: 2
             searchKeys: ["privacySettings."]
+            pageKeys: ({
+                    appPermissions: ["settings.appPermissions", "appPermissions."]
+                })
 
             PrivacySettings {}
-        },
-        Category {
-            name: "appPermissions"
-            label: I18n.t("settings.appPermissions")
-            icon: Icons.permissions
-            group: 2
-            searchKeys: ["appPermissions."]
-
-            AppPermissionsSettings {}
         },
         Category {
             name: "appWorkspaces"
@@ -263,7 +259,7 @@ Item {
     property int openResult: -1
     property real openResultY: 0
     onQueryChanged: openResult = -1
-    // [{ category, text }]: what the query finds, the categories themselves first, up to twelve.
+    // [{ category, page, text }]: what the query finds, the categories themselves first, up to twelve.
     readonly property var results: {
         const q = Strings.normalized(query.trim());
         if (q === "")
@@ -272,26 +268,28 @@ Item {
         const keys = Object.keys(I18n.strings);
         const found = [];
         const seen = new Set();
-        const add = (category, text) => {
+        const add = (category, page, text) => {
             const id = `${category.name}|${text}`;
             if (!seen.has(id) && Strings.normalized(text).includes(q)) {
                 seen.add(id);
                 found.push({
                     category: category,
+                    page: page,
                     text: text
                 });
             }
         };
         for (const category of categories)
-            add(category, category.label);
+            add(category, "", category.label);
         for (const category of categories)
-            for (const key of keys.filter(k => category.searchKeys.some(prefix => k.startsWith(prefix)))) {
-                const text = I18n.t(key);
-                // Names of settings and choices, not notes, states, errors or texts with values in them.
-                if (typeof text === "string" && text.length <= 60 && !text.includes("{") && !/\.(error|failed|none|op)(\.|$)|Note$|Warning$/.test(key))
-                    // Section titles are written in capitals, some choices in lower case; a result reads as a sentence.
-                    add(category, text.charAt(0).toUpperCase() + (text === text.toUpperCase() ? text.slice(1).toLowerCase() : text.slice(1)));
-            }
+            for (const [page, prefixes] of [["", category.searchKeys], ...Object.entries(category.pageKeys)])
+                for (const key of keys.filter(k => prefixes.some(prefix => k.startsWith(prefix)))) {
+                    const text = I18n.t(key);
+                    // Names of settings and choices, not notes, states, errors or texts with values in them.
+                    if (typeof text === "string" && text.length <= 60 && !text.includes("{") && !/\.(error|failed|none|op)(\.|$)|Note$|Warning$/.test(key))
+                        // Section titles are written in capitals, some choices in lower case; a result reads as a sentence.
+                        add(category, page, text.charAt(0).toUpperCase() + (text === text.toUpperCase() ? text.slice(1).toLowerCase() : text.slice(1)));
+                }
         return found.slice(0, 12);
     }
     readonly property int currentIndex: categories.findIndex(c => c.name === Panels.settingsCategory)
@@ -405,7 +403,7 @@ Item {
                 if (root.results.length > 0) {
                     root.openResult = 0;
                     root.openResultY = 0;
-                    Panels.settingsCategory = root.results[0].category.name;
+                    Panels.showSettings(root.results[0].category.name, root.results[0].page);
                 }
             }
             onCancelled: clear()
@@ -449,7 +447,7 @@ Item {
                         onClicked: {
                             root.openResult = index;
                             root.openResultY = y;
-                            Panels.settingsCategory = category.name;
+                            Panels.showSettings(category.name, modelData.page);
                         }
                     }
                 }
@@ -515,7 +513,8 @@ Item {
                                 if (hovered)
                                     Panels.settingsCategory = entry.modelData.name;
                             }
-                            onClicked: Panels.settingsCategory = entry.modelData.name
+                            // A click also leaves a page of the category.
+                            onClicked: Panels.showSettings(entry.modelData.name, "")
 
                             trailing: Icon {
                                 anchors.verticalCenter: parent.verticalCenter

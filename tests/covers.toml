@@ -18,6 +18,22 @@
     "tools/test-hooks/settings/**",
     "tests/integration/settings.json",
 ]
+"tests/integration/privacy.sh" = [
+    "shell/services/AppPermissions.qml",
+    "shell/services/Launcher.qml",
+    "shell/services/Location.qml",
+    "shell/services/Panels.qml",
+    "shell/services/RecentFiles.qml",
+    "shell/components/SwitchRow.qml",
+    "shell/modules/actioncenter/settings/AppPermissionsSettings.qml",
+    "shell/modules/actioncenter/settings/AutostartSettings.qml",
+    "shell/modules/actioncenter/settings/DateTimeSettings.qml",
+    "shell/modules/actioncenter/settings/LocationOffNote.qml",
+    "shell/modules/actioncenter/settings/NotificationsSettings.qml",
+    "shell/modules/actioncenter/settings/PrivacySettings.qml",
+    "shell/modules/actioncenter/settings/SettingsMenu.qml",
+    "tools/test-hooks/settings/**",
+]
 "tests/integration/panels.sh" = [
     "shell/services/Panels.qml",
     "shell/components/BarPanel.qml",

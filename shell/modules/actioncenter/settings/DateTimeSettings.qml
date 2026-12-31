@@ -3,8 +3,8 @@ import qs.config
 import qs.components
 import qs.services
 
-// Date and time: the automatic time zone, which turns the location on too and says what goes where; the time
-// zone, with Change unfolding a search of all zones while it is chosen by hand; the time from the network, and
+// Date and time: the automatic time zone, which says what goes where, and while the location is off, that it
+// waits for it; the time zone, with Change unfolding a search of all zones while the location does not set it; the time from the network, and
 // while it is off, the date and time to set by hand; then the clock's format and the first day of the week.
 // Those two show the language's own until another is chosen; choosing the language's own again leaves the
 // setting out, so it follows a change of language.
@@ -34,24 +34,29 @@ Column {
         iconColor: Theme.muted
         title: I18n.t("dateTime.automatic")
         subtitle: Location.automaticTimezone ? I18n.t("dateTime.automaticOn") : ""
-        checked: Location.automaticTimezone
+        paused: !Location.enabled
+        checked: Settings.automaticTimezone
         onToggled: {
             root.choosingZone = false;
-            Location.setAutomaticTimezone(!Location.automaticTimezone);
+            Location.setAutomaticTimezone(!Settings.automaticTimezone);
         }
     }
 
     // What turning it on sends, and where, before it is turned on.
     Label {
         width: root.width
-        visible: !Location.automaticTimezone
+        visible: !Settings.automaticTimezone
         leftPadding: Theme.px(8)
         rightPadding: Theme.px(8)
         bottomPadding: Theme.px(4)
-        text: I18n.t(Location.enabled ? "dateTime.automaticNote" : "dateTime.automaticNoteLocation")
+        text: I18n.t("dateTime.automaticNote")
         color: Theme.muted
         font.pixelSize: Theme.fontSizeSmall
         wrapMode: Text.WordWrap
+    }
+
+    LocationOffNote {
+        width: root.width
     }
 
     ItemRow {

@@ -22,6 +22,8 @@ Singleton {
     property bool settingsMenuOpen: false
     property Item settingsButton: null
     property string settingsCategory: ""
+    // A page of the category shown in place of its settings, such as "appPermissions" under privacy; "" for none.
+    property string settingsPage: ""
 
     // The launcher's mode: "apps" or "clipboard".
     property string launcherMode: "apps"
@@ -40,6 +42,7 @@ Singleton {
     onCurrentScreenChanged: settingsMenuOpen = false
     onActionCenterPageChanged: settingsMenuOpen = false
     onSettingsMenuOpenChanged: settingsCategory = ""
+    onSettingsCategoryChanged: settingsPage = ""
 
     /**
      * Returns the screen with Hyprland's focused monitor.
@@ -175,8 +178,18 @@ Singleton {
         leave(() => {
             openActionCenter(null, "main");
             settingsMenuOpen = true;
-            settingsCategory = category;
+            showSettings(category, "");
         });
+    }
+
+    /**
+     * Shows a settings category in the open settings menu.
+     * @param {string} category  category id, as in the settings menu
+     * @param {string} page  a page of it, or "" for its settings
+     */
+    function showSettings(category, page) {
+        settingsCategory = category;
+        settingsPage = page;
     }
 
     /**

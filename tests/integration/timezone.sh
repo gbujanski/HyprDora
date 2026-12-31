@@ -8,10 +8,11 @@ located() { q location located "$@"; }
 # The requests since the last time: the answer given and the place.
 asked() { openmeteo asked | sed 's/&timezone=.*//'; }
 notices() { jq -c '[.[] | .summary | sub(" \\(.*"; "")]' "$T/state/hyprdora/notifications.json"; }
-automatic() {
-    jq ".automaticTimezone = $1" "$T/config/hyprdora/settings.json" >"$T/settings.new"
+turn() {
+    jq ".$1 = $2" "$T/config/hyprdora/settings.json" >"$T/settings.new"
     cp "$T/settings.new" "$T/config/hyprdora/settings.json"
 }
+automatic() { turn automaticTimezone "$1"; }
 
 is "a place is taken" true located 35.6812 139.7671 50
 is "its zone is asked for, to about a kilometre" "Asia/Tokyo: latitude=35.68&longitude=139.77" asked
@@ -74,3 +75,15 @@ automatic false
 is "turned off while the clock is read" false located -33.87 151.21 50
 sleep 2
 nothing "the zone found is not set either" zone changes
+
+openmeteo asked >/dev/null
+zone slow 0
+automatic true
+turn location false
+is "with the location off, a place is refused" false located -33.87 151.21 50
+sleep 1
+nothing "and no zone asked for" openmeteo asked
+nothing "nor set" zone changes
+turn location true
+is "the location on again, the time zone follows it by itself" true located -33.87 151.21 50
+is "and is set" Australia/Sydney zone changes

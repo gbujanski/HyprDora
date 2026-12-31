@@ -5,7 +5,8 @@ import Quickshell
 import Quickshell.Io
 import qs.config
 
-// The location, and the time zone that follows it. HyprDora's portal backend is the user's Geoclue agent: it
+// The location, on or off for the whole system, and the time zone that follows it. What uses the location has a
+// setting of its own, which is kept while the location is off and has its effect again once it is on. HyprDora's portal backend is the user's Geoclue agent: it
 // is told the two settings here, and while both are on it hands each new location over IPC, after a move of
 // more than 15 km. The zone for it comes from Open-Meteo, which knows the zones' borders, so a place near one
 // gets its own country's zone rather than the nearest city's; DateTime then sets it. A place whose zone could
@@ -22,29 +23,41 @@ Singleton {
     property var request: null
 
     /**
-     * Turns the automatic time zone on or off; on, it turns the location on too.
+     * Turns the automatic time zone on or off; it has its effect only while the location is on.
      * @param {bool} on  whether the time zone follows the location
      */
     function setAutomaticTimezone(on) {
-        if (on)
-            Settings.set("location", true);
         Settings.set("automaticTimezone", on ? true : undefined);
     }
 
     /**
-     * Turns the location on or off for every application and for the time zone.
-     * @param {bool} on  whether applications may have the location
+     * Turns the location on or off for the whole system, leaving the settings of what uses it as they are.
+     * @param {bool} on  whether anything may have the location
      */
     function setEnabled(on) {
         Settings.set("location", on ? true : undefined);
-        // Turned on again later, the time zone waits for its own switch and the note under it.
-        if (!on)
-            Settings.set("automaticTimezone", undefined);
     }
 
-    // The portal ignores a call from another Hyprland's shell, such as a nested one's on the same session bus.
+    // Tells the portal both settings, one call at a time, so that an earlier one cannot come last and leave the
+    // location on. The portal ignores a call from another Hyprland's shell, such as a nested one's on the same
+    // session bus.
     function configure() {
-        Quickshell.execDetached(["busctl", "--user", "call", "org.freedesktop.impl.portal.desktop.hyprdora", "/org/freedesktop/portal/desktop", "org.hyprdora.Location", "Configure", "bbs", String(enabled), String(automaticTimezone), Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ?? ""]);
+        if (teller.running)
+            return;
+        teller.told = [enabled, automaticTimezone].join();
+        teller.command = ["busctl", "--user", "call", "org.freedesktop.impl.portal.desktop.hyprdora", "/org/freedesktop/portal/desktop", "org.hyprdora.Location", "Configure", "bbs", String(enabled), String(automaticTimezone), Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ?? ""];
+        teller.running = true;
+    }
+
+    Process {
+        id: teller
+
+        property string told: ""
+
+        onExited: {
+            if (told !== [root.enabled, root.automaticTimezone].join())
+                root.configure();
+        }
     }
 
     /**

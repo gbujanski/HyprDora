@@ -83,7 +83,7 @@ Column {
         icon: Icons.permissions
         title: I18n.t("settings.appPermissions")
         subtitle: I18n.t("autostart.background")
-        onClicked: Panels.settingsCategory = "appPermissions"
+        onClicked: Panels.showSettings("privacy", "appPermissions")
 
         trailing: Icon {
             anchors.verticalCenter: parent.verticalCenter
