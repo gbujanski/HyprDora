@@ -86,6 +86,8 @@ jobs:
           ls -l /dev/dri
           # Ubuntu keeps users from making the namespaces a sandbox is made of.
           sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0
+          # Its profile for bwrap keeps what runs in the sandbox from making a network, as tests/integration/phone.sh does.
+          sudo apparmor_parser --remove /etc/apparmor.d/bwrap-userns-restrict
 
       - name: Test
         run: >-
