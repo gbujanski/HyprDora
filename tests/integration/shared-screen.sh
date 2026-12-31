@@ -25,10 +25,29 @@ capture() {
 }
 layers() { hyprctl -j layers | jq -r '[.. | .namespace? // empty | select(startswith("hyprdora-notifications"))] | join(" ")'; }
 
+# Hyprland's message is part of the picture too, and on a slow computer it still moves when the first capture starts.
+hyprctl dismissnotify >/dev/null
+sleep 1
+
+# On a slow computer Hyprland can take the box away a frame before the closed window, so the window has to be empty by
+# then: it is there for a moment after its last pop-up.
+popups() { q notifications describe | jq '.popups | length'; }
+notify-send --expire-time=1000 "a private title" "a private text"
+is "a pop-up shows" 1 popups
+for _ in $(seq 100); do
+    [ "$(popups)" != 0 ] || break
+    sleep 0.05
+done
+left=$(layers)
+is "its window stays after it, empty" hyprdora-notifications-private echo "$left"
+is "and closes" "" layers
+
 capture output
 is "a shared monitor has a black box in its place" "black same" echo "$seen"
+[ "$seen" = "black same" ] || cat "$T/frames"
 capture workspace
 is "a shared workspace has nothing" "same" echo "$seen"
+[ "$seen" = same ] || cat "$T/frames"
 
 jq '.privateNotifications = false' "$T/config/hyprdora/settings.json" >"$T/settings.json"
 cp "$T/settings.json" "$T/config/hyprdora/settings.json"

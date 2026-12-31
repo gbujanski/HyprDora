@@ -5,12 +5,41 @@ import qs.config
 import qs.services
 
 Scope {
+    id: root
+
     // Toasts wait while the action center, which opens where they appear, or the notification panel, which
     // lists the same notifications, is open.
+    readonly property bool shown: Notifications.popups.length > 0 && !Panels.isOpen("actioncenter") && !Panels.isOpen("notifications")
+    property bool open: false
+
+    onShownChanged: {
+        if (shown) {
+            emptied.stop();
+            open = true;
+        } else {
+            emptied.restart();
+        }
+    }
+
+    // The window stays for a moment with nothing in it, as Hyprland can take the box off a shared screen a frame before
+    // the closed window. Nothing tells what Hyprland has drawn, so this is a time, enough for a slow computer's frames.
+    // Workaround: hyprland-share-closing-layer
+    Timer {
+        id: emptied
+        interval: 500
+        onTriggered: root.open = false
+    }
+
     LazyLoader {
-        active: Notifications.popups.length > 0 && !Panels.isOpen("actioncenter") && !Panels.isOpen("notifications")
+        active: root.open
 
         PanelWindow {
+            id: window
+
+            // The most the toasts took since the window opened: it does not get smaller, as the box would before them.
+            // Workaround: hyprland-share-closing-layer
+            property real tallest: 1
+
             screen: Displays.mainScreen
             anchors {
                 top: true
@@ -22,8 +51,12 @@ Scope {
             }
             exclusionMode: ExclusionMode.Normal
             implicitWidth: Theme.panelWidth
-            implicitHeight: Math.max(1, column.implicitHeight)
+            implicitHeight: tallest
             color: "transparent"
+            // Clicks beside the toasts go to what is under the window.
+            mask: Region {
+                item: column
+            }
             WlrLayershell.layer: WlrLayer.Overlay
             // Hyprland leaves the private ones out of what it captures, by this name (hypr/rules.lua). A window
             // keeps the name it opened with, which is enough: the setting's switch is in the action center, and
@@ -35,10 +68,11 @@ Scope {
                 id: column
                 width: parent.width
                 spacing: Theme.px(6)
+                onImplicitHeightChanged: window.tallest = Math.max(window.tallest, implicitHeight)
 
                 Repeater {
                     model: ScriptModel {
-                        values: Notifications.popups
+                        values: root.shown ? Notifications.popups : []
                     }
 
                     NotificationCard {

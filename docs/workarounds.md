@@ -22,6 +22,12 @@ The FaceTime HD camera's driver, from the `mulderje/facetimehd-kmod` COPR, reads
 
 Hyprland ignores a mirror of a screen that was off until the same change turned it on, and extends the desktop instead, so going from External only to Mirror `shell/services/Displays.qml` turns the laptop's screen on first and asks for the mirror once it is on. Still needed if, with the screen `A` off, one `hyprctl eval` with a rule that turns `A` on and one that mirrors it on `B` leaves `mirrorOf` of `B` at `none` in `hyprctl monitors all`.
 
+## hyprland-share-closing-layer
+
+<!-- watch: hyprland 0.57.2-5.fc44 -->
+
+On a shared monitor Hyprland paints the black box of `no_screen_share` over open layers alone, so a frame taken just after a layer closed can show it whole, which a heavily loaded computer does often. `shell/modules/notifications/Toasts.qml` empties the pop-ups' window half a second before it closes it, and does not let it get smaller while it is open. Still needed if, with that half second at 0, `tests/integration/shared-screen.sh` says `seen` for a shared monitor in some of ten runs in a test machine without a graphics card (`tools/headless-session.sh`), with three busy loops for each of its processors.
+
 ## iio-sensor-proxy-first-zero
 
 <!-- watch: iio-sensor-proxy 3.8-2.fc44 -->

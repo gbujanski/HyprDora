@@ -116,6 +116,15 @@ def capture_source(wayland, bind, kind):
     return source
 
 
+def describe(frame, rows, before, seen):
+    """Draws the first frame with anything seen as text, as a failure in CI leaves no picture to look at."""
+    print(f"frame {frame}, rows {seen[0]} to {seen[-1]}: . as before, # black, o seen; a row's first colour", file=sys.stderr)
+    for row, (now, then) in enumerate(zip(rows, before)):
+        marks = ["." if a == b else "#" if a == BLACK else "o" for a, b in zip(now, then)]
+        colour = next((a[::-1].hex() for a, mark in zip(now, marks) if mark == "o"), "")
+        print(f"{row:4} {''.join(marks)} {colour}", file=sys.stderr)
+
+
 def main():
     kind, seconds = sys.argv[1], float(sys.argv[2])
     x, y, width, height = map(int, sys.argv[3:7])
@@ -197,6 +206,8 @@ def main():
         if len(seen) == 1 and seen[0] > 0 and len(set(rows[seen[0]])) == 1 and set(rows[seen[0] - 1]) == {BLACK}:
             edges += 1
             seen = []
+        if seen and most == 0:
+            describe(frames, rows, before, seen)
         most = max(most, len(seen))
         found.add("seen" if seen else "black" if changed else "same")
     print(*sorted(found), flush=True)
