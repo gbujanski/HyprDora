@@ -40,6 +40,7 @@ In this order, each started once the one before it is committed.
 - [ ] Text from the screen: part of the screen to text in the clipboard, next to screenshots (`tesseract`: *the author's decision*)
 - [ ] Accessibility beyond the magnifier: high contrast, sticky keys, an on-screen keyboard (*the author's decision*)
 - [ ] The laptop as the phone's hands-free set (Bluetooth HFP): PipeWire's `hfp_hf` role and telephony service, off by default. Doubtful on the MacBook, where SCO audio on Broadcom chips is troublesome
+- [ ] Explanations in the settings shown in another way, a low priority for the author: the texts that tell what an option or a function does stand in the open under the switches and lists, which clutters the pages and makes them hard to read. One way for all of them, the `…Note` texts of `en.json` in `shell/modules/actioncenter/settings/` with their `note:`, `subtitle:` and separate labels, `PrivacySettings.qml` and `AppPermissionsSettings.qml` having the most. How they are shown instead, and whether what warns or tells of a state, such as `LocationOffNote.qml`, stays in sight: *the author's decision*
 
 ## Later, while HyprDora has one user
 
